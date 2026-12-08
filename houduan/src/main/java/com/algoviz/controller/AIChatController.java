@@ -99,6 +99,74 @@ public class AIChatController {
     }
 
     /**
+     * AI 聊天（SSE 流式版）
+     * 前端通过 fetch + ReadableStream 消费，实现打字机效果
+     * 事件格式（每行一个 JSON，前缀 data: ）：
+     *   data: {"d":"<增量文本>"}   内容增量
+     *   data: {"done":true}       正常结束
+     *   data: {"error":"<msg>"}   出错
+     */
+    @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "AI聊天（流式）", description = "SSE 流式推送 AI 回复，前端可实现打字机效果")
+    public SseEmitter chatStream(@RequestBody ChatRequest chatRequest) {
+        SseEmitter emitter = new SseEmitter(180_000L);
+
+        SSE_EXECUTOR.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = aiChatService.chat(chatRequest, true);
+                int responseCode = connection.getResponseCode();
+                if (responseCode < 200 || responseCode >= 300) {
+                    String err = readError(connection);
+                    emitter.send(SseEmitter.event().data(objectMapper.writeValueAsString(
+                            Map.of("error", "AI 服务调用失败: " + responseCode + " " + err))));
+                    emitter.complete();
+                    return;
+                }
+
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        // OpenAI 兼容流式格式：data: {...}  /  data: [DONE]
+                        if (line.startsWith("data:")) {
+                            String data = line.substring(5).trim();
+                            if (data.isEmpty() || "[DONE]".equals(data)) {
+                                continue;
+                            }
+                            try {
+                                JsonNode node = objectMapper.readTree(data);
+                                String delta = node.path("choices").path(0).path("delta").path("content").asText("");
+                                if (!delta.isEmpty()) {
+                                    emitter.send(SseEmitter.event().data(
+                                            objectMapper.writeValueAsString(Map.of("d", delta))));
+                                }
+                            } catch (Exception ignore) {
+                            }
+                        }
+                    }
+                }
+
+                emitter.send(SseEmitter.event().data(objectMapper.writeValueAsString(Map.of("done", true))));
+                emitter.complete();
+            } catch (Exception e) {
+                try {
+                    String msg = e.getMessage() == null ? "流式响应异常" : e.getMessage();
+                    emitter.send(SseEmitter.event().data(objectMapper.writeValueAsString(Map.of("error", msg))));
+                } catch (Exception ignore) {
+                }
+                emitter.completeWithError(e);
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        });
+
+        return emitter;
+    }
+
+    /**
      * AI 生成题目（同步版）
      * 适合题目数量较小（≤3 道）的场景
      */

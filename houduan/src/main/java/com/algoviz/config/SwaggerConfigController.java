@@ -18,8 +18,7 @@ public class SwaggerConfigController {
     @GetMapping("/swagger-config")
     public Map<String, Object> getSwaggerConfig() {
         Map<String, Object> config = new HashMap<>();
-        config.put("urls", new String[]{"/api-docs"});
-        config.put("url", "/api-docs");
+        config.put("url", "/v3/api-docs");
         return config;
     }
 }

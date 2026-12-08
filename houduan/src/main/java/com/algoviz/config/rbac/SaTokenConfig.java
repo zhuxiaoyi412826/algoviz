@@ -28,6 +28,8 @@ public class SaTokenConfig implements WebMvcConfigurer {
                             "/api/system/admin/**",
                             "/api/system/profile",
                             "/api/system/system-config",
+                            "/api/system/ai-config",
+                            "/api/system/ai-config/**",
                             "/api/system/login-log",
                             "/api/system/login-log/**",
                             "/api/system/operation-log",

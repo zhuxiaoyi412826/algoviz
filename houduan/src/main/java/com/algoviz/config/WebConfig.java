@@ -64,6 +64,9 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/login/verification-code",
                         "/api/login/check-status",
                         "/api/login/logout",
+                        // AI 聊天/生成接口：前台可直接调用；限流仍由 RateLimitInterceptor 生效
+                        "/api/ai",
+                        "/api/ai/**",
                         // 密码重置（忘记密码、重置密码，不需要登录）
                         "/api/password",
                         "/api/password/**",

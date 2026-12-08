@@ -49,6 +49,39 @@ export interface SystemConfig {
   group: 'basic' | 'security' | 'api' | 'theme'
 }
 
+export type AIServiceProvider = 'deepseek' | 'qwen' | 'openai'
+
+export interface AIServiceConfig {
+  id: string
+  name: string
+  provider: AIServiceProvider
+  apiUrl: string
+  model: string
+  maxTokens: number
+  temperature: number
+  requestTimeout: number
+  hasApiKey: boolean
+  maskedApiKey: string
+  active: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AIServiceConfigPayload {
+  name: string
+  provider: AIServiceProvider
+  apiUrl: string
+  model: string
+  maxTokens: number
+  temperature: number
+  requestTimeout: number
+  apiKey?: string
+}
+
+export interface AIServiceConfigTestPayload extends AIServiceConfigPayload {
+  id?: string
+}
+
 export interface Changelog {
   id: number
   version: string

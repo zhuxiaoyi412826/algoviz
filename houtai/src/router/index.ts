@@ -168,12 +168,6 @@ const routes: RouteRecordRaw[] = [
             meta: { title: 'AI快捷提示词' }
           },
           {
-            path: 'ai-config',
-            name: 'AIConfig',
-            component: () => import('@/views/content/AIConfig.vue'),
-            meta: { title: 'AI接口配置', roles: ['super_admin'] }
-          },
-          {
             path: 'vector-manage',
             name: 'VectorManage',
             component: () => import('@/views/content/VectorManage.vue'),
