@@ -266,7 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isGenerating = true;
         sendBtn.style.display = 'none';
         stopBtn.classList.add('visible');
-        
+
         abortController = new AbortController();
         const signal = abortController.signal;
 
@@ -277,44 +277,70 @@ document.addEventListener('DOMContentLoaded', () => {
             try { window.__algovizReportVisit('ai'); } catch (e) {}
         }
 
+        let msgDiv = null;
+        let contentDiv = null;
+        let aiResponse = '';
+        let pendingDelta = '';   // 尚未渲染的增量文本
+        let renderTimer = null;  // 节流渲染定时器
+
+        // 把 pendingDelta 合并到 aiResponse 并重新渲染 Markdown
+        const flushRender = () => {
+            renderTimer = null;
+            if (pendingDelta.length > 0) {
+                aiResponse += pendingDelta;
+                pendingDelta = '';
+            }
+            if (contentDiv) {
+                if (typeof marked !== 'undefined') {
+                    contentDiv.innerHTML = marked.parse(aiResponse);
+                } else {
+                    contentDiv.innerText = aiResponse;
+                }
+                // 流式增量渲染：仅在用户处于底部附近时才跟随滚动
+                scrollToBottomIfNearBottom();
+            }
+        };
+        const scheduleRender = () => {
+            if (!renderTimer) {
+                renderTimer = setTimeout(flushRender, 50);
+            }
+        };
+
         try {
-            // 改为调用后端API
-            const API_URL = 'http://localhost:80/api/ai/chat';
-            console.log('[AI Debug] 请求URL:', API_URL);
-            
+            // 调用后端流式接口
+            const API_URL = `${window.location.protocol}//${window.location.hostname}/api/ai/chat/stream`;
+            console.log('[AI Debug] 流式请求URL:', API_URL);
+
             // 准备对话历史上下文
             const messages = [
                 { role: 'system', content: '你是 AlgoViz 平台的 AI 助手，专门解答数据结构、算法、代码实现相关的问题。请使用 Markdown 格式回答，并在代码块中指明编程语言。如果可能，将用户的注意力引导到网站的"算法演示"或"数据结构"页面上进行学习。' }
             ];
-            
-            // 添加最近的历史记录
             const recentHistory = session.messages.slice(-10);
             messages.push(...recentHistory);
 
-            console.log('[AI Debug] 发送请求...', { messages });
             const response = await fetch(API_URL, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'Accept': 'text/event-stream'
                 },
-                body: JSON.stringify({
-                    messages: messages
-                }),
+                body: JSON.stringify({ messages }),
                 signal: signal
             });
 
             console.log('[AI Debug] 响应状态:', response.status);
-            
-            const result = await response.json();
-            console.log('[AI Debug] 响应数据:', result);
-            
-            if (!result.success) {
-                throw new Error(result.error || 'API 请求失败');
+            if (!response.ok) {
+                let message = `HTTP ${response.status}`;
+                try {
+                    const errorResult = await response.json();
+                    message = errorResult.message || errorResult.error || message;
+                } catch (e) {}
+                throw new Error(message);
             }
 
+            // 先移除“思考中”占位，再创建 AI 消息容器用于流式渲染
             loadingMsg.remove();
-            
-            const msgDiv = document.createElement('div');
+            msgDiv = document.createElement('div');
             msgDiv.className = 'message-ai chat-message fade-in';
             msgDiv.innerHTML = `
                 <div class="message-avatar">✨</div>
@@ -324,49 +350,85 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `;
             chatHistory.appendChild(msgDiv);
-            const contentDiv = msgDiv.querySelector('.markdown-body');
-            
-            let aiResponse = '';
-            try {
-                const deepseekData = JSON.parse(result.data);
-                console.log('[AI Debug] DeepSeek数据:', deepseekData);
-                if (deepseekData.choices && deepseekData.choices[0] && deepseekData.choices[0].message) {
-                    aiResponse = deepseekData.choices[0].message.content;
-                }
-            } catch (e) {
-                console.error('[AI Debug] 解析DeepSeek响应错误:', e);
+            contentDiv = msgDiv.querySelector('.markdown-body');
+
+            if (!response.body) {
+                throw new Error('浏览器不支持流式响应读取');
             }
-            
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+            let streamDone = false;
+
+            while (!streamDone) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+
+                // 按行切分 SSE：data: {...}
+                let nlIndex;
+                while ((nlIndex = buffer.indexOf('\n')) >= 0) {
+                    let line = buffer.slice(0, nlIndex);
+                    buffer = buffer.slice(nlIndex + 1);
+                    line = line.replace(/\r$/, '');
+                    if (line.startsWith('data:')) {
+                        const data = line.slice(5).trim();
+                        if (!data) continue;
+                        let evt;
+                        try { evt = JSON.parse(data); } catch (e) { continue; }
+                        if (evt.error) {
+                            throw new Error(evt.error);
+                        }
+                        if (evt.done) {
+                            streamDone = true;
+                            break;
+                        }
+                        if (typeof evt.d === 'string') {
+                            pendingDelta += evt.d;
+                            scheduleRender();
+                        }
+                    }
+                }
+            }
+
+            // 最后一帧：立即渲染剩余增量并收尾
+            if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
+            flushRender();
+
             if (!aiResponse) {
                 aiResponse = '抱歉，未能获取到响应。';
+                if (contentDiv) contentDiv.innerHTML = aiResponse;
             }
-            
-            console.log('[AI Debug] AI响应:', aiResponse);
-            
-            if (typeof marked !== 'undefined') {
-                contentDiv.innerHTML = marked.parse(aiResponse);
-            } else {
-                contentDiv.innerHTML = aiResponse.replace(/\n/g, '<br>');
-            }
-            
-            scrollToBottom();
+
             addCodeCopyButtons(msgDiv);
+            scrollToBottomIfNearBottom();
             session.messages.push({ role: 'assistant', content: aiResponse });
             saveSessions();
 
         } catch (error) {
-            console.error('[AI Debug] 错误:', error);
+            // 用户主动停止：保留已渲染的部分内容，不弹错误
             if (error.name === 'AbortError' || error.message === 'aborted') {
-                console.log('Generation aborted by user');
+                console.log('[AI Debug] 用户停止生成');
+                // 若首 token 到达前就停止，loading 占位还在，需清理
+                if (loadingMsg && loadingMsg.parentNode) loadingMsg.remove();
+                if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
+                flushRender();
+                if (aiResponse && msgDiv) {
+                    addCodeCopyButtons(msgDiv);
+                    session.messages.push({ role: 'assistant', content: aiResponse });
+                    saveSessions();
+                }
             } else {
                 console.error('[AI Debug] API Error:', error);
-                loadingMsg.remove();
+                if (loadingMsg && loadingMsg.parentNode) loadingMsg.remove();
                 addAIMessage(`抱歉，请求出错：${error.message}。请检查：
 1. 后端是否已在80端口启动
 2. 网络连接是否正常
 3. API Key是否正确配置`);
             }
         } finally {
+            if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
             finishGeneration();
         }
     }
@@ -381,6 +443,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function scrollToBottom() {
         chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    // 判断用户当前是否停留在底部附近（阈值内）
+    function isNearBottom(threshold) {
+        threshold = typeof threshold === 'number' ? threshold : 120;
+        return chatHistory.scrollHeight - chatHistory.scrollTop - chatHistory.clientHeight < threshold;
+    }
+
+    // 仅在用户处于底部附近时才自动滚动到底部
+    // 这样用户在流式输出过程中向上滚动查看历史，不会被强行拉回底部
+    function scrollToBottomIfNearBottom() {
+        if (isNearBottom()) {
+            scrollToBottom();
+        }
     }
 
     function addUserMessageHistory(text) {

@@ -8,19 +8,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -32,11 +28,11 @@ public class AIProblemService {
 
     private static final Logger logger = LoggerFactory.getLogger(AIProblemService.class);
 
-    @Value("${deepseek.api-key}")
-    private String apiKey;
+    @Autowired
+    private AIConfigService aiConfigService;
 
-    private static final String API_URL = "https://api.deepseek.com/v1/chat/completions";
-    private static final String MODEL = "deepseek-v4-pro";
+    @Autowired
+    private AIRequestService aiRequestService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -68,7 +64,7 @@ public class AIProblemService {
             logger.debug("User Prompt: {}", userPrompt);
 
             // 3. 调用 DeepSeek（同步模式）
-            HttpURLConnection connection = callDeepSeek(systemPrompt, userPrompt, false);
+            HttpURLConnection connection = callAI(systemPrompt, userPrompt, false);
 
             // 4. 读取响应
             String rawResponse = readResponse(connection);
@@ -156,7 +152,7 @@ public class AIProblemService {
 
         String systemPrompt = AIGenerateProblemPrompt.SYSTEM_PROMPT;
         String userPrompt = buildUserPrompt(request);
-        return callDeepSeek(systemPrompt, userPrompt, true);
+        return callAI(systemPrompt, userPrompt, true);
     }
 
     /**
@@ -221,34 +217,14 @@ public class AIProblemService {
     }
 
     /**
-     * 调用 DeepSeek
+     * 调用当前启用的 OpenAI 兼容服务
      */
-    private HttpURLConnection callDeepSeek(String systemPrompt, String userPrompt, boolean stream) throws Exception {
-        URL url = new URL(API_URL);
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setRequestMethod("POST");
-        connection.setRequestProperty("Content-Type", "application/json");
-        connection.setRequestProperty("Authorization", "Bearer " + apiKey);
-        connection.setDoOutput(true);
-        connection.setConnectTimeout(30000);
-        connection.setReadTimeout(120000);
-
+    private HttpURLConnection callAI(String systemPrompt, String userPrompt, boolean stream) throws Exception {
+        AIConfigService.EffectiveConfig config = aiConfigService.getEffectiveConfig();
         List<ChatRequest.Message> messages = new ArrayList<>();
         messages.add(new ChatRequest.Message("system", systemPrompt));
         messages.add(new ChatRequest.Message("user", userPrompt));
-
-        String requestBody = String.format(
-                "{\"model\":\"%s\",\"messages\":%s,\"stream\":%s,\"temperature\":0.7,\"response_format\":{\"type\":\"json_object\"}}",
-                MODEL,
-                toJson(messages),
-                stream
-        );
-
-        try (java.io.OutputStream os = connection.getOutputStream()) {
-            os.write(requestBody.getBytes(StandardCharsets.UTF_8));
-        }
-
-        return connection;
+        return aiRequestService.createChatCompletion(config, messages, stream, null, true);
     }
 
     private String readResponse(HttpURLConnection connection) throws Exception {
@@ -351,30 +327,6 @@ public class AIProblemService {
             response.setProblems(new ArrayList<>());
         }
         return response;
-    }
-
-    private String toJson(List<ChatRequest.Message> messages) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("[");
-        for (int i = 0; i < messages.size(); i++) {
-            ChatRequest.Message msg = messages.get(i);
-            sb.append(String.format("{\"role\":\"%s\",\"content\":\"%s\"}",
-                    escapeJson(msg.getRole()), escapeJson(msg.getContent())));
-            if (i < messages.size() - 1) {
-                sb.append(",");
-            }
-        }
-        sb.append("]");
-        return sb.toString();
-    }
-
-    private String escapeJson(String str) {
-        if (str == null) return "";
-        return str.replace("\\", "\\\\")
-                  .replace("\"", "\\\"")
-                  .replace("\n", "\\n")
-                  .replace("\r", "\\r")
-                  .replace("\t", "\\t");
     }
 
     /**

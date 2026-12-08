@@ -4,6 +4,9 @@ import type {
   LoginLog,
   OperationLog,
   SystemConfig,
+  AIServiceConfig,
+  AIServiceConfigPayload,
+  AIServiceConfigTestPayload,
   Changelog
 } from '@/types'
 
@@ -86,4 +89,26 @@ export const systemConfigApi = {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
   }
+}
+
+export const aiServiceConfigApi = {
+  getList: () =>
+    request.get<AIServiceConfig[]>('/system/ai-config'),
+
+  create: (data: AIServiceConfigPayload) =>
+    request.post<AIServiceConfig>('/system/ai-config', data),
+
+  update: (id: string, data: AIServiceConfigPayload) =>
+    request.put<AIServiceConfig>(`/system/ai-config/${id}`, data),
+
+  delete: (id: string) =>
+    request.delete<void>(`/system/ai-config/${id}`),
+
+  activate: (id: string) =>
+    request.put<void>(`/system/ai-config/${id}/activate`),
+
+  test: (data: AIServiceConfigTestPayload) =>
+    request.post<void>('/system/ai-config/test', data, {
+      timeout: data.requestTimeout + 5000
+    })
 }

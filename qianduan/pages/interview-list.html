@@ -1152,6 +1152,8 @@
                 totalCount = result.total;
                 filteredProblems = result.list;
                 render();
+                // 筛选/翻页后刷新顶部难度分布（跟随当前 keyword / tag）
+                fetchDifficultyCounts();
                 // 稳定点：只有"加载成功并且渲染完成"后，才写缓存（避免页码/筛选 读-写竞争）
                 saveListState();
             } catch (e) {
@@ -1211,12 +1213,20 @@
             fetchDifficultyCounts();
         }
 
-        // 异步获取各难度的题目数量
+        // 异步获取各难度的题目数量（跟随当前 keyword / tag 筛选，便于看筛选集的难度分布）
         async function fetchDifficultyCounts() {
+            var base = {};
+            try {
+                var kw = document.getElementById('searchInput').value.trim();
+                var tv = document.getElementById('tagFilter').value;
+                if (kw) base.keyword = kw;
+                if (tv) base.tag = tv;
+            } catch (_) {}
             var diffs = ['easy', 'medium', 'hard'];
             for (var i = 0; i < diffs.length; i++) {
                 try {
-                    var r = await window.InterviewApi.listProblems({ page: 1, pageSize: 1, difficulty: diffs[i] });
+                    var p = Object.assign({ page: 1, pageSize: 1, difficulty: diffs[i] }, base);
+                    var r = await window.InterviewApi.listProblems(p);
                     var el = document.getElementById(diffs[i] + 'Count');
                     if (el && r && r.total !== undefined) el.textContent = r.total;
                 } catch (e) {}
@@ -1283,6 +1293,9 @@
             document.getElementById('totalPages').textContent = totalPages;
             var totalCountTop = document.getElementById('totalCountTop');
             if (totalCountTop) totalCountTop.textContent = totalCount;
+            // 顶部统计栏"共 X 道题目"也要跟随筛选（之前只在初始化时设置，筛选后不更新）
+            var totalCountEl = document.getElementById('totalCount');
+            if (totalCountEl) totalCountEl.textContent = totalCount;
             document.getElementById('prevPageBtn').disabled = currentPage <= 1;
             document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
             // 新版：动态渲染数字按钮（头 7 / 左 2 右 2 / 首 1 + … + 尾 1）
@@ -1291,8 +1304,43 @@
         }
 
         // ========== 跳转 ==========
+        // 把当前筛选条件（keyword / difficulty / tag）透传给详情页，
+        // 详情页据此限定"上一题/下一题/随机一题"的范围与题目总数
+        function getFilterQueryString() {
+            var p = new URLSearchParams();
+            try {
+                var kw = document.getElementById('searchInput').value.trim();
+                var dv = document.getElementById('difficultyFilter').value;
+                var tv = document.getElementById('tagFilter').value;
+                if (kw) p.set('keyword', kw);
+                if (dv) p.set('difficulty', dv);
+                if (tv) p.set('tag', tv);
+            } catch (e) {}
+            return p.toString();
+        }
         function goToProblem(no) {
-            window.location.href = 'interview-detail.html?id=' + encodeURIComponent(no);
+            var qs = getFilterQueryString();
+            // 透传当前题在筛选结果中的名次(rank, 0-based)与总数(total)，
+            // 详情页据此用 pageSize=1 按需取"上一题/下一题/随机一题"，
+            // 避免后端 pageSize 上限(500)导致大筛选集下导航空白或越界
+            var extra = new URLSearchParams();
+            try {
+                var idx = -1;
+                if (Array.isArray(currentPageData)) {
+                    for (var i = 0; i < currentPageData.length; i++) {
+                        var it = currentPageData[i];
+                        if (it && (it.problemNo === no || String(it.id) === String(no))) { idx = i; break; }
+                    }
+                }
+                if (idx >= 0) {
+                    var rank = (Math.max(currentPage, 1) - 1) * pageSize + idx;
+                    extra.set('rank', String(rank));
+                }
+                if (typeof totalCount === 'number' && totalCount >= 0) extra.set('total', String(totalCount));
+            } catch (e) {}
+            var extraStr = extra.toString();
+            var suffix = qs ? (extraStr ? qs + '&' + extraStr : qs) : extraStr;
+            window.location.href = 'interview-detail.html?id=' + encodeURIComponent(no) + (suffix ? '&' + suffix : '');
         }
     </script>
 </body>

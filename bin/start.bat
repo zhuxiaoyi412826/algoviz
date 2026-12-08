@@ -134,7 +134,7 @@ if "%DEEPSEEK_API_KEY%"=="" (
     echo [警告] 未设置 DEEPSEEK_API_KEY 环境变量，AI 功能可能不可用
 )
 
-start "AlgoViz-Backend" cmd /k "chcp 65001 >nul & title AlgoViz-Backend(80) & cd /d "%BACKEND%" & echo 后端服务运行中 http://localhost:80 & mvn spring-boot:run"
+start "AlgoViz-Backend" cmd /k "chcp 65001 >nul & title AlgoViz-Backend(80) & cd /d "%BACKEND%" & echo 后端服务运行中 http://localhost:80 & mvn clean spring-boot:run"
 echo       [成功] 后端已启动 -^> http://localhost:80
 
 echo.

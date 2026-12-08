@@ -1,5 +1,8 @@
 package com.algoviz.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import com.algoviz.dto.AIConfigRequest;
+import com.algoviz.dto.AIConfigResponse;
 import com.algoviz.dto.ApiResponse;
 import com.algoviz.entity.LoginLog;
 import com.algoviz.entity.OperationLog;
@@ -7,6 +10,7 @@ import com.algoviz.entity.SystemConfig;
 import com.algoviz.mapper.LoginLogMapper;
 import com.algoviz.mapper.OperationLogMapper;
 import com.algoviz.mapper.SystemConfigMapper;
+import com.algoviz.service.AIConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.PostConstruct;
@@ -33,6 +37,9 @@ public class AdminSystemController {
 
     @Autowired
     private SystemConfigMapper systemConfigMapper;
+
+    @Autowired
+    private AIConfigService aiConfigService;
 
     /**
      * 基础配置的固定 keys（前后端统一约定）
@@ -238,6 +245,51 @@ public class AdminSystemController {
             }
         }
         return ApiResponse.success(null);
+    }
+
+    @GetMapping("/system/ai-config")
+    @SaCheckRole("SUPER_ADMIN")
+    @Operation(summary = "查询 AI 服务配置", description = "仅超级管理员可查询，不返回 API Key 明文或密文")
+    public ApiResponse<List<AIConfigResponse>> getAIConfigs() {
+        return ApiResponse.success(aiConfigService.list());
+    }
+
+    @PostMapping("/system/ai-config")
+    @SaCheckRole("SUPER_ADMIN")
+    @Operation(summary = "新增 AI 服务配置", description = "首个配置自动启用")
+    public ApiResponse<AIConfigResponse> createAIConfig(@RequestBody AIConfigRequest request) {
+        return ApiResponse.success(aiConfigService.create(request));
+    }
+
+    @PutMapping("/system/ai-config/{id}")
+    @SaCheckRole("SUPER_ADMIN")
+    @Operation(summary = "修改 AI 服务配置", description = "apiKey 留空时保留原密钥")
+    public ApiResponse<AIConfigResponse> updateAIConfig(@PathVariable String id,
+                                                        @RequestBody AIConfigRequest request) {
+        return ApiResponse.success(aiConfigService.update(id, request));
+    }
+
+    @DeleteMapping("/system/ai-config/{id}")
+    @SaCheckRole("SUPER_ADMIN")
+    @Operation(summary = "删除 AI 服务配置", description = "当前启用项禁止删除")
+    public ApiResponse<Void> deleteAIConfig(@PathVariable String id) {
+        aiConfigService.delete(id);
+        return ApiResponse.success(null);
+    }
+
+    @PutMapping("/system/ai-config/{id}/activate")
+    @SaCheckRole("SUPER_ADMIN")
+    @Operation(summary = "启用 AI 服务配置", description = "同一事务内停用其他配置")
+    public ApiResponse<AIConfigResponse> activateAIConfig(@PathVariable String id) {
+        return ApiResponse.success(aiConfigService.activate(id));
+    }
+
+    @PostMapping("/system/ai-config/test")
+    @SaCheckRole("SUPER_ADMIN")
+    @Operation(summary = "测试 AI 服务配置", description = "使用极短消息测试 OpenAI 兼容接口")
+    public ApiResponse<Void> testAIConfig(@RequestBody AIConfigRequest request) {
+        aiConfigService.testConnection(request);
+        return ApiResponse.successMessage("连接成功");
     }
 
     private static final List<String> BASIC_KEYS_ORDERED;

@@ -60,7 +60,6 @@ const fullMenuList: MenuItem[] = [
       { path: '/content/testcase', name: 'TestCase', meta: { title: '测试用例管理' }, menuGroup: 'content' },
       { path: '/content/judge-config', name: 'JudgeConfig', meta: { title: '判题规则配置' }, menuGroup: 'content' },
       { path: '/content/ai-prompt', name: 'AIPrompt', meta: { title: 'AI快捷提示词' }, menuGroup: 'content' },
-      { path: '/content/ai-config', name: 'AIConfig', meta: { title: 'AI接口配置' }, menuGroup: 'content' },
       { path: '/content/vector-manage', name: 'VectorManage', meta: { title: '向量数据库' }, menuGroup: 'content' },
       { path: '/content/algorithm-vector', name: 'AlgorithmVector', meta: { title: '算法题目向量管理' }, menuGroup: 'content' },
       { path: '/content/chromadb-monitor', name: 'ChromaDBMonitor', meta: { title: 'ChromaDB实时检测' }, menuGroup: 'content' },
