@@ -227,6 +227,30 @@
 
         <!-- Right Section -->
         <div class="oj-top-right">
+            <button id="ojFavoriteBtn" class="oj-top-btn" title="收藏题目" aria-label="收藏题目" aria-pressed="false" disabled>
+                <span id="ojFavoriteIcon">☆</span>
+            </button>
+            <button id="ojReportBtn" class="oj-top-btn" title="举报 / 纠错" aria-label="举报或纠错" disabled>
+                <span>🚩</span>
+            </button>
+            <button id="ojHistoryBtn" class="oj-top-btn" title="历史版本" aria-label="查看历史版本" disabled>
+                <span>🕘</span>
+            </button>
+            <button id="ojSubmissionHistoryBtn" class="oj-top-btn" title="我的提交历史" aria-label="我的提交历史" disabled>
+                <span>📜</span>
+            </button>
+            <button id="ojTutorBtn" class="oj-top-btn" title="AI 导师" aria-label="AI 导师">
+                <span>🤖</span>
+            </button>
+            <button id="ojComplexityBtn" class="oj-top-btn" title="复杂度分析" aria-label="复杂度分析">
+                <span>⏱</span>
+            </button>
+            <button id="ojAiGenBtn" class="oj-top-btn" title="AI 生成代码 / 自然语言转代码" aria-label="AI 生成代码">
+                <span>✨</span>
+            </button>
+            <button id="ojAiTransformBtn" class="oj-top-btn" title="AI 代码互译 / 风格改写" aria-label="AI 代码互译">
+                <span>🔄</span>
+            </button>
             <button id="ojThemeToggle" class="oj-theme-toggle oj-top-btn" title="切换明暗主题">
                 <span class="theme-icon-sun">☀️</span>
                 <span class="theme-icon-moon">🌙</span>
@@ -325,6 +349,14 @@
                             <option value="python">Python</option>
                             <option value="go">Go</option>
                         </select>
+                        <span style="font-size: 12px; color: #858585; margin-left: 6px;">字号：</span>
+                        <select id="ojFontSizeSelect" class="oj-filter-select" style="padding: 5px 8px; font-size: 12px;">
+                            <option value="12">12px</option>
+                            <option value="14" selected>14px</option>
+                            <option value="16">16px</option>
+                            <option value="18">18px</option>
+                        </select>
+                        <button id="ojResetTemplateBtn" class="oj-top-btn" style="font-size: 12px; padding: 4px 10px; margin-left: 6px;" title="恢复当前语言的默认代码模板">重置模板</button>
                     </div>
                 </div>
 
@@ -346,8 +378,12 @@
                         <div style="display: flex; gap: 0; height: 100%;">
                             <!-- Test Input -->
                             <div style="flex: 1; display: flex; flex-direction: column; border-right: 1px solid #3c3c3c;">
-                                <div class="oj-panel-header" style="padding: 6px 10px; background: #252526; border-bottom: 1px solid #3c3c3c;">
+                                <div class="oj-panel-header" style="padding: 6px 10px; background: #252526; border-bottom: 1px solid #3c3c3c; display: flex; justify-content: space-between; align-items: center;">
                                     <span style="font-size: 11px; font-weight: 600; color: #858585;">测试输入</span>
+                                    <span style="display: flex; align-items: center; gap: 8px;">
+                                        <span id="ojCustomInputHint" style="font-size: 11px; color: #6a9955;">自动保存</span>
+                                        <button type="button" id="ojClearInputBtn" style="font-size: 11px; color: #858585; background: none; border: none; cursor: pointer; padding: 0;">清空</button>
+                                    </span>
                                 </div>
                                 <textarea id="ojCustomInput" placeholder="输入测试数据...（可选）" style="flex: 1; padding: 10px; background: #1e1e1e; border: none; color: #d4d4d4; font-family: 'Fira Code', monospace; font-size: 12px; resize: none; outline: none;"></textarea>
                             </div>
@@ -415,6 +451,167 @@
             <button id="ojFullscreenSubmitBtn" class="oj-top-btn oj-submit-btn" style="color: #4ec9b0; padding: 5px 14px; border: none; border-radius: 4px; background: rgba(78,201,176,0.15); cursor: pointer; font-weight: 600;">
                 <span>📤</span> 提交
             </button>
+        </div>
+    </div>
+
+    <!-- 题目举报 / 纠错 -->
+    <div class="oj-tool-modal" id="ojReportModal" aria-hidden="true">
+        <div class="oj-tool-dialog oj-report-dialog" role="dialog" aria-modal="true" aria-labelledby="ojReportTitle">
+            <div class="oj-tool-header">
+                <h3 id="ojReportTitle">题目举报 / 纠错</h3>
+                <button type="button" class="oj-tool-close" id="ojReportCloseBtn" aria-label="关闭">×</button>
+            </div>
+            <div class="oj-tool-body">
+                <div class="oj-tool-problem" id="ojReportProblem"></div>
+                <label class="oj-tool-label" for="ojReportType">问题类型</label>
+                <select id="ojReportType" class="oj-tool-input">
+                    <option value="DESCRIPTION">题目描述有误或不清晰</option>
+                    <option value="TESTCASE">测试用例 / 判题结果问题</option>
+                    <option value="SOLUTION">参考解法 / 代码模板问题</option>
+                    <option value="OTHER">其他问题</option>
+                </select>
+                <label class="oj-tool-label" for="ojReportDescription">问题描述</label>
+                <textarea id="ojReportDescription" class="oj-tool-input oj-report-textarea" minlength="5" maxlength="2000" placeholder="请具体说明问题位置、预期结果和实际结果（5～2000 字）"></textarea>
+                <div class="oj-tool-hint">举报提交后由管理员审核处理，不会修改当前题目内容。</div>
+                <div class="oj-tool-error" id="ojReportError" role="alert"></div>
+            </div>
+            <div class="oj-tool-footer">
+                <button type="button" class="oj-tool-btn" id="ojReportCancelBtn">取消</button>
+                <button type="button" class="oj-tool-btn primary" id="ojReportSubmitBtn">提交举报</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 题目历史版本与只读快照 -->
+    <div class="oj-tool-modal" id="ojHistoryModal" aria-hidden="true">
+        <div class="oj-tool-dialog oj-history-dialog" role="dialog" aria-modal="true" aria-labelledby="ojHistoryTitle">
+            <div class="oj-tool-header">
+                <div><h3 id="ojHistoryTitle">题目历史版本</h3><div class="oj-tool-problem" id="ojHistoryProblem"></div></div>
+                <button type="button" class="oj-tool-close" id="ojHistoryCloseBtn" aria-label="关闭">×</button>
+            </div>
+            <div class="oj-history-content">
+                <div class="oj-version-list" id="ojVersionList"><div class="oj-tool-empty">加载版本中...</div></div>
+                <div class="oj-version-snapshot" id="ojVersionSnapshot"><div class="oj-tool-empty">选择左侧版本查看完整快照</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 我的提交历史 -->
+    <div class="oj-tool-modal" id="ojSubmissionHistoryModal" aria-hidden="true">
+        <div class="oj-tool-dialog" role="dialog" aria-modal="true" aria-labelledby="ojSubmissionHistoryTitle" style="max-width: 980px; width: 92vw;">
+            <div class="oj-tool-header">
+                <div><h3 id="ojSubmissionHistoryTitle">我的提交历史</h3><div class="oj-tool-problem" id="ojSubmissionHistoryProblem"></div></div>
+                <button type="button" class="oj-tool-close" id="ojSubmissionHistoryCloseBtn" aria-label="关闭">×</button>
+            </div>
+            <div class="oj-tool-body" style="max-height: 70vh; overflow: auto;">
+                <div style="display: flex; gap: 14px; align-items: flex-start;">
+                    <div id="ojSubmissionHistoryList" style="width: 300px; flex: none; max-height: 60vh; overflow-y: auto;"><div class="oj-tool-empty">加载中...</div></div>
+                    <div id="ojSubmissionDiffPanel" style="flex: 1; min-width: 0; max-height: 60vh; overflow: auto;">
+                        <div class="oj-tool-empty">点击左侧任意一次提交，与当前编辑器代码对比</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI 导师 -->
+    <div class="oj-tool-modal" id="ojTutorModal" aria-hidden="true">
+        <div class="oj-tool-dialog" role="dialog" aria-modal="true" aria-labelledby="ojTutorTitle" style="max-width: 760px; width: 92vw;">
+            <div class="oj-tool-header">
+                <div><h3 id="ojTutorTitle">AI 导师</h3><div class="oj-tool-problem" id="ojTutorProblem"></div></div>
+                <button type="button" class="oj-tool-close" id="ojTutorCloseBtn" aria-label="关闭">×</button>
+            </div>
+            <div class="oj-tool-body" style="max-height: 72vh; overflow: auto;">
+                <div class="oj-tool-hint">AI 只做错误定位与思路提示，不会直接给出可提交的完整答案。</div>
+                <label class="oj-tool-label" for="ojTutorQuestion">你遇到的问题（选填）</label>
+                <textarea id="ojTutorQuestion" class="oj-tool-input oj-report-textarea" maxlength="1000" placeholder="例如：为什么这个用例超时？我的边界处理哪里有问题？"></textarea>
+                <div id="ojTutorAnswer" style="margin-top: 12px; font-size: 13px; line-height: 1.7; color: #d4d4d4; white-space: pre-wrap;"></div>
+                <div class="oj-tool-error" id="ojTutorError" role="alert"></div>
+            </div>
+            <div class="oj-tool-footer">
+                <button type="button" class="oj-tool-btn" id="ojTutorClearBtn">清空回答</button>
+                <button type="button" class="oj-tool-btn primary" id="ojTutorAskBtn">询问 AI 导师</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 复杂度分析 -->
+    <div class="oj-tool-modal" id="ojComplexityModal" aria-hidden="true">
+        <div class="oj-tool-dialog" role="dialog" aria-modal="true" aria-labelledby="ojComplexityTitle" style="max-width: 720px; width: 92vw;">
+            <div class="oj-tool-header">
+                <div><h3 id="ojComplexityTitle">复杂度分析</h3><div class="oj-tool-problem" id="ojComplexityProblem"></div></div>
+                <button type="button" class="oj-tool-close" id="ojComplexityCloseBtn" aria-label="关闭">×</button>
+            </div>
+            <div class="oj-tool-body" style="max-height: 70vh; overflow: auto;">
+                <div id="ojComplexityResult"><div class="oj-tool-empty">点击下方按钮分析当前编辑器中的代码</div></div>
+                <div class="oj-tool-error" id="ojComplexityError" role="alert"></div>
+            </div>
+            <div class="oj-tool-footer">
+                <button type="button" class="oj-tool-btn primary" id="ojComplexityAnalyzeBtn">开始分析</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI 生成代码 / 自然语言转代码 -->
+    <div class="oj-tool-modal" id="ojAiGenModal" aria-hidden="true">
+        <div class="oj-tool-dialog" role="dialog" aria-modal="true" aria-labelledby="ojAiGenTitle" style="max-width: 820px; width: 94vw;">
+            <div class="oj-tool-header">
+                <div><h3 id="ojAiGenTitle">AI 生成代码</h3><div class="oj-tool-problem" id="ojAiGenProblem"></div></div>
+                <button type="button" class="oj-tool-close" id="ojAiGenCloseBtn" aria-label="关闭">×</button>
+            </div>
+            <div class="oj-tool-body" style="max-height: 72vh; overflow: auto;">
+                <label class="oj-tool-label" for="ojAiGenMode">生成方式</label>
+                <select id="ojAiGenMode" class="oj-tool-input" style="padding: 7px 10px;">
+                    <option value="new">根据当前题目生成完整解法</option>
+                    <option value="describe">根据需求描述生成代码</option>
+                    <option value="complete">补全当前编辑器中的代码</option>
+                </select>
+                <label class="oj-tool-label" for="ojAiGenDescription">需求描述（选填，填写后优先按描述生成）</label>
+                <textarea id="ojAiGenDescription" class="oj-tool-input oj-report-textarea" maxlength="1000" placeholder="例如：用哈希表统计出现次数，返回出现次数最多的元素；时间要求 O(n)"></textarea>
+                <div id="ojAiGenResult" style="margin-top: 12px; font-size: 13px; line-height: 1.7; color: inherit;"></div>
+                <div class="oj-tool-error" id="ojAiGenError" role="alert"></div>
+            </div>
+            <div class="oj-tool-footer">
+                <button type="button" class="oj-tool-btn" id="ojAiGenApplyBtn" disabled>插入到编辑器</button>
+                <button type="button" class="oj-tool-btn primary" id="ojAiGenRunBtn">开始生成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI 代码互译 / 风格改写 -->
+    <div class="oj-tool-modal" id="ojAiTransformModal" aria-hidden="true">
+        <div class="oj-tool-dialog" role="dialog" aria-modal="true" aria-labelledby="ojAiTransformTitle" style="max-width: 820px; width: 94vw;">
+            <div class="oj-tool-header">
+                <div><h3 id="ojAiTransformTitle">AI 代码互译 / 风格改写</h3><div class="oj-tool-problem" id="ojAiTransformProblem"></div></div>
+                <button type="button" class="oj-tool-close" id="ojAiTransformCloseBtn" aria-label="关闭">×</button>
+            </div>
+            <div class="oj-tool-body" style="max-height: 72vh; overflow: auto;">
+                <label class="oj-tool-label" for="ojAiTransformMode">处理方式</label>
+                <select id="ojAiTransformMode" class="oj-tool-input" style="padding: 7px 10px;">
+                    <option value="translate">多语言互译</option>
+                    <option value="style">代码风格改写</option>
+                </select>
+                <label class="oj-tool-label" for="ojAiTransformTargetLang">目标语言（互译时生效）</label>
+                <select id="ojAiTransformTargetLang" class="oj-tool-input" style="padding: 7px 10px;">
+                    <option value="java">Java</option>
+                    <option value="c">C</option>
+                    <option value="python">Python</option>
+                    <option value="go">Go</option>
+                </select>
+                <label class="oj-tool-label" for="ojAiTransformStyle">改写风格（风格改写时生效）</label>
+                <select id="ojAiTransformStyle" class="oj-tool-input" style="padding: 7px 10px;">
+                    <option value="clean">精简高效</option>
+                    <option value="comment">注释详尽</option>
+                    <option value="robust">工程化健壮</option>
+                    <option value="interview">面试手写风格</option>
+                </select>
+                <div id="ojAiTransformResult" style="margin-top: 12px; font-size: 13px; line-height: 1.7; color: inherit;"></div>
+                <div class="oj-tool-error" id="ojAiTransformError" role="alert"></div>
+            </div>
+            <div class="oj-tool-footer">
+                <button type="button" class="oj-tool-btn" id="ojAiTransformApplyBtn" disabled>替换编辑器代码</button>
+                <button type="button" class="oj-tool-btn primary" id="ojAiTransformRunBtn">开始处理</button>
+            </div>
         </div>
     </div>
 

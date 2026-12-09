@@ -8,6 +8,7 @@ import com.algoviz.entity.PageResult;
 import com.algoviz.know.api.dto.KnowSearchResult;
 import com.algoviz.know.api.dto.KnowSearchResultItem;
 import com.algoviz.mapper.OJProblemMapper;
+import com.algoviz.mapper.SubmissionMapper;
 import com.algoviz.service.AlgorithmVectorService;
 import com.algoviz.service.ExcelImportService;
 import com.algoviz.service.MdImportService;
@@ -29,9 +30,12 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
@@ -48,6 +52,9 @@ public class OJProblemController {
 
     @Autowired
     private OJProblemMapper ojProblemMapper;
+
+    @Autowired
+    private SubmissionMapper submissionMapper;
 
     @Autowired
     private AlgorithmVectorService algorithmVectorService;
@@ -73,19 +80,20 @@ public class OJProblemController {
     public Map<String, Object> getProblems(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String difficulty,
+            @RequestParam(required = false) String company,
             @RequestParam(required = false, defaultValue = "asc") String sort,
             @RequestParam(required = false, defaultValue = "id") String sortBy,
             @RequestParam(required = false, defaultValue = "1") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
         
-        logger.info("获取题目列表 - keyword={}, difficulty={}, sort={}, sortBy={}, page={}, size={}", 
-            keyword, difficulty, sort, sortBy, page, size);
+        logger.info("获取题目列表 - keyword={}, difficulty={}, company={}, sort={}, sortBy={}, page={}, size={}",
+            keyword, difficulty, company, sort, sortBy, page, size);
         
         Map<String, Object> result = new HashMap<>();
         
         // 使用数据库层面的分页查询（只返回 ACTIVE 状态）
         PageResult<OJProblem> pageResult = problemService.getProblemsByPage(
-            keyword, difficulty, "ACTIVE", sort, sortBy, page, size
+            keyword, difficulty, company, "ACTIVE", sort, sortBy, page, size
         );
 
         result.put("success", true);
@@ -106,19 +114,20 @@ public class OJProblemController {
     public Map<String, Object> getAllProblems(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String difficulty,
+            @RequestParam(required = false) String company,
             @RequestParam(required = false) String status,
             @RequestParam(required = false, defaultValue = "asc") String sort,
             @RequestParam(required = false, defaultValue = "id") String sortBy,
             @RequestParam(required = false, defaultValue = "1") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
-        logger.info("获取所有题目 - keyword={}, difficulty={}, status={}, sort={}, sortBy={}, page={}, size={}", 
-            keyword, difficulty, status, sort, sortBy, page, size);
+        logger.info("获取所有题目 - keyword={}, difficulty={}, company={}, status={}, sort={}, sortBy={}, page={}, size={}",
+            keyword, difficulty, company, status, sort, sortBy, page, size);
         
         Map<String, Object> result = new HashMap<>();
         
         // 使用数据库层面的分页查询
         PageResult<OJProblem> pageResult = problemService.getProblemsByPage(
-            keyword, difficulty, status, sort, sortBy, page, size
+            keyword, difficulty, company, status, sort, sortBy, page, size
         );
 
         result.put("success", true);
@@ -129,6 +138,196 @@ public class OJProblemController {
         result.put("totalPages", pageResult.getTotalPages());
         
         return result;
+    }
+
+    @GetMapping("/companies")
+    @Operation(summary = "获取企业分类", description = "返回各企业及其上线题目数量")
+    public Map<String, Object> getCompanies() {
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", true);
+        result.put("companies", buildCompanyStats(ojProblemMapper.getProblemsByStatus("ACTIVE")));
+        return result;
+    }
+
+    @GetMapping("/admin/stats")
+    @Operation(summary = "OJ运营统计", description = "统计提交、通过率、通过人数、企业及难度分布")
+    public Map<String, Object> getAdminStats() {
+        int totalSubmissions = submissionMapper.countAll();
+        int acceptedSubmissions = submissionMapper.countAllAC();
+
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("totalProblems", ojProblemMapper.countProblems());
+        stats.put("totalSubmissions", totalSubmissions);
+        stats.put("acceptedSubmissions", acceptedSubmissions);
+        stats.put("acceptedUsers", submissionMapper.countAllAcceptedUsers());
+        stats.put("overallAcRate", calculateAcRate(acceptedSubmissions, totalSubmissions));
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", true);
+        result.put("stats", stats);
+        result.put("companies", buildCompanyStats(ojProblemMapper.getAllProblems()));
+        result.put("difficultyStats", submissionMapper.getDifficultyStatistics());
+        return result;
+    }
+
+    @GetMapping("/{id}/stats")
+    @Operation(summary = "获取题目统计", description = "实时统计题目提交数、通过率与通过人数")
+    public Map<String, Object> getProblemStats(@PathVariable Long id) {
+        Map<String, Object> result = new HashMap<>();
+        if (ojProblemMapper.findById(id) == null) {
+            result.put("success", false);
+            result.put("message", "题目不存在");
+            return result;
+        }
+
+        int submissionCount = submissionMapper.countByProblemId(id);
+        int acceptedSubmissionCount = submissionMapper.countACByProblemId(id);
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("problemId", id);
+        stats.put("submissionCount", submissionCount);
+        stats.put("acceptedSubmissionCount", acceptedSubmissionCount);
+        stats.put("acceptedCount", submissionMapper.countAcceptedUsersByProblemId(id));
+        stats.put("acRate", calculateAcRate(acceptedSubmissionCount, submissionCount));
+        result.put("success", true);
+        result.put("stats", stats);
+        return result;
+    }
+
+    @GetMapping("/{id}/similar")
+    @Operation(summary = "相似题推荐", description = "优先按语义向量推荐，向量服务不可用时按标签和难度降级")
+    public Map<String, Object> getSimilarProblems(
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "5") int limit) {
+        Map<String, Object> result = new HashMap<>();
+        OJProblem current = ojProblemMapper.findById(id);
+        if (current == null) {
+            result.put("success", false);
+            result.put("message", "题目不存在");
+            return result;
+        }
+
+        int safeLimit = Math.max(1, Math.min(limit, 10));
+        List<Map<String, Object>> similar = new ArrayList<>();
+        Set<Long> addedIds = new HashSet<>();
+        addedIds.add(id);
+
+        String query = current.getTitle() + " "
+                + (current.getTags() == null ? "" : current.getTags()) + " "
+                + (current.getCompanies() == null ? "" : current.getCompanies());
+        try {
+            KnowSearchResult searchResult = algorithmVectorService.search(
+                    query, Math.min(50, Math.max(safeLimit * 3, 10)), null);
+            if (searchResult.getItems() != null) {
+                for (KnowSearchResultItem item : searchResult.getItems()) {
+                    if (similar.size() >= safeLimit) break;
+                    try {
+                        Long candidateId = Long.valueOf(item.getId());
+                        if (addedIds.contains(candidateId)) continue;
+                        OJProblem candidate = ojProblemMapper.findById(candidateId);
+                        if (candidate != null && "ACTIVE".equals(candidate.getStatus())) {
+                            similar.add(toSimilarProblem(candidate, item.getScore()));
+                            addedIds.add(candidateId);
+                        }
+                    } catch (Exception ignored) {
+                        // 忽略无效向量记录，继续处理其它推荐结果
+                    }
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("相似题向量检索失败，降级为标签推荐: {}", e.getMessage());
+        }
+
+        if (similar.size() < safeLimit) {
+            appendFallbackSimilarProblems(current, safeLimit, similar, addedIds);
+        }
+
+        result.put("success", true);
+        result.put("problems", similar);
+        result.put("total", similar.size());
+        return result;
+    }
+
+    private void appendFallbackSimilarProblems(OJProblem current, int limit,
+                                               List<Map<String, Object>> similar, Set<Long> addedIds) {
+        List<OJProblem> candidates = new ArrayList<>();
+        for (OJProblem candidate : ojProblemMapper.getProblemsByStatus("ACTIVE")) {
+            if (!addedIds.contains(candidate.getId()) && similarityScore(current, candidate) > 0) {
+                candidates.add(candidate);
+            }
+        }
+        candidates.sort(Comparator
+                .comparingDouble((OJProblem p) -> similarityScore(current, p)).reversed()
+                .thenComparing(OJProblem::getId));
+        for (OJProblem candidate : candidates) {
+            if (similar.size() >= limit) break;
+            similar.add(toSimilarProblem(candidate, null));
+            addedIds.add(candidate.getId());
+        }
+    }
+
+    private double similarityScore(OJProblem source, OJProblem candidate) {
+        Set<String> sourceTags = splitLabels(source.getTags());
+        Set<String> candidateTags = splitLabels(candidate.getTags());
+        double score = sourceTags.stream().filter(candidateTags::contains).count() * 3.0;
+        if (source.getDifficulty() != null && source.getDifficulty().equals(candidate.getDifficulty())) {
+            score += 2.0;
+        }
+        Set<String> sourceCompanies = splitLabels(source.getCompanies());
+        Set<String> candidateCompanies = splitLabels(candidate.getCompanies());
+        score += sourceCompanies.stream().filter(candidateCompanies::contains).count();
+        return score;
+    }
+
+    private Set<String> splitLabels(String value) {
+        Set<String> labels = new HashSet<>();
+        if (value != null && !value.trim().isEmpty()) {
+            for (String label : value.split(",")) {
+                String normalized = label.trim();
+                if (!normalized.isEmpty()) labels.add(normalized);
+            }
+        }
+        return labels;
+    }
+
+    private Map<String, Object> toSimilarProblem(OJProblem problem, Double score) {
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", problem.getId());
+        row.put("problemNo", problem.getProblemNo());
+        row.put("title", problem.getTitle());
+        row.put("difficulty", problem.getDifficulty());
+        row.put("tags", problem.getTags());
+        row.put("companies", problem.getCompanies());
+        row.put("submissionCount", problem.getSubmissionCount());
+        row.put("acceptedCount", problem.getAcceptedCount());
+        row.put("acRate", problem.getAcRate());
+        if (score != null) row.put("score", Math.round(score * 1000) / 1000.0);
+        return row;
+    }
+
+    private List<Map<String, Object>> buildCompanyStats(List<OJProblem> problems) {
+        Map<String, Integer> counts = new HashMap<>();
+        for (OJProblem problem : problems) {
+            for (String company : splitLabels(problem.getCompanies())) {
+                counts.put(company, counts.getOrDefault(company, 0) + 1);
+            }
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        counts.forEach((name, count) -> {
+            Map<String, Object> row = new HashMap<>();
+            row.put("name", name);
+            row.put("count", count);
+            rows.add(row);
+        });
+        rows.sort((a, b) -> {
+            int byCount = Integer.compare((Integer) b.get("count"), (Integer) a.get("count"));
+            return byCount != 0 ? byCount : String.valueOf(a.get("name")).compareTo(String.valueOf(b.get("name")));
+        });
+        return rows;
+    }
+
+    private double calculateAcRate(int acceptedSubmissions, int totalSubmissions) {
+        return totalSubmissions == 0 ? 0.0
+                : Math.round(acceptedSubmissions * 10000.0 / totalSubmissions) / 100.0;
     }
 
     @GetMapping("/{id}")
@@ -207,7 +406,11 @@ public class OJProblemController {
                             row.put("title", p.getTitle());
                             row.put("difficulty", p.getDifficulty());
                             row.put("tags", p.getTags());
+                            row.put("companies", p.getCompanies());
                             row.put("description", p.getDescription());
+                            row.put("submissionCount", p.getSubmissionCount());
+                            row.put("acceptedCount", p.getAcceptedCount());
+                            row.put("acRate", p.getAcRate());
                             row.put("score", Math.round(score * 1000) / 1000.0);
                             problems.add(row);
                         }
@@ -533,10 +736,12 @@ public class OJProblemController {
         sb.append("  `title` VARCHAR(255) NOT NULL,\n");
         sb.append("  `difficulty` VARCHAR(16) NOT NULL DEFAULT 'medium',\n");
         sb.append("  `tags` VARCHAR(255) DEFAULT '',\n");
+        sb.append("  `companies` VARCHAR(500) NOT NULL DEFAULT '',\n");
         sb.append("  `description` MEDIUMTEXT,\n");
         sb.append("  `template` MEDIUMTEXT,\n");
         sb.append("  `status` VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',\n");
         sb.append("  `submission_count` INT NOT NULL DEFAULT 0,\n");
+        sb.append("  `accepted_count` INT NOT NULL DEFAULT 0,\n");
         sb.append("  `ac_rate` DOUBLE NOT NULL DEFAULT 0,\n");
         sb.append("  `created_at` DATETIME NOT NULL,\n");
         sb.append("  `updated_at` DATETIME NOT NULL,\n");
@@ -545,16 +750,18 @@ public class OJProblemController {
         sb.append(") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\n");
 
         for (OJProblem p : problems) {
-            sb.append("INSERT INTO `oj_problem` (`problem_no`, `title`, `difficulty`, `tags`, `description`, `template`, `status`, `submission_count`, `ac_rate`, `created_at`, `updated_at`) VALUES\n");
+            sb.append("INSERT INTO `oj_problem` (`problem_no`, `title`, `difficulty`, `tags`, `companies`, `description`, `template`, `status`, `submission_count`, `accepted_count`, `ac_rate`, `created_at`, `updated_at`) VALUES\n");
             sb.append("('")
               .append(escapeSql(p.getProblemNo())).append("', '")
               .append(escapeSql(p.getTitle())).append("', '")
               .append(escapeSql(p.getDifficulty())).append("', '")
               .append(escapeSql(p.getTags())).append("', '")
+              .append(escapeSql(p.getCompanies())).append("', '")
               .append(escapeSql(p.getDescription())).append("', '")
               .append(escapeSql(p.getTemplate())).append("', '")
               .append(escapeSql(p.getStatus())).append("', ")
               .append(p.getSubmissionCount() != null ? p.getSubmissionCount() : 0).append(", ")
+              .append(p.getAcceptedCount() != null ? p.getAcceptedCount() : 0).append(", ")
               .append(p.getAcRate() != null ? p.getAcRate() : 0.0).append(", '")
               .append(escapeSql(p.getCreatedAt())).append("', '")
               .append(escapeSql(p.getUpdatedAt())).append("');\n");

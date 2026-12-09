@@ -89,4 +89,10 @@ public interface LoginLogMapper {
 
     @Select("SELECT id, user_id AS userId, username, ip, device, location, login_time AS loginTime, status, fail_reason AS failReason FROM login_log ORDER BY login_time DESC")
     List<LoginLog> findAll();
+
+    /**
+     * 查询用户最近一次登录成功时间（用于后台用户详情兜底展示）
+     */
+    @Select("SELECT MAX(login_time) FROM login_log WHERE user_id = #{userId} AND status = 'success'")
+    LocalDateTime findLastSuccessLoginTime(@Param("userId") Long userId);
 }

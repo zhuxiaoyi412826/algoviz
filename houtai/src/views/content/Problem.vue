@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   ElTable, ElTableColumn, ElButton, ElTag, ElDialog, ElForm, ElFormItem,
   ElInput, ElSelect, ElOption, ElMessage, ElMessageBox, ElPagination,
@@ -12,6 +13,7 @@ import type { OJProblem } from '@/types'
 const allProblems = ref<OJProblem[]>([])
 /** 后端拉取的原始全量数据（过滤前的缓存） */
 const allProblemsCache = ref<OJProblem[]>([])
+const companyOptions = ref<Array<{ name: string; count: number }>>([])
 const loading = ref(false)
 const dialogVisible = ref(false)
 const dialogFullscreen = ref(false)
@@ -30,7 +32,8 @@ const searchForm = reactive({
   keyword: '',
   difficulty: '',
   status: '',
-  tag: ''
+  tag: '',
+  company: ''
 })
 
 const formData = reactive<Partial<OJProblem> & { templateLang?: string }>({
@@ -80,6 +83,7 @@ const languageOptions = [
 const page = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
+const router = useRouter()
 // 直接使用后端返回的数据，不再在前端分页
 const pagedProblems = computed(() => {
   return allProblems.value
@@ -87,6 +91,7 @@ const pagedProblems = computed(() => {
 
 onMounted(() => {
   loadData()
+  loadCompanies()
   window.addEventListener('message', handleEditorMessage)
 })
 
@@ -101,6 +106,22 @@ function handleEditorMessage(ev: MessageEvent) {
   if (payload.type === 'saved') {
     ElMessage.success(payload.message || '已保存，列表已刷新')
     loadData()
+    loadCompanies()
+  }
+}
+
+const loadCompanies = async () => {
+  try {
+    const response = await fetch('http://localhost/api/problems/companies')
+    const data = await response.json()
+    if (data.success && Array.isArray(data.companies)) {
+      companyOptions.value = data.companies
+    } else {
+      ElMessage.error('加载企业列表失败')
+    }
+  } catch (error) {
+    console.error('加载企业列表失败:', error)
+    ElMessage.error('加载企业列表失败')
   }
 }
 
@@ -119,6 +140,9 @@ const loadData = async () => {
     }
     if (searchForm.status) {
       url += '&status=' + encodeURIComponent(searchForm.status === 'online' ? 'ACTIVE' : 'INACTIVE')
+    }
+    if (searchForm.company) {
+      url += '&company=' + encodeURIComponent(searchForm.company)
     }
     
     const response = await fetch(url)
@@ -144,7 +168,11 @@ const loadData = async () => {
         })(),
         status: item.status === 'ACTIVE' ? 'online' : 'offline',
         submissionCount: item.submissionCount || 0,
+        acceptedCount: item.acceptedCount || 0,
         acRate: item.acRate || 0,
+        companies: item.companies
+          ? item.companies.split(',').map((name: string) => name.trim()).filter(Boolean)
+          : [],
         createTime: item.createdAt,
         updateTime: item.updatedAt
       }))
@@ -201,6 +229,7 @@ const handleReset = () => {
   searchForm.difficulty = ''
   searchForm.status = ''
   searchForm.tag = ''
+  searchForm.company = ''
   page.value = 1
   loadData()
 }
@@ -233,6 +262,10 @@ const handleView = (row: OJProblem) => {
   detailVisible.value = true
 }
 
+const handleVersion = (row: OJProblem) => {
+  router.push({ path: '/content/problem-versions', query: { problemId: String(row.id) } })
+}
+
 const handleDelete = async (row: OJProblem) => {
   try {
     await ElMessageBox.confirm('确定要删除该题目吗？', '提示', { type: 'warning' })
@@ -245,6 +278,7 @@ const handleDelete = async (row: OJProblem) => {
     if (data.success) {
       ElMessage.success('删除成功')
       loadData()
+      loadCompanies()
     } else {
       ElMessage.error(data.message || '删除失败')
     }
@@ -608,6 +642,8 @@ const handleExportFormat = async (format: 'sql' | 'json') => {
   }
 }
 
+const formatAcRate = (rate?: number) => Number(Number(rate ?? 0).toFixed(2))
+
 const getDifficultyType = (difficulty: string) => {
   const map: Record<string, any> = { easy: 'success', medium: 'warning', hard: 'danger' }
   return map[difficulty] || 'info'
@@ -969,6 +1005,14 @@ const saveAIEdit = () => {
         <el-select v-model="searchForm.status" placeholder="状态" clearable style="width: 100px">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
+        <el-select v-model="searchForm.company" placeholder="企业" clearable filterable style="width: 160px">
+          <el-option
+            v-for="item in companyOptions"
+            :key="item.name"
+            :label="`${item.name} (${item.count})`"
+            :value="item.name"
+          />
+        </el-select>
         <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
         <el-button :icon="Refresh" @click="handleReset">重置</el-button>
         <el-button :icon="sortOrder === 'asc' ? ArrowUp : ArrowDown" @click="toggleSort" :type="sortBy === 'id' ? 'primary' : 'default'">
@@ -994,11 +1038,25 @@ const saveAIEdit = () => {
             <el-tag v-for="tag in row.tags" :key="tag" size="small" style="margin-right: 4px">{{ tag }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column prop="companies" label="企业" min-width="160">
+          <template #default="{ row }">
+            <el-tag
+              v-for="company in row.companies"
+              :key="company"
+              type="info"
+              effect="plain"
+              size="small"
+              style="margin-right: 4px"
+            >{{ company }}</el-tag>
+            <span v-if="!row.companies?.length">-</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="submissionCount" label="提交数" width="80" />
-        <el-table-column prop="acRate" label="通过率" width="80">
+        <el-table-column prop="acceptedCount" label="通过人数" width="90" />
+        <el-table-column prop="acRate" label="通过率" width="90">
           <template #default="{ row }">
             <span :class="row.acRate >= 50 ? 'color-success' : row.acRate >= 30 ? 'color-warning' : 'color-danger'">
-              {{ row.acRate }}%
+              {{ formatAcRate(row.acRate) }}%
             </span>
           </template>
         </el-table-column>
@@ -1014,10 +1072,11 @@ const saveAIEdit = () => {
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="110" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="handleView(row)">查看</el-button>
             <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" link @click="handleVersion(row)">题目版本</el-button>
             <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -1114,7 +1173,19 @@ const saveAIEdit = () => {
           </el-descriptions-item>
           <el-descriptions-item label="状态">{{ currentProblem.status === 'online' ? '上线' : '下线' }}</el-descriptions-item>
           <el-descriptions-item label="提交数">{{ currentProblem.submissionCount }}</el-descriptions-item>
-          <el-descriptions-item label="通过率">{{ currentProblem.acRate }}%</el-descriptions-item>
+          <el-descriptions-item label="通过人数">{{ currentProblem.acceptedCount }}</el-descriptions-item>
+          <el-descriptions-item label="通过率">{{ formatAcRate(currentProblem.acRate) }}%</el-descriptions-item>
+          <el-descriptions-item label="企业">
+            <el-tag
+              v-for="company in currentProblem.companies"
+              :key="company"
+              type="info"
+              effect="plain"
+              size="small"
+              style="margin-right: 4px"
+            >{{ company }}</el-tag>
+            <span v-if="!currentProblem.companies?.length">暂无</span>
+          </el-descriptions-item>
           <el-descriptions-item label="标签" :span="2">
             <el-tag v-for="tag in currentProblem.tags" :key="tag" size="small" style="margin-right: 4px">{{ tag }}</el-tag>
           </el-descriptions-item>

@@ -46,6 +46,7 @@ public class OJSolutionService {
     private final SensitiveWordService wordService;
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
+    private final UserExpService userExpService;
 
     // ==================== 后台审核列表 Redis 缓存（TTL=2h，与 Sa-Token 同步过期） ====================
     private static final String SOL_CACHE_PREFIX = "algovize:admin:sol:list";
@@ -126,7 +127,15 @@ public class OJSolutionService {
         
         // 调试日志 - 插入后
         DebugLogger.log("OJSolutionService.publish", "insert后: id=" + s.getId());
-        
+
+        // 发布题解经验：同一篇题解只加一次
+        try {
+            userExpService.grantSolution(s.getUserId(), s.getId());
+        } catch (Exception e) {
+            log.warn("题解经验发放失败: userId={}, solutionId={}, message={}",
+                    s.getUserId(), s.getId(), e.getMessage());
+        }
+
         logAudit(s, d, d.getAuditStatus());
         return new PublishResult(true, "题解发布成功",
                 d.getRiskLevel(), d.getAuditStatus(), s.getId());

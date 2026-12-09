@@ -6,7 +6,7 @@ import {
   ElPagination, ElInput, ElSelect, ElOption, ElTabs, ElTabPane,
   ElDialog, ElEmpty
 } from 'element-plus'
-import { Refresh, Check, Close, View, Edit } from '@element-plus/icons-vue'
+import { Refresh, Check, Close, View, Edit, MagicStick, Reading } from '@element-plus/icons-vue'
 import request from '@/api/request'
 
 const solLoading = ref(false)
@@ -26,6 +26,82 @@ const cmtQuery = reactive({ keyword: '', auditStatus: '', page: 1, pageSize: 20 
 // 详情弹窗
 const detailVisible = ref(false)
 const detailData = ref<any>({})
+
+// AI 生成题解
+const aiGenVisible = ref(false)
+const aiGenLoading = ref(false)
+const aiGenResult = ref<any>(null)
+const aiGenForm = reactive({ problemId: '', language: 'java', style: 'detailed' })
+
+// AI 校对
+const aiReviewVisible = ref(false)
+const aiReviewLoading = ref(false)
+const aiReviewResult = ref<any>(null)
+const aiReviewSolution = ref<any>(null)
+
+const openAiGen = () => {
+  aiGenResult.value = null
+  aiGenForm.problemId = ''
+  aiGenForm.language = 'java'
+  aiGenForm.style = 'detailed'
+  aiGenVisible.value = true
+}
+
+const runAiGen = async () => {
+  const problemId = Number(aiGenForm.problemId)
+  if (!problemId) {
+    ElMessage.warning('请填写题目 ID')
+    return
+  }
+  aiGenLoading.value = true
+  aiGenResult.value = null
+  try {
+    const res: any = await request.post('/admin/ai-solution/generate', {
+      problemId,
+      language: aiGenForm.language,
+      style: aiGenForm.style
+    }, { timeout: 180000 } as any)
+    if (res && res.success === false) {
+      ElMessage.error(res.message || 'AI 生成失败')
+      return
+    }
+    aiGenResult.value = res || null
+    ElMessage.success('题解已生成，可复制后发布')
+  } catch (e: any) {
+    ElMessage.error('AI 生成失败：' + (e?.message || '网络错误'))
+  } finally {
+    aiGenLoading.value = false
+  }
+}
+
+const openAiReview = async (row: any) => {
+  aiReviewVisible.value = true
+  aiReviewSolution.value = row
+  aiReviewResult.value = null
+  aiReviewLoading.value = true
+  try {
+    const res: any = await request.post('/admin/ai-solution/review', { solutionId: row.id }, { timeout: 180000 } as any)
+    if (res && res.success === false) {
+      ElMessage.error(res.message || 'AI 校对失败')
+      return
+    }
+    aiReviewResult.value = res || null
+  } catch (e: any) {
+    ElMessage.error('AI 校对失败：' + (e?.message || '网络错误'))
+  } finally {
+    aiReviewLoading.value = false
+  }
+}
+
+const copyText = async (text: string) => {
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    ElMessage.success('已复制到剪贴板')
+  } catch (e) {
+    ElMessage.warning('复制失败，请手动选择文本复制')
+  }
+}
 
 const loadSolutions = async () => {
   solLoading.value = true
@@ -170,6 +246,7 @@ function openEdit(row: any) {
             <el-option label="仅记录" value="logonly" />
           </el-select>
           <el-button :icon="Refresh" @click="loadSolutions">刷新</el-button>
+          <el-button type="primary" :icon="MagicStick" @click="openAiGen">AI 生成题解</el-button>
         </div>
         <el-table :data="solList" v-loading="solLoading" border style="width: 100%">
           <el-table-column prop="id" label="ID" width="70" />
@@ -186,10 +263,11 @@ function openEdit(row: any) {
           <el-table-column prop="likeCount" label="👍" width="60" />
           <el-table-column prop="viewCount" label="👁" width="60" />
           <el-table-column prop="commentCount" label="💬" width="60" />
-          <el-table-column label="操作" width="260" fixed="right">
+          <el-table-column label="操作" width="360" fixed="right">
             <template #default="{ row }">
               <el-button size="small" :icon="View" @click="showDetail(row)">查看</el-button>
               <el-button size="small" type="primary" :icon="Edit" @click="openEdit(row)">编辑题解</el-button>
+              <el-button size="small" type="warning" :icon="Reading" @click="openAiReview(row)">AI 校对</el-button>
               <el-button size="small" type="success" :icon="Check" @click="passSolution(row.id)">通过</el-button>
               <el-button size="small" type="danger" :icon="Close" @click="rejectSolution(row.id)">驳回</el-button>
             </template>
@@ -260,6 +338,76 @@ function openEdit(row: any) {
         <div v-if="detailData.process"><h4>解题过程</h4><div style="white-space: pre-wrap;">{{ detailData.process }}</div></div>
         <div v-if="detailData.code"><h4>代码 ({{ detailData.codeLang }})</h4><pre style="background: #f5f5f5; padding: 12px; border-radius: 4px; overflow-x: auto;">{{ detailData.code }}</pre></div>
         <div v-if="detailData.detectSummary"><h4>检测摘要</h4><div style="color: #f56c6c;">{{ detailData.detectSummary }}</div></div>
+      </div>
+    </el-dialog>
+
+    <!-- AI 生成题解 -->
+    <el-dialog v-model="aiGenVisible" title="AI 生成题解" width="760px">
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+        <el-input v-model="aiGenForm.problemId" placeholder="题目 ID（OJ 题目主键）" style="width: 220px;" />
+        <el-select v-model="aiGenForm.language" style="width: 140px;">
+          <el-option label="Java" value="java" />
+          <el-option label="C" value="c" />
+          <el-option label="Python" value="python" />
+          <el-option label="Go" value="go" />
+        </el-select>
+        <el-select v-model="aiGenForm.style" style="width: 160px;">
+          <el-option label="详细题解" value="detailed" />
+          <el-option label="精简题解" value="concise" />
+        </el-select>
+        <el-button type="primary" :icon="MagicStick" :loading="aiGenLoading" @click="runAiGen">生成题解</el-button>
+      </div>
+      <div v-if="aiGenLoading" style="color: #909399; font-size: 13px;">
+        AI 正在根据题目内容撰写题解，长题解可能需要 30-90 秒…
+      </div>
+      <div v-else-if="aiGenResult">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <strong>{{ aiGenResult.title }}</strong>
+          <el-button size="small" @click="copyText(aiGenResult.content)">复制题解内容</el-button>
+        </div>
+        <div style="font-size: 13px; color: #909399; margin-bottom: 8px;">
+          题目：{{ aiGenResult.problemTitle }}（ID: {{ aiGenResult.problemId }}）
+        </div>
+        <pre style="background: #f5f7fa; border-radius: 6px; padding: 14px; max-height: 52vh; overflow: auto; white-space: pre-wrap; font-size: 13px; line-height: 1.7;">{{ aiGenResult.content }}</pre>
+      </div>
+      <div v-else style="color: #909399; font-size: 13px;">填写题目 ID 后点击「生成题解」</div>
+    </el-dialog>
+
+    <!-- AI 校对 -->
+    <el-dialog v-model="aiReviewVisible" title="AI 校对题解" width="760px">
+      <div style="font-size: 13px; color: #909399; margin-bottom: 12px;">
+        题解：{{ aiReviewSolution?.title }}（{{ aiReviewSolution?.problemTitle }}）
+      </div>
+      <div v-if="aiReviewLoading" style="color: #909399; font-size: 13px;">AI 正在检查题解中的错误…</div>
+      <div v-else-if="aiReviewResult">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <el-tag :type="aiReviewResult.score >= 80 ? 'success' : aiReviewResult.score >= 60 ? 'warning' : 'danger'">
+            质量分 {{ aiReviewResult.score }}
+          </el-tag>
+          <span style="font-size: 12px; color: #909399;">分数越高表示题解越准确、完整</span>
+        </div>
+        <div style="margin-bottom: 12px;">
+          <h4 style="margin: 0 0 6px;">发现的问题</h4>
+          <ul v-if="(aiReviewResult.problems || []).length" style="margin: 0; padding-left: 18px; font-size: 13px; color: #f56c6c; line-height: 1.8;">
+            <li v-for="(item, idx) in aiReviewResult.problems" :key="'p' + idx">{{ item }}</li>
+          </ul>
+          <div v-else style="font-size: 13px; color: #67c23a;">未发现明显问题</div>
+        </div>
+        <div style="margin-bottom: 12px;">
+          <h4 style="margin: 0 0 6px;">修改建议</h4>
+          <ul v-if="(aiReviewResult.suggestions || []).length" style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.8;">
+            <li v-for="(item, idx) in aiReviewResult.suggestions" :key="'s' + idx">{{ item }}</li>
+          </ul>
+          <div v-else style="font-size: 13px; color: #909399;">暂无额外建议</div>
+        </div>
+        <div v-if="aiReviewResult.polished">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <h4 style="margin: 0;">润色后的题解</h4>
+            <el-button size="small" @click="copyText(aiReviewResult.polished)">复制润色内容</el-button>
+          </div>
+          <pre style="background: #f5f7fa; border-radius: 6px; padding: 14px; max-height: 44vh; overflow: auto; white-space: pre-wrap; font-size: 13px; line-height: 1.7;">{{ aiReviewResult.polished }}</pre>
+        </div>
+        <div v-else-if="aiReviewResult.fallback" style="font-size: 13px; white-space: pre-wrap;">{{ aiReviewResult.fallback }}</div>
       </div>
     </el-dialog>
   </div>

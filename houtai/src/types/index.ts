@@ -131,7 +131,9 @@ export interface OJProblem {
   template: Record<string, string>
   status: 'online' | 'offline'
   submissionCount: number
+  acceptedCount: number
   acRate: number
+  companies: string[]
   createTime: string
   updateTime: string
 }

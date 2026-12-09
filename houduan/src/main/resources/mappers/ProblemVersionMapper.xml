@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.algoviz.mapper.ProblemVersionMapper">
+
+    <resultMap id="ProblemVersionResultMap" type="com.algoviz.entity.ProblemVersion">
+        <id column="id" property="id"/>
+        <result column="problem_id" property="problemId"/>
+        <result column="version_no" property="versionNo"/>
+        <result column="problem_no" property="problemNo"/>
+        <result column="title" property="title"/>
+        <result column="difficulty" property="difficulty"/>
+        <result column="tags" property="tags"/>
+        <result column="companies" property="companies"/>
+        <result column="description" property="description"/>
+        <result column="template" property="template"/>
+        <result column="status" property="status"/>
+        <result column="change_note" property="changeNote"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="restored_from_version_id" property="restoredFromVersionId"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <select id="lockProblem" resultType="long">
+        SELECT id FROM oj_problem WHERE id = #{problemId} FOR UPDATE
+    </select>
+
+    <select id="findMaxVersionNo" resultType="int">
+        SELECT MAX(version_no) FROM oj_problem_version WHERE problem_id = #{problemId}
+    </select>
+
+    <select id="findLatest" resultMap="ProblemVersionResultMap">
+        SELECT * FROM oj_problem_version
+        WHERE problem_id = #{problemId}
+        ORDER BY version_no DESC LIMIT 1
+    </select>
+
+    <select id="findByProblemId" resultMap="ProblemVersionResultMap">
+        SELECT * FROM oj_problem_version
+        WHERE problem_id = #{problemId}
+        ORDER BY version_no DESC
+    </select>
+
+    <select id="findByIdAndProblemId" resultMap="ProblemVersionResultMap">
+        SELECT * FROM oj_problem_version
+        WHERE id = #{id} AND problem_id = #{problemId}
+    </select>
+
+    <select id="findByVersionNo" resultMap="ProblemVersionResultMap">
+        SELECT * FROM oj_problem_version
+        WHERE problem_id = #{problemId} AND version_no = #{versionNo}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO oj_problem_version
+            (problem_id, version_no, problem_no, title, difficulty, tags, companies,
+             description, template, status, change_note, created_by, restored_from_version_id)
+        VALUES
+            (#{problemId}, #{versionNo}, #{problemNo}, #{title}, #{difficulty}, #{tags},
+             COALESCE(#{companies}, ''), #{description}, #{template}, #{status}, #{changeNote},
+             #{createdBy}, #{restoredFromVersionId})
+    </insert>
+</mapper>

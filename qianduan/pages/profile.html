@@ -502,6 +502,162 @@
             background: #fca5a5;
             cursor: not-allowed;
         }
+
+        /* 成长中心与题单 */
+        .growth-header,
+        .growth-card-header,
+        .problem-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .growth-header { margin-bottom: 1.25rem; }
+        .growth-header h2,
+        .problem-list-header h2 { margin: 0 0 0.35rem; }
+        .growth-header p,
+        .problem-list-header p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+        .growth-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+        .growth-btn {
+            padding: 0.55rem 0.95rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.88rem;
+            transition: all 0.2s ease;
+        }
+        .growth-btn:hover:not(:disabled) { border-color: #667eea; color: #667eea; }
+        .growth-btn.primary { background: #667eea; border-color: #667eea; color: #fff; }
+        .growth-btn.primary:hover:not(:disabled) { background: #5568d8; color: #fff; }
+        .growth-btn.danger { color: #dc2626; border-color: rgba(220,38,38,0.4); }
+        .growth-btn.small { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+        .growth-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .growth-message,
+        .problem-list-message {
+            display: none;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            background: rgba(102,126,234,0.1);
+            color: var(--text-primary);
+            font-size: 0.88rem;
+        }
+        .growth-message.error,
+        .problem-list-message.error { background: rgba(220,38,38,0.1); color: #dc2626; }
+        .growth-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        .growth-stat {
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg-card);
+        }
+        .growth-stat-label { color: var(--text-secondary); font-size: 0.8rem; }
+        .growth-stat-value { margin-top: 0.4rem; font-size: 1.55rem; font-weight: 700; color: var(--text-primary); }
+        .growth-dashboard-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1rem; }
+        .growth-dashboard-grid .profile-card { height: 100%; box-sizing: border-box; }
+        .growth-card-header h3 { margin: 0; }
+        .growth-muted { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.65; }
+        .growth-empty { padding: 1rem 0; color: var(--text-secondary); font-size: 0.9rem; }
+        .growth-link { color: #667eea; text-decoration: none; }
+        .growth-link:hover { text-decoration: underline; }
+        .growth-daily-title { margin: 0.8rem 0 0.45rem; font-size: 1.15rem; font-weight: 600; }
+        .growth-status {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            background: rgba(102,126,234,0.12);
+            color: #667eea;
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
+        .growth-status.completed,
+        .growth-status.ac { background: rgba(22,163,74,0.12); color: #16a34a; }
+        .growth-status.archived { background: rgba(107,114,128,0.12); color: #6b7280; }
+        .growth-status.pending { background: rgba(245,158,11,0.12); color: #d97706; }
+        .growth-progress-row { display: flex; align-items: center; gap: 0.75rem; margin: 0.8rem 0; }
+        .growth-progress-track { flex: 1; height: 8px; border-radius: 999px; background: var(--hover-bg); overflow: hidden; }
+        .growth-progress-bar { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#667eea,#764ba2); }
+        .growth-progress-text { min-width: 48px; text-align: right; font-size: 0.82rem; color: var(--text-secondary); }
+        .growth-plan-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; color: var(--text-secondary); font-size: 0.82rem; }
+        .growth-day-list { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
+        .growth-day {
+            padding: 0.85rem;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--bg-card);
+        }
+        .growth-day-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.4rem; }
+        .growth-day-title { font-weight: 600; font-size: 0.92rem; }
+        .growth-day-problems { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.55rem; }
+        .growth-problem-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.84rem; }
+        .growth-reminder-list { display: flex; flex-direction: column; gap: 0.65rem; }
+        .growth-reminder { padding: 0.75rem; border-left: 3px solid #f59e0b; background: var(--hover-bg); border-radius: 6px; }
+        .growth-reminder strong { display: block; margin-bottom: 0.25rem; font-size: 0.9rem; }
+        .growth-plan-list { display: flex; flex-direction: column; gap: 0.65rem; }
+        .growth-plan-item { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 8px; }
+        .growth-plan-item-main { min-width: 0; }
+        .growth-plan-item-title { font-weight: 600; margin-bottom: 0.3rem; }
+        .growth-plan-item-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+        .growth-setting-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.75rem 0; }
+        .growth-setting-row input[type="time"] { max-width: 150px; }
+        .growth-modal .modal-content { max-width: 920px; }
+        .growth-modal-body { padding: 1.25rem 1.5rem; }
+        .growth-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0.9rem 1rem; }
+        .growth-form-grid .full { grid-column: 1 / -1; }
+        .growth-form-grid textarea { min-height: 76px; resize: vertical; }
+        .growth-form-hint { color: var(--text-secondary); font-size: 0.78rem; line-height: 1.5; }
+        .growth-ai-panel { margin: 1rem 0; padding: 1rem; border: 1px solid rgba(102,126,234,0.35); border-radius: 10px; }
+        .growth-ai-messages { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.75rem; }
+        .growth-ai-message { padding: 0.65rem 0.75rem; border-radius: 8px; background: var(--hover-bg); white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; line-height: 1.6; }
+        .growth-ai-message.user { background: rgba(102,126,234,0.14); }
+        .growth-ai-message-role { display: block; margin-bottom: 0.25rem; color: #667eea; font-size: 0.75rem; font-weight: 600; }
+        .growth-ai-input-row { display: flex; gap: 0.6rem; align-items: flex-end; }
+        .growth-ai-input-row textarea { flex: 1; min-height: 62px; resize: vertical; }
+        .growth-day-editor { margin-top: 1rem; }
+        .growth-day-editor-row { display: grid; grid-template-columns: 70px 1fr 1.4fr 1fr; gap: 0.55rem; align-items: start; padding: 0.7rem 0; border-bottom: 1px solid var(--border); }
+        .growth-day-editor-row .form-input { padding: 0.55rem; font-size: 0.82rem; }
+        .growth-day-editor-label { padding-top: 0.55rem; font-size: 0.82rem; font-weight: 600; }
+        .growth-modal-footer { display: flex; justify-content: flex-end; gap: 0.65rem; padding: 1rem 1.5rem; border-top: 1px solid var(--border); flex-wrap: wrap; }
+        .problem-list-layout { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 1rem; }
+        .problem-list-tabs { display: flex; flex-direction: column; gap: 0.45rem; }
+        .problem-list-tab { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); color: var(--text-primary); cursor: pointer; text-align: left; }
+        .problem-list-tab.active { border-color: #667eea; background: rgba(102,126,234,0.1); color: #667eea; }
+        .problem-list-count { color: var(--text-secondary); font-size: 0.78rem; }
+        .problem-list-detail { min-width: 0; }
+        .problem-list-items { display: flex; flex-direction: column; gap: 0.65rem; margin-top: 1rem; }
+        .problem-list-item { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 8px; }
+        .problem-list-item-title { font-weight: 600; margin-bottom: 0.25rem; }
+        .problem-list-item-meta { color: var(--text-secondary); font-size: 0.78rem; }
+        .problem-list-modal-body { padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+        .problem-list-modal-body textarea { min-height: 100px; resize: vertical; }
+        @media (max-width: 1000px) {
+            .growth-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .growth-dashboard-grid { grid-template-columns: 1fr; }
+            .growth-day-editor-row { grid-template-columns: 60px 1fr; }
+            .growth-day-editor-row .form-input:nth-child(3),
+            .growth-day-editor-row .form-input:nth-child(4) { grid-column: 2; }
+        }
+        @media (max-width: 768px) {
+            .profile-container { flex-direction: column; }
+            .profile-sidebar { width: auto; position: static; }
+            .profile-content { padding: 1.25rem; }
+            .problem-list-layout { grid-template-columns: 1fr; }
+            .problem-list-tabs { flex-direction: row; overflow-x: auto; }
+            .problem-list-tab { min-width: 160px; }
+            .growth-form-grid { grid-template-columns: 1fr; }
+            .growth-form-grid .full { grid-column: auto; }
+            .growth-plan-item { align-items: flex-start; flex-direction: column; }
+            .growth-plan-item-actions { justify-content: flex-start; }
+        }
     </style>
 </head>
 <body onload="initTheme()">
@@ -518,14 +674,22 @@
                 <a href="../pages/algorithms.html" class="nav-link">算法演示</a>
                 <a href="../pages/oj-list.html" class="nav-link">在线OJ</a>
                 <a href="../pages/interview-list.html" class="nav-link">面试题目</a>
+                <a href="../pages/exam.html" class="nav-link">模拟考试</a>
                 <a href="../pages/products.html" class="nav-link">商品</a>
-                <a href="../pages/profile.html" class="nav-link">
-                    <span class="nav-avatar">👤</span>
+                <a href="../pages/ai.html" class="nav-link ai-link">
+                    <span>✨</span> AI助手
                 </a>
             </div>
             <div class="nav-actions">
                 <div class="visit-counter">访问量: <span id="visitCount">0</span></div>
-                <button id="themeToggle" style="width:38px;height:38px;border-radius:50%;border:1px solid #2d2d4a;background:#1a1a2e;cursor:pointer;font-size:18px;">🌙</button>
+                <button id="themeToggle" class="theme-switch" aria-label="切换主题">
+                    <div class="theme-switch-handle">
+                        <span class="theme-icon">☀️</span>
+                    </div>
+                </button>
+                <a href="../pages/profile.html" class="nav-link" id="profileLink">
+                    <span class="nav-avatar" id="navAvatar">👤</span>
+                </a>
             </div>
         </div>
     </nav>
@@ -1059,15 +1223,16 @@
             btn.addEventListener('click', toggleTheme);
         }
         
-        // 检查登录状态
-        checkLoginStatus();
-        
-        // 加载用户信息
-        loadUserInfo();
-        
-        // 加载第三方绑定列表 + 处理绑定回调结果
-        loadOauthBindings();
-        handleBindCallback();
+        // 检查登录状态（公开个人主页 ?uid=xx 允许匿名访问）
+        var publicProfileUid = new URLSearchParams(window.location.search).get('uid');
+        if (!publicProfileUid) {
+            checkLoginStatus();
+            // 加载用户信息
+            loadUserInfo();
+            // 加载第三方绑定列表 + 处理绑定回调结果
+            loadOauthBindings();
+            handleBindCallback();
+        }
         
         // 修改密码
         function changePassword() {
@@ -1206,6 +1371,43 @@
                                 <a href="#point-logs" class="profile-menu-link" data-section="point-logs">
                                     <span class="profile-menu-icon">📈</span>
                                     <span>积分变动日志</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
+                                <a href="#growth" class="profile-menu-link" data-section="growth">
+                                    <span class="profile-menu-icon">🚀</span>
+                                    <span>成长中心</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
+                                <a href="#problem-lists" class="profile-menu-link" data-section="problem-lists">
+                                    <span class="profile-menu-icon">⭐</span>
+                                    <span>我的题单</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
+                                <a href="#notification" class="profile-menu-link" data-section="notification">
+                                    <span class="profile-menu-icon">🔔</span>
+                                    <span>消息中心</span>
+                                    <span id="messageUnreadBadge" style="display:none; margin-left:auto; background:#ef4444; color:#fff; font-size:0.7rem; border-radius:10px; padding:1px 7px;">0</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
+                                <a href="#wrong-book" class="profile-menu-link" data-section="wrong-book">
+                                    <span class="profile-menu-icon">📕</span>
+                                    <span>错题本</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
+                                <a href="#leaderboard" class="profile-menu-link" data-section="leaderboard">
+                                    <span class="profile-menu-icon">🏆</span>
+                                    <span>排行榜</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
+                                <a href="#learning-report" class="profile-menu-link" data-section="learning-report">
+                                    <span class="profile-menu-icon">📈</span>
+                                    <span>学习报告</span>
                                 </a>
                             </li>
                         </ul>
@@ -1495,6 +1697,274 @@
                             </div>
                         </div>
                         
+                        <!-- 成长中心 -->
+                        <div id="growth-section" class="profile-section-content" style="display: none;">
+                            <div class="growth-header">
+                                <div>
+                                    <h2>🚀 成长中心</h2>
+                                    <p>制定真实学习计划，逐日完成任务；每日一题真实 AC 后自动打卡。</p>
+                                </div>
+                                <div class="growth-actions">
+                                    <button type="button" class="growth-btn" id="growthCustomBtn">新建自定义计划</button>
+                                    <button type="button" class="growth-btn primary" id="growthAiBtn">AI 规划助手</button>
+                                    <button type="button" class="growth-btn" id="growthRefreshBtn">刷新</button>
+                                </div>
+                            </div>
+                            <div id="growthMessage" class="growth-message" role="status"></div>
+                            <article class="profile-card" id="growthExpCard">
+                                <div class="growth-card-header">
+                                    <h3>🏅 成长等级</h3>
+                                    <span class="growth-muted" id="growthExpTitle">--</span>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+                                    <div id="growthExpLevel" style="font-size:1.5rem;font-weight:700;min-width:76px;background:linear-gradient(135deg,#667eea,#764ba2);-webkit-background-clip:text;background-clip:text;color:transparent;">Lv.1</div>
+                                    <div style="flex:1;min-width:200px;">
+                                        <div class="report-bar-track"><div class="report-bar-fill" id="growthExpBar" style="width:0%"></div></div>
+                                        <div class="growth-muted" id="growthExpDetail" style="margin-top:6px;">加载中...</div>
+                                    </div>
+                                    <div style="text-align:right;min-width:70px;">
+                                        <div class="growth-stat-label">今日获得</div>
+                                        <div class="growth-stat-value" id="growthExpToday">--</div>
+                                    </div>
+                                </div>
+                                <div class="growth-muted" id="growthExpRules" style="margin-top:0.7rem;line-height:1.7;"></div>
+                                <div id="growthExpLogs" style="margin-top:0.4rem;"></div>
+                            </article>
+                            <div class="growth-stat-grid">
+                                <div class="growth-stat"><div class="growth-stat-label">连续打卡</div><div class="growth-stat-value" id="growthCurrentStreak">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">累计打卡</div><div class="growth-stat-value" id="growthTotalCheckins">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">今日状态</div><div class="growth-stat-value" id="growthTodayStatus">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">当前计划进度</div><div class="growth-stat-value" id="growthActiveProgress">--</div></div>
+                            </div>
+                            <div class="growth-dashboard-grid">
+                                <article class="profile-card">
+                                    <div class="growth-card-header"><h3>每日一题</h3><span id="growthDailyDate" class="growth-muted"></span></div>
+                                    <div id="growthDailyProblem" class="growth-empty">进入成长中心后加载</div>
+                                </article>
+                                <article class="profile-card">
+                                    <div class="growth-card-header"><h3>学习提醒设置</h3></div>
+                                    <label class="growth-setting-row"><input type="checkbox" id="growthEmailEnabled"> 开启邮件提醒</label>
+                                    <div class="growth-setting-row">
+                                        <label for="growthReminderTime">提醒时间</label>
+                                        <input type="time" id="growthReminderTime" class="form-input" value="20:00">
+                                    </div>
+                                    <button type="button" class="growth-btn small" id="growthSaveSettingsBtn">保存提醒设置</button>
+                                    <p class="growth-muted">系统将在未完成今日任务时按设置发送提醒，请确保账号邮箱可用。</p>
+                                </article>
+                            </div>
+                            <div id="growthActivePlan"></div>
+                            <div id="growthDraftPlan"></div>
+                            <article class="profile-card">
+                                <div class="growth-card-header"><h3>待办提醒</h3></div>
+                                <div id="growthReminders" class="growth-reminder-list"><div class="growth-empty">加载中...</div></div>
+                            </article>
+                            <article class="profile-card">
+                                <div class="growth-card-header"><h3>计划补卡</h3></div>
+                                <div class="growth-setting-row">
+                                    <label for="growthMakeupDate">补卡日期</label>
+                                    <input type="date" id="growthMakeupDate" class="form-input">
+                                </div>
+                                <div class="growth-setting-row">
+                                    <label for="growthMakeupReason">补卡原因</label>
+                                    <input type="text" id="growthMakeupReason" class="form-input" maxlength="200" placeholder="选填，如：当天加班">
+                                </div>
+                                <button type="button" class="growth-btn small" id="growthMakeupBtn">提交补卡</button>
+                                <p class="growth-muted">支持补最近 7 天内漏掉的打卡，补卡后连续打卡不会中断；每 30 天最多 3 次。</p>
+                            </article>
+                            <article class="profile-card">
+                                <div class="growth-card-header">
+                                    <h3>我的成长计划</h3>
+                                    <select id="growthPlanStatusFilter" class="form-select" style="width:auto;padding:0.45rem 0.65rem;">
+                                        <option value="">全部状态</option>
+                                        <option value="DRAFT">草稿</option>
+                                        <option value="ACTIVE">进行中</option>
+                                        <option value="COMPLETED">已完成</option>
+                                        <option value="ARCHIVED">已归档</option>
+                                    </select>
+                                </div>
+                                <div id="growthPlanList" class="growth-plan-list"><div class="growth-empty">加载中...</div></div>
+                            </article>
+                            <div id="growthPlanPreview"></div>
+                        </div>
+
+                        <!-- 我的题单 -->
+                        <div id="problem-lists-section" class="profile-section-content" style="display: none;">
+                            <div class="problem-list-header" style="margin-bottom:1.25rem;">
+                                <div>
+                                    <h2>⭐ 我的题单</h2>
+                                    <p>默认收藏夹保存 OJ 收藏题目，也可创建自定义题单分类管理。</p>
+                                </div>
+                                <div class="growth-actions">
+                                    <button type="button" class="growth-btn primary" id="problemListCreateBtn">新建题单</button>
+                                    <button type="button" class="growth-btn" id="problemListRefreshBtn">刷新</button>
+                                </div>
+                            </div>
+                            <div id="problemListMessage" class="problem-list-message" role="status"></div>
+                            <div class="problem-list-layout">
+                                <aside id="problemListTabs" class="problem-list-tabs"><div class="growth-empty">加载中...</div></aside>
+                                <section id="problemListDetail" class="problem-list-detail profile-card" style="margin:0;"><div class="growth-empty">加载中...</div></section>
+                            </div>
+                        </div>
+
+                        <!-- 消息中心 -->
+                        <div id="notification-section" class="profile-section-content" style="display: none;">
+                            <div class="growth-header">
+                                <div>
+                                    <h2>🔔 消息中心</h2>
+                                    <p>举报处理结果、计划提醒、题解回复、学习周报统一收口。</p>
+                                </div>
+                                <div class="growth-actions">
+                                    <select id="messageTypeFilter" class="form-select" style="width:auto;padding:0.45rem 0.65rem;">
+                                        <option value="">全部类型</option>
+                                        <option value="REPORT">举报处理</option>
+                                        <option value="PLAN">计划提醒</option>
+                                        <option value="COMMENT">题解回复</option>
+                                        <option value="WEEKLY_REPORT">学习周报</option>
+                                        <option value="ANNOUNCEMENT">平台公告</option>
+                                        <option value="SYSTEM">系统提醒</option>
+                                    </select>
+                                    <button type="button" class="growth-btn" id="messageRefreshBtn">刷新</button>
+                                    <button type="button" class="growth-btn primary" id="messageReadAllBtn">全部标为已读</button>
+                                </div>
+                            </div>
+                            <div id="messagePanelMessage" class="growth-message" role="status"></div>
+                            <div id="messageList" class="profile-card"><div class="growth-empty">加载中...</div></div>
+                        </div>
+
+                        <!-- 错题本 -->
+                        <div id="wrong-book-section" class="profile-section-content" style="display: none;">
+                            <div class="growth-header">
+                                <div>
+                                    <h2>📕 错题本</h2>
+                                    <p>自动归集提交过但尚未通过的题目，连续错误会额外提醒。</p>
+                                </div>
+                                <div class="growth-actions">
+                                    <button type="button" class="growth-btn" id="wrongBookRefreshBtn">刷新</button>
+                                </div>
+                            </div>
+                            <div id="wrongBookReminder" class="growth-message" role="status"></div>
+                            <div class="growth-stat-grid">
+                                <div class="growth-stat"><div class="growth-stat-label">待攻克题目</div><div class="growth-stat-value" id="wrongBookTotal">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">连续错误提醒</div><div class="growth-stat-value" id="wrongBookReminders">--</div></div>
+                            </div>
+                            <div id="wrongBookList" class="profile-card"><div class="growth-empty">加载中...</div></div>
+                        </div>
+
+                        <!-- 排行榜 -->
+                        <div id="leaderboard-section" class="profile-section-content" style="display: none;">
+                            <div class="growth-header">
+                                <div>
+                                    <h2>🏆 排行榜</h2>
+                                    <p>解题数、打卡、计划完成三个维度，支持日榜 / 周榜 / 总榜。</p>
+                                </div>
+                                <div class="growth-actions">
+                                    <button type="button" class="growth-btn" id="leaderboardRefreshBtn">刷新</button>
+                                </div>
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-bottom:0.8rem;">
+                                <div class="growth-actions" id="leaderboardTypeTabs">
+                                    <button type="button" class="growth-btn small active" data-lb-type="solved">解题数榜</button>
+                                    <button type="button" class="growth-btn small" data-lb-type="checkin">打卡榜</button>
+                                    <button type="button" class="growth-btn small" data-lb-type="plan">计划完成榜</button>
+                                </div>
+                                <div class="growth-actions" id="leaderboardRangeTabs">
+                                    <button type="button" class="growth-btn small" data-lb-range="day">日榜</button>
+                                    <button type="button" class="growth-btn small" data-lb-range="week">周榜</button>
+                                    <button type="button" class="growth-btn small active" data-lb-range="all">总榜</button>
+                                </div>
+                            </div>
+                            <div id="leaderboardMyRank" class="growth-muted" style="margin-bottom:0.6rem;"></div>
+                            <div id="leaderboardList" class="profile-card"><div class="growth-empty">加载中...</div></div>
+                        </div>
+
+                        <!-- 学习报告（公开个人主页） -->
+                        <div id="learning-report-section" class="profile-section-content" style="display: none;">
+                            <style>
+                                /* GitHub 风格提交热力图（中文月份/星期 + 阿拉伯数字） */
+                                .report-heatmap { overflow-x:auto; padding-bottom:4px; }
+                                .report-heatmap-inner { display:inline-block; min-width:100%; }
+                                .report-heatmap-months { display:flex; margin-left:32px; margin-bottom:4px; height:14px; }
+                                .report-heatmap-month { flex:0 0 14px; width:14px; height:14px; font-size:0.68rem; line-height:14px; color:var(--text-secondary); white-space:nowrap; }
+                                .report-heatmap-body { display:flex; gap:6px; }
+                                .report-heatmap-days { display:flex; flex-direction:column; gap:3px; width:26px; font-size:0.68rem; color:var(--text-secondary); }
+                                .report-heatmap-day { height:11px; line-height:11px; white-space:nowrap; }
+                                .report-heatmap-grid { display:flex; gap:3px; }
+                                .report-heatmap-week { display:flex; flex-direction:column; gap:3px; }
+                                .report-heatmap-cell { width:11px; height:11px; border-radius:2px; background:#ebedf0; outline:1px solid rgba(27,31,35,0.06); outline-offset:-1px; }
+                                .report-heatmap-cell.hidden { visibility:hidden; }
+                                .report-heatmap-cell.lv1 { background:#9be9a8; }
+                                .report-heatmap-cell.lv2 { background:#40c463; }
+                                .report-heatmap-cell.lv3 { background:#30a14e; }
+                                .report-heatmap-cell.lv4 { background:#216e39; }
+                                html:not([data-theme="light"]) .report-heatmap-cell { background:#21262d; outline-color:rgba(255,255,255,0.05); }
+                                html:not([data-theme="light"]) .report-heatmap-cell.lv1 { background:#0e4429; }
+                                html:not([data-theme="light"]) .report-heatmap-cell.lv2 { background:#006d32; }
+                                html:not([data-theme="light"]) .report-heatmap-cell.lv3 { background:#26a641; }
+                                html:not([data-theme="light"]) .report-heatmap-cell.lv4 { background:#39d353; }
+                                .report-heatmap-footer { display:flex; justify-content:flex-end; align-items:center; gap:5px; margin-top:10px; font-size:0.7rem; color:var(--text-secondary); }
+                                .report-heatmap-footer .report-heatmap-cell { width:10px; height:10px; }
+                                .report-heatmap-total strong { color:var(--text-primary); font-weight:600; }
+                                .report-bar-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:0.85rem; }
+                                .report-bar-track { flex:1; height:8px; background:rgba(102,126,234,0.12); border-radius:4px; overflow:hidden; }
+                                .report-bar-fill { height:100%; background:linear-gradient(90deg,#667eea,#764ba2); }
+                                .report-radar-wrap { display:flex; justify-content:center; }
+                                .report-msg-item { border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem; margin-bottom:0.7rem; }
+                                .report-msg-item.unread { border-color:rgba(102,126,234,0.55); background:rgba(102,126,234,0.06); }
+                                .report-msg-head { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+                                .report-msg-title { font-weight:600; color:var(--text-primary); }
+                                .report-msg-time { font-size:0.75rem; color:var(--text-secondary); white-space:nowrap; }
+                                .report-msg-content { margin-top:6px; font-size:0.85rem; color:var(--text-secondary); white-space:pre-wrap; line-height:1.6; }
+                                .growth-btn.active { background:linear-gradient(135deg,#667eea,#764ba2); color:#fff; border-color:transparent; }
+                            </style>
+                            <div class="growth-header">
+                                <div>
+                                    <h2>📈 学习报告</h2>
+                                    <p id="reportSubtitle">提交热力图、难度分布、标签雷达与 AI 复盘周报。</p>
+                                </div>
+                                <div class="growth-actions">
+                                    <button type="button" class="growth-btn" id="reportShareBtn">复制主页链接</button>
+                                    <button type="button" class="growth-btn" id="reportRefreshBtn">刷新</button>
+                                    <button type="button" class="growth-btn primary" id="reportWeeklyBtn">生成 AI 周报</button>
+                                </div>
+                            </div>
+                            <div id="reportMessage" class="growth-message" role="status"></div>
+                            <div class="growth-stat-grid">
+                                <div class="growth-stat"><div class="growth-stat-label">通过题目</div><div class="growth-stat-value" id="reportSolved">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">提交次数</div><div class="growth-stat-value" id="reportSubmissions">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">通过率</div><div class="growth-stat-value" id="reportAcRate">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">连续打卡</div><div class="growth-stat-value" id="reportStreak">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">等级</div><div class="growth-stat-value" id="reportLevel">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">主页访问</div><div class="growth-stat-value" id="reportVisits">--</div></div>
+                                <div class="growth-stat"><div class="growth-stat-label">独立访客</div><div class="growth-stat-value" id="reportVisitors">--</div></div>
+                            </div>
+                            <article class="profile-card">
+                                <div class="growth-card-header"><h3>解题进度</h3><span class="growth-muted" id="reportProgressTotal">--</span></div>
+                                <div id="reportProgress"><div class="growth-empty">加载中...</div></div>
+                            </article>
+                            <article class="profile-card">
+                                <div class="growth-card-header"><h3>提交热力图</h3><span class="growth-muted report-heatmap-total" id="reportHeatmapTotal">过去一年</span></div>
+                                <div id="reportHeatmap" class="report-heatmap"><div class="growth-empty">加载中...</div></div>
+                            </article>
+                            <div class="growth-dashboard-grid">
+                                <article class="profile-card">
+                                    <div class="growth-card-header"><h3>难度分布</h3></div>
+                                    <div id="reportDifficulty"><div class="growth-empty">加载中...</div></div>
+                                </article>
+                                <article class="profile-card">
+                                    <div class="growth-card-header"><h3>标签雷达</h3></div>
+                                    <div id="reportRadar" class="report-radar-wrap"><div class="growth-empty">加载中...</div></div>
+                                </article>
+                            </div>
+                            <article class="profile-card">
+                                <div class="growth-card-header"><h3>最近通过</h3></div>
+                                <div id="reportRecent"><div class="growth-empty">加载中...</div></div>
+                            </article>
+                            <article class="profile-card" id="reportWeeklyCard" style="display:none;">
+                                <div class="growth-card-header"><h3>AI 复盘周报</h3></div>
+                                <div id="reportWeeklyContent" class="report-msg-content"></div>
+                            </article>
+                        </div>
+
                         <!-- 设置 -->
                         <div id="settings-section" class="profile-section-content" style="display: none;">
                             <h2>设置</h2>
@@ -1679,6 +2149,96 @@
             </div>
         </div>
     </div>
+
+    <!-- 成长计划编辑 / AI 规划弹窗 -->
+    <div class="modal growth-modal" id="growthPlanModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="growthPlanModalTitle">新建成长计划</h3>
+                <button type="button" class="modal-close" id="growthPlanCloseBtn">&times;</button>
+            </div>
+            <div class="growth-modal-body">
+                <div class="growth-form-grid">
+                    <div class="form-group full">
+                        <label class="form-label" for="growthPlanTitle">计划标题</label>
+                        <input type="text" id="growthPlanTitle" class="form-input" maxlength="200" placeholder="例如：30 天算法面试冲刺">
+                    </div>
+                    <div class="form-group full">
+                        <label class="form-label" for="growthPlanGoal">学习目标</label>
+                        <textarea id="growthPlanGoal" class="form-input" maxlength="5000" placeholder="描述当前基础、目标岗位或希望突破的算法专题"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="growthPlanStartDate">开始日期</label>
+                        <input type="date" id="growthPlanStartDate" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="growthPlanDuration">计划周期（天）</label>
+                        <input type="number" id="growthPlanDuration" class="form-input" min="1" max="90" value="7">
+                        <div class="growth-actions"><button type="button" class="growth-btn small" data-duration="7">7 天</button><button type="button" class="growth-btn small" data-duration="30">30 天</button><span class="growth-form-hint">支持自定义 1～90 天</span></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="growthPlanDailyCount">每日题量（1～5）</label>
+                        <input type="number" id="growthPlanDailyCount" class="form-input" min="1" max="5" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="growthPlanDailyMinutes">每日学习时长（10～480 分钟）</label>
+                        <input type="number" id="growthPlanDailyMinutes" class="form-input" min="10" max="480" value="30">
+                    </div>
+                    <div class="form-group full">
+                        <label class="form-label" for="growthPlanProblemIds">指定题目数据库 ID（可选，英文逗号分隔）</label>
+                        <input type="text" id="growthPlanProblemIds" class="form-input" placeholder="例如：1,2,3；不足时系统自动从已上线题库补足">
+                        <span class="growth-form-hint">这里填写题目数据库 ID，不是页面展示的题号。调整周期或每日题量后，将按这些 ID 和题库重新分配逐日任务。</span>
+                    </div>
+                </div>
+                <section class="growth-ai-panel" id="growthAiPanel" style="display:none;">
+                    <div class="growth-card-header"><h3>AI 规划问答</h3><span class="growth-muted">可先询问 AI 补充目标，再生成可编辑草稿</span></div>
+                    <div class="growth-ai-messages" id="growthAiMessages"><div class="growth-empty">请描述你的基础、目标或疑问，再点击「询问 AI」。</div></div>
+                    <div class="growth-ai-input-row">
+                        <textarea id="growthAiInput" class="form-input" maxlength="8000" placeholder="例如：我掌握数组和链表，准备两个月后参加后端面试，应如何安排重点？"></textarea>
+                        <button type="button" class="growth-btn" id="growthAiAskBtn">询问 AI</button>
+                    </div>
+                    <div class="growth-actions" style="margin-top:0.75rem;">
+                        <button type="button" class="growth-btn primary" id="growthAiGenerateBtn">生成 AI 计划草稿</button>
+                        <span class="growth-form-hint">生成后仍可修改计划参数与每日任务，确认后再启用。</span>
+                    </div>
+                </section>
+                <section class="growth-day-editor" id="growthDayEditorSection" style="display:none;">
+                    <div class="growth-card-header"><h3>逐日任务</h3><span class="growth-muted">每天填写与每日题量一致的不同题目数据库 ID</span></div>
+                    <div id="growthDayStructureTip" class="growth-form-hint" style="margin:0.5rem 0;"></div>
+                    <div id="growthDayEditorList"></div>
+                </section>
+            </div>
+            <div class="growth-modal-footer">
+                <button type="button" class="growth-btn" id="growthPlanCancelBtn">关闭</button>
+                <button type="button" class="growth-btn" id="growthPlanSaveBtn">保存草稿</button>
+                <button type="button" class="growth-btn primary" id="growthPlanActivateBtn">保存并启用</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建 / 编辑题单弹窗 -->
+    <div class="modal" id="problemListModal">
+        <div class="modal-content" style="max-width:480px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="problemListModalTitle">新建题单</h3>
+                <button type="button" class="modal-close" id="problemListCloseBtn">&times;</button>
+            </div>
+            <div class="problem-list-modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="problemListName">题单名称</label>
+                    <input type="text" id="problemListName" class="form-input" maxlength="100" placeholder="请输入题单名称">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="problemListDescription">题单描述</label>
+                    <textarea id="problemListDescription" class="form-input" maxlength="500" placeholder="记录题单用途或学习方向（可选）"></textarea>
+                </div>
+            </div>
+            <div class="growth-modal-footer">
+                <button type="button" class="growth-btn" id="problemListCancelBtn">取消</button>
+                <button type="button" class="growth-btn primary" id="problemListSaveBtn">保存</button>
+            </div>
+        </div>
+    </div>
     
     <script>
         // 获取API基础URL
@@ -1837,6 +2397,1077 @@
                 closeAvatarModal();
             }
         }
+    </script>
+    <script>
+    (function () {
+        'use strict';
+
+        var state = {
+            growthLoaded: false,
+            growthLoading: false,
+            dashboard: null,
+            plans: [],
+            editorPlan: null,
+            editorMode: 'custom',
+            editorBusy: false,
+            aiBusy: false,
+            aiMessages: [],
+            lists: [],
+            listsLoaded: false,
+            listsLoading: false,
+            selectedListId: null,
+            editingList: null,
+            listSaving: false,
+            messageLoaded: false,
+            wrongBookLoaded: false,
+            leaderboardLoaded: false,
+            leaderboardType: 'solved',
+            leaderboardRange: 'all',
+            reportLoaded: false,
+            reportData: null
+        };
+        var planStatusLabels = { DRAFT: '草稿', ACTIVE: '进行中', COMPLETED: '已完成', ARCHIVED: '已归档' };
+        var difficultyLabels = { easy: '简单', medium: '中等', hard: '困难', EASY: '简单', MEDIUM: '中等', HARD: '困难' };
+        var dailySourceLabels = { PLAN: '当前计划', PLATFORM: '平台精选', AUTO: '自动推荐', NONE: '暂无题目' };
+
+        function el(id) { return document.getElementById(id); }
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>'"]/g, function (ch) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch];
+            });
+        }
+        function apiBase() { return window.getApiBaseUrl(); }
+        function authHeaders(hasJson) {
+            var userId = '';
+            try {
+                var user = JSON.parse(localStorage.getItem('userInfo') || '{}');
+                userId = user.id || user.userId || '';
+            } catch (e) { /* 登录状态由现有页面逻辑处理 */ }
+            var headers = { 'X-User-Id': String(userId) };
+            if (hasJson) headers['Content-Type'] = 'application/json';
+            return headers;
+        }
+        async function request(path, options) {
+            options = options || {};
+            var response = await fetch(apiBase() + path, {
+                method: options.method || 'GET',
+                credentials: 'include',
+                headers: authHeaders(!!options.body),
+                body: options.body ? JSON.stringify(options.body) : undefined
+            });
+            var result = await response.json().catch(function () { return {}; });
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || (response.status === 401 ? '请先登录后再操作' : '请求失败（' + response.status + '）'));
+            }
+            return result.data;
+        }
+        function today() {
+            var date = new Date();
+            return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+        }
+        function showGrowthMessage(message, isError) {
+            var node = el('growthMessage');
+            if (!node) return;
+            node.textContent = message || '';
+            node.style.display = message ? 'block' : 'none';
+            node.classList.toggle('error', !!isError);
+        }
+        function showListMessage(message, isError) {
+            var node = el('problemListMessage');
+            if (!node) return;
+            node.textContent = message || '';
+            node.style.display = message ? 'block' : 'none';
+            node.classList.toggle('error', !!isError);
+        }
+        function statusBadge(status) {
+            var value = String(status || 'PENDING').toUpperCase();
+            return '<span class="growth-status ' + value.toLowerCase() + '">' + escapeHtml(planStatusLabels[value] || (value === 'AC' ? '已通过' : value === 'COMPLETED' ? '已完成' : value === 'PENDING' ? '待完成' : value)) + '</span>';
+        }
+        function problemDatabaseId(problem) { return problem && (problem.id != null ? problem.id : problem.problemId); }
+        function problemNumber(problem) { return problem && (problem.problemNo || problem.problem_no || problem.problemId || problem.id) || ''; }
+        function problemHref(problem) { return 'oj.html?id=' + encodeURIComponent(problemNumber(problem)); }
+        function safeReminderHref(value) {
+            var url = String(value || '');
+            return /^(\/|\.\/|\.\.\/)/.test(url) ? url : 'oj-list.html';
+        }
+        function progressValue(plan) {
+            var value = Number(plan && plan.progress);
+            return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+        }
+        function planProblemIds(plan) {
+            var ids = [];
+            ((plan && plan.days) || []).forEach(function (day) {
+                (day.problems || []).forEach(function (problem) {
+                    if (problem.problemId != null && ids.indexOf(problem.problemId) === -1) ids.push(problem.problemId);
+                });
+            });
+            return ids;
+        }
+
+        function renderDailyProblem(daily) {
+            var container = el('growthDailyProblem');
+            el('growthDailyDate').textContent = daily && daily.date ? daily.date : '';
+            if (!daily || !daily.problem) {
+                container.innerHTML = '<div class="growth-empty">题库暂无可用题目</div>';
+                return;
+            }
+            var problem = daily.problem;
+            container.innerHTML = '<div class="growth-daily-title"><a class="growth-link" href="' + problemHref(problem) + '">' + escapeHtml(problemNumber(problem)) + '. ' + escapeHtml(problem.title || '未命名题目') + '</a></div>' +
+                '<div class="growth-plan-meta"><span>' + escapeHtml(difficultyLabels[problem.difficulty] || problem.difficulty || '未知难度') + '</span><span>来源：' + escapeHtml(dailySourceLabels[daily.source] || daily.source || '-') + '</span>' +
+                (daily.dayNumber ? '<span>计划第 ' + escapeHtml(daily.dayNumber) + ' 天</span>' : '') + '</div>' +
+                '<p class="growth-muted">' + (daily.checkedIn ? '今日已真实 AC，已完成自动打卡。' : '完成并真实 AC 本题后自动打卡，无需手动签到。') + '</p>' +
+                '<a class="growth-btn primary" style="display:inline-block;text-decoration:none;" href="' + problemHref(problem) + '">' + (daily.checkedIn ? '再次练习' : '开始挑战') + '</a>';
+        }
+
+        function renderPlanDay(day) {
+            var problems = (day.problems || []).map(function (problem) {
+                return '<div class="growth-problem-row">' + statusBadge(problem.status) +
+                    '<a class="growth-link" href="oj.html?id=' + encodeURIComponent(problem.problemNo || problem.problemId) + '">' + escapeHtml(problem.problemNo || problem.problemId) + '. ' + escapeHtml(problem.title || '题目') + '</a>' +
+                    '<span class="growth-muted">' + escapeHtml(difficultyLabels[problem.difficulty] || problem.difficulty || '') + (problem.isCore ? ' · 今日核心题' : '') + '</span></div>';
+            }).join('');
+            return '<div class="growth-day"><div class="growth-day-head"><div><span class="growth-day-title">第 ' + escapeHtml(day.dayNumber) + ' 天 · ' + escapeHtml(day.title || '学习训练') + '</span> <span class="growth-muted">' + escapeHtml(day.taskDate || '') + '</span></div>' + statusBadge(day.status) + '</div>' +
+                (day.learningContent ? '<div class="growth-muted">' + escapeHtml(day.learningContent) + '</div>' : '') +
+                '<div class="growth-day-problems">' + (problems || '<span class="growth-muted">当天暂无题目</span>') + '</div></div>';
+        }
+
+        function planActionButtons(plan, compact) {
+            var size = compact ? ' small' : '';
+            var html = '<button type="button" class="growth-btn' + size + '" data-growth-action="view" data-plan-id="' + escapeHtml(plan.id) + '">查看</button>';
+            if (plan.status === 'DRAFT') {
+                html += '<button type="button" class="growth-btn' + size + '" data-growth-action="edit" data-plan-id="' + escapeHtml(plan.id) + '">编辑</button>' +
+                    '<button type="button" class="growth-btn primary' + size + '" data-growth-action="activate" data-plan-id="' + escapeHtml(plan.id) + '">启用</button>';
+            }
+            if (plan.status === 'ACTIVE') html += '<button type="button" class="growth-btn' + size + '" data-growth-action="adjust" data-plan-id="' + escapeHtml(plan.id) + '">AI 调整计划</button>';
+            if (plan.status !== 'ARCHIVED') html += '<button type="button" class="growth-btn danger' + size + '" data-growth-action="archive" data-plan-id="' + escapeHtml(plan.id) + '">归档</button>';
+            return html;
+        }
+
+        function renderPlanDetails(plan, isPreview) {
+            if (!plan) return '';
+            var progress = progressValue(plan);
+            var days = (plan.days || []).map(renderPlanDay).join('');
+            return '<article class="profile-card"><div class="growth-card-header"><div><h3>' + escapeHtml(plan.title || '成长计划') + ' ' + statusBadge(plan.status) + '</h3><div class="growth-muted">' + escapeHtml(plan.goal || '未填写学习目标') + '</div></div><div class="growth-actions">' + planActionButtons(plan, true) + '</div></div>' +
+                '<div class="growth-progress-row"><div class="growth-progress-track"><div class="growth-progress-bar" style="width:' + progress + '%;"></div></div><span class="growth-progress-text">' + progress.toFixed(1) + '%</span></div>' +
+                '<div class="growth-plan-meta"><span>' + escapeHtml(plan.startDate || '-') + ' 至 ' + escapeHtml(plan.endDate || '-') + '</span><span>共 ' + escapeHtml(plan.durationDays || 0) + ' 天</span><span>每日 ' + escapeHtml(plan.dailyProblemCount || 0) + ' 题 / ' + escapeHtml(plan.dailyLearningMinutes || 0) + ' 分钟</span><span>已完成 ' + escapeHtml(plan.completedDays || 0) + ' 天、' + escapeHtml(plan.completedProblems || 0) + '/' + escapeHtml(plan.totalProblems || 0) + ' 题</span></div>' +
+                '<div class="growth-day-list">' + (days || '<div class="growth-empty">暂无逐日任务</div>') + '</div></article>';
+        }
+
+        function renderPlanList() {
+            var container = el('growthPlanList');
+            if (!state.plans.length) {
+                container.innerHTML = '<div class="growth-empty">当前筛选条件下暂无计划</div>';
+                return;
+            }
+            container.innerHTML = state.plans.map(function (plan) {
+                return '<div class="growth-plan-item"><div class="growth-plan-item-main"><div class="growth-plan-item-title">' + escapeHtml(plan.title || '成长计划') + ' ' + statusBadge(plan.status) + '</div><div class="growth-plan-meta"><span>' + escapeHtml(plan.startDate || '-') + ' 至 ' + escapeHtml(plan.endDate || '-') + '</span><span>' + escapeHtml(plan.durationDays || 0) + ' 天</span><span>进度 ' + progressValue(plan).toFixed(1) + '%</span><span>' + escapeHtml(plan.source === 'AI' ? 'AI 生成' : '自定义') + '</span></div></div><div class="growth-plan-item-actions">' + planActionButtons(plan, true) + '</div></div>';
+            }).join('');
+        }
+
+        function renderGrowth() {
+            var dashboard = state.dashboard || {};
+            var stats = dashboard.stats || {};
+            var active = dashboard.activePlan;
+            var draft = dashboard.draftPlan;
+            el('growthCurrentStreak').textContent = (stats.currentStreak || 0) + ' 天';
+            el('growthTotalCheckins').textContent = (stats.totalCheckins || 0) + ' 次';
+            el('growthTodayStatus').textContent = stats.checkedInToday ? '已打卡' : '待完成';
+            el('growthActiveProgress').textContent = active ? progressValue(active).toFixed(1) + '%' : '无计划';
+            renderDailyProblem(dashboard.dailyProblem);
+            el('growthActivePlan').innerHTML = active ? renderPlanDetails(active, false) : '<article class="profile-card"><h3>当前成长计划</h3><div class="growth-empty">暂无进行中的计划。可新建自定义计划，或先与 AI 讨论目标后生成计划草稿。</div></article>';
+            el('growthDraftPlan').innerHTML = draft ? '<article class="profile-card"><div class="growth-card-header"><div><h3>最新草稿：' + escapeHtml(draft.title || '成长计划') + '</h3><div class="growth-muted">确认每日任务后再启用；启用新计划会自动归档当前进行中的计划。</div></div><div class="growth-actions">' + planActionButtons(draft, true) + '</div></div></article>' : '';
+            var reminders = dashboard.reminders || [];
+            el('growthReminders').innerHTML = reminders.length ? reminders.map(function (item) {
+                return '<div class="growth-reminder"><strong>' + escapeHtml(item.title || '学习提醒') + '</strong><div class="growth-muted">' + escapeHtml(item.content || '') + '</div><a class="growth-link" href="' + escapeHtml(safeReminderHref(item.actionUrl || (item.problemId ? 'oj-list.html' : ''))) + '">去处理</a></div>';
+            }).join('') : '<div class="growth-empty">暂无待办提醒</div>';
+            var settings = dashboard.settings || {};
+            el('growthEmailEnabled').checked = settings.emailEnabled === true;
+            el('growthReminderTime').value = settings.reminderTime ? String(settings.reminderTime).slice(0, 5) : '20:00';
+            renderPlanList();
+        }
+
+        async function loadPlans() {
+            var status = el('growthPlanStatusFilter').value;
+            state.plans = await request('/api/growth/plans' + (status ? '?status=' + encodeURIComponent(status) : '')) || [];
+            renderPlanList();
+        }
+        async function loadGrowth() {
+            if (state.growthLoading) return;
+            state.growthLoading = true;
+            showGrowthMessage('正在加载成长数据...', false);
+            try {
+                var results = await Promise.all([request('/api/growth/dashboard'), loadPlans(), loadExp()]);
+                state.dashboard = results[0] || {};
+                state.growthLoaded = true;
+                renderGrowth();
+                showGrowthMessage('', false);
+            } catch (error) {
+                showGrowthMessage(error.message, true);
+            } finally {
+                state.growthLoading = false;
+            }
+        }
+
+        function parseIds(value) {
+            var text = String(value || '').trim();
+            if (!text) return [];
+            var ids = text.split(/[,，\s]+/).filter(Boolean).map(function (item) {
+                if (!/^\d+$/.test(item) || Number(item) <= 0) throw new Error('题目 ID 必须为正整数：' + item);
+                return Number(item);
+            });
+            return ids;
+        }
+        function updateStructureTip() {
+            if (!state.editorPlan) return;
+            var changed = Number(el('growthPlanDuration').value) !== Number(state.editorPlan.durationDays) || Number(el('growthPlanDailyCount').value) !== Number(state.editorPlan.dailyProblemCount);
+            el('growthDayStructureTip').textContent = changed ? '周期或每日题量已变化。保存时不会提交下方旧逐日任务，系统将按指定题目与已上线题库重新分配；保存后可继续编辑。' : '可直接修改每日标题、学习内容与题目 ID；每天的题目数量必须与每日题量一致且不可重复。';
+        }
+        function renderDayEditors(plan) {
+            var section = el('growthDayEditorSection');
+            var days = (plan && plan.days) || [];
+            section.style.display = days.length ? 'block' : 'none';
+            el('growthDayEditorList').innerHTML = days.map(function (day, index) {
+                var ids = (day.problems || []).map(function (problem) { return problem.problemId; }).filter(function (id) { return id != null; }).join(',');
+                var problemHint = (day.problems || []).map(function (problem) { return (problem.problemNo || '') + ' ' + (problem.title || '') + '（ID:' + problem.problemId + '）'; }).join('；');
+                return '<div class="growth-day-editor-row" data-day-index="' + index + '"><div class="growth-day-editor-label">第 ' + escapeHtml(day.dayNumber) + ' 天<br><span class="growth-muted">' + escapeHtml(day.taskDate || '') + '</span></div>' +
+                    '<input type="text" class="form-input" data-day-title maxlength="200" value="' + escapeHtml(day.title || '') + '" placeholder="每日标题">' +
+                    '<textarea class="form-input" data-day-content maxlength="10000" placeholder="每日学习内容">' + escapeHtml(day.learningContent || '') + '</textarea>' +
+                    '<input type="text" class="form-input" data-day-problems value="' + escapeHtml(ids) + '" title="' + escapeHtml(problemHint) + '" placeholder="题目数据库 ID，逗号分隔"></div>';
+            }).join('');
+            updateStructureTip();
+        }
+        function populateEditor(source, isSavedPlan, preserveMessages) {
+            var plan = isSavedPlan ? source : null;
+            state.editorPlan = plan;
+            if (!preserveMessages) state.aiMessages = [];
+            el('growthPlanModalTitle').textContent = plan ? '编辑成长计划草稿' : state.editorMode === 'ai' ? 'AI 生成成长计划' : '新建自定义成长计划';
+            el('growthPlanTitle').value = source.title || '';
+            el('growthPlanGoal').value = source.goal || '';
+            el('growthPlanStartDate').value = source.startDate || today();
+            el('growthPlanDuration').value = source.durationDays || 7;
+            el('growthPlanDailyCount').value = source.dailyProblemCount || 1;
+            el('growthPlanDailyMinutes').value = source.dailyLearningMinutes || 30;
+            el('growthPlanProblemIds').value = planProblemIds(source).join(',');
+            el('growthAiPanel').style.display = state.editorMode === 'ai' ? 'block' : 'none';
+            renderAiMessages();
+            renderDayEditors(plan);
+            updateAiButtons();
+        }
+        function openPlanEditor(plan, mode, template) {
+            state.editorMode = mode || (plan && plan.source === 'AI' ? 'ai' : 'custom');
+            populateEditor(plan || template || {}, !!plan, false);
+            el('growthPlanSaveBtn').textContent = plan ? '保存草稿' : '保存为草稿';
+            el('growthPlanActivateBtn').style.display = plan && plan.status !== 'DRAFT' ? 'none' : '';
+            el('growthPlanModal').style.display = 'flex';
+        }
+        function closePlanEditor() {
+            if (state.editorBusy || state.aiBusy) return;
+            el('growthPlanModal').style.display = 'none';
+        }
+        function setEditorBusy(busy) {
+            state.editorBusy = busy;
+            ['growthPlanCloseBtn', 'growthPlanCancelBtn', 'growthPlanSaveBtn', 'growthPlanActivateBtn', 'growthAiGenerateBtn'].forEach(function (id) { if (el(id)) el(id).disabled = busy; });
+            updateAiButtons();
+        }
+        function collectPlanPayload() {
+            var duration = Number(el('growthPlanDuration').value);
+            var dailyCount = Number(el('growthPlanDailyCount').value);
+            var dailyMinutes = Number(el('growthPlanDailyMinutes').value);
+            var goal = el('growthPlanGoal').value.trim();
+            if (!Number.isInteger(duration) || duration < 1 || duration > 90) throw new Error('计划周期需为 1 到 90 天');
+            if (!Number.isInteger(dailyCount) || dailyCount < 1 || dailyCount > 5) throw new Error('每日题量需为 1 到 5 道');
+            if (!Number.isInteger(dailyMinutes) || dailyMinutes < 10 || dailyMinutes > 480) throw new Error('每日学习时长需为 10 到 480 分钟');
+            if (state.editorMode === 'ai' && !goal) throw new Error('请先填写学习目标，或通过 AI 问答明确目标');
+            var payload = {
+                title: el('growthPlanTitle').value.trim(),
+                goal: goal,
+                startDate: el('growthPlanStartDate').value || null,
+                durationDays: duration,
+                dailyProblemCount: dailyCount,
+                dailyLearningMinutes: dailyMinutes,
+                problemIds: parseIds(el('growthPlanProblemIds').value)
+            };
+            if (state.editorMode === 'ai') payload.messages = state.aiMessages;
+            if (state.editorPlan) {
+                var structureChanged = duration !== Number(state.editorPlan.durationDays) || dailyCount !== Number(state.editorPlan.dailyProblemCount);
+                if (structureChanged) {
+                    payload.problemIds = payload.problemIds.slice(0, duration * dailyCount);
+                } else {
+                    payload.days = (state.editorPlan.days || []).map(function (day, index) {
+                        var row = document.querySelector('.growth-day-editor-row[data-day-index="' + index + '"]');
+                        var ids = parseIds(row.querySelector('[data-day-problems]').value);
+                        if (ids.length !== dailyCount || new Set(ids).size !== dailyCount) throw new Error('第 ' + (index + 1) + ' 天必须安排 ' + dailyCount + ' 道不同题目');
+                        return { dayNumber: day.dayNumber, title: row.querySelector('[data-day-title]').value.trim(), learningContent: row.querySelector('[data-day-content]').value.trim(), problemIds: ids };
+                    });
+                }
+            }
+            return payload;
+        }
+        async function savePlan(showSuccess) {
+            var payload;
+            try { payload = collectPlanPayload(); } catch (error) { window.alert(error.message); throw error; }
+            setEditorBusy(true);
+            try {
+                var plan = state.editorPlan;
+                var saved = await request(plan ? '/api/growth/plans/' + encodeURIComponent(plan.id) : '/api/growth/plans', { method: plan ? 'PUT' : 'POST', body: payload });
+                populateEditor(saved, true, true);
+                await loadGrowth();
+                if (showSuccess !== false) showGrowthMessage('草稿已保存，可继续编辑每日任务或确认启用。', false);
+                return saved;
+            } catch (error) {
+                showGrowthMessage(error.message, true);
+                window.alert(error.message);
+                throw error;
+            } finally {
+                setEditorBusy(false);
+            }
+        }
+        async function activateEditorPlan() {
+            var saved;
+            try { saved = await savePlan(false); } catch (error) { return; }
+            setEditorBusy(true);
+            try {
+                await request('/api/growth/plans/' + encodeURIComponent(saved.id) + '/activate', { method: 'POST' });
+                el('growthPlanModal').style.display = 'none';
+                await loadGrowth();
+                showGrowthMessage('成长计划已启用。', false);
+            } catch (error) {
+                showGrowthMessage(error.message, true);
+                window.alert(error.message);
+            } finally { setEditorBusy(false); }
+        }
+
+        function renderAiMessages() {
+            var container = el('growthAiMessages');
+            if (!state.aiMessages.length) {
+                container.innerHTML = '<div class="growth-empty">请描述你的基础、目标或疑问，再点击「询问 AI」。</div>';
+                return;
+            }
+            container.innerHTML = state.aiMessages.map(function (message) {
+                return '<div class="growth-ai-message ' + (message.role === 'user' ? 'user' : '') + '"><span class="growth-ai-message-role">' + (message.role === 'user' ? '我' : 'AI 规划师') + '</span>' + escapeHtml(message.content) + '</div>';
+            }).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+        function updateAiButtons() {
+            el('growthAiAskBtn').disabled = state.aiBusy || state.editorBusy;
+            el('growthAiGenerateBtn').disabled = state.aiBusy || state.editorBusy;
+            el('growthAiAskBtn').textContent = state.aiBusy ? '回答中...' : '询问 AI';
+        }
+        async function askAi() {
+            var input = el('growthAiInput');
+            var content = input.value.trim();
+            if (!content || state.aiBusy) return;
+            state.aiMessages.push({ role: 'user', content: content });
+            state.aiMessages.push({ role: 'assistant', content: '' });
+            input.value = '';
+            state.aiBusy = true;
+            updateAiButtons();
+            renderAiMessages();
+            var assistantIndex = state.aiMessages.length - 1;
+            var streamError = '';
+            try {
+                var response = await fetch(apiBase() + '/api/growth/ai-chat/stream', {
+                    method: 'POST', credentials: 'include', headers: authHeaders(true),
+                    body: JSON.stringify({ messages: state.aiMessages.slice(0, -1) })
+                });
+                if (!response.ok || !response.body) throw new Error('AI 问答请求失败（' + response.status + '）');
+                var reader = response.body.getReader();
+                var decoder = new TextDecoder('utf-8');
+                var buffer = '';
+                function consumeLine(line) {
+                    if (!line || line.indexOf('data:') !== 0) return;
+                    var text = line.slice(5).trim();
+                    if (!text) return;
+                    try {
+                        var data = JSON.parse(text);
+                        if (data.error) streamError = data.error;
+                        if (data.d) state.aiMessages[assistantIndex].content += data.d;
+                    } catch (e) { /* 忽略不完整或非 JSON 行 */ }
+                }
+                while (true) {
+                    var chunk = await reader.read();
+                    buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
+                    var lines = buffer.split(/\r?\n/);
+                    buffer = lines.pop() || '';
+                    lines.forEach(consumeLine);
+                    renderAiMessages();
+                    if (streamError) throw new Error(streamError);
+                    if (chunk.done) break;
+                }
+                if (buffer) consumeLine(buffer);
+                if (streamError) throw new Error(streamError);
+                if (!state.aiMessages[assistantIndex].content) throw new Error('AI 未返回内容，请稍后重试');
+                if (!el('growthPlanGoal').value.trim()) el('growthPlanGoal').value = content;
+                renderAiMessages();
+            } catch (error) {
+                if (!state.aiMessages[assistantIndex].content) state.aiMessages.pop();
+                renderAiMessages();
+                window.alert(error.message);
+            } finally {
+                state.aiBusy = false;
+                updateAiButtons();
+            }
+        }
+        async function generateAiDraft() {
+            if (state.aiBusy || state.editorBusy) return;
+            var payload;
+            try {
+                payload = collectPlanPayload();
+                delete payload.days;
+                payload.messages = state.aiMessages;
+            } catch (error) { window.alert(error.message); return; }
+            setEditorBusy(true);
+            el('growthAiGenerateBtn').textContent = '生成中...';
+            try {
+                var draft = await request('/api/growth/plans/ai-draft', { method: 'POST', body: payload });
+                populateEditor(draft, true, true);
+                await loadGrowth();
+                showGrowthMessage('AI 计划草稿已生成，请检查并编辑每日任务，确认后启用。', false);
+            } catch (error) {
+                window.alert(error.message);
+            } finally {
+                el('growthAiGenerateBtn').textContent = '生成 AI 计划草稿';
+                setEditorBusy(false);
+            }
+        }
+        async function saveGrowthSettings() {
+            var button = el('growthSaveSettingsBtn');
+            button.disabled = true;
+            try {
+                var time = el('growthReminderTime').value || '20:00';
+                var settings = await request('/api/growth/settings', { method: 'PUT', body: { emailEnabled: el('growthEmailEnabled').checked, reminderTime: time.length === 5 ? time + ':00' : time } });
+                state.dashboard.settings = settings;
+                showGrowthMessage('提醒设置已保存。', false);
+            } catch (error) { showGrowthMessage(error.message, true); } finally { button.disabled = false; }
+        }
+        async function handlePlanAction(action, id) {
+            try {
+                if (action === 'view' || action === 'edit' || action === 'adjust') {
+                    var plan = await request('/api/growth/plans/' + encodeURIComponent(id));
+                    if (action === 'view') {
+                        el('growthPlanPreview').innerHTML = renderPlanDetails(plan, true);
+                        el('growthPlanPreview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    } else if (action === 'edit') {
+                        openPlanEditor(plan, plan.source === 'AI' ? 'ai' : 'custom');
+                    } else {
+                        openPlanEditor(null, 'ai', plan);
+                    }
+                } else if (action === 'activate') {
+                    if (!window.confirm('启用该草稿后，当前进行中的计划将自动归档，是否继续？')) return;
+                    await request('/api/growth/plans/' + encodeURIComponent(id) + '/activate', { method: 'POST' });
+                    await loadGrowth();
+                    showGrowthMessage('成长计划已启用。', false);
+                } else if (action === 'archive') {
+                    if (!window.confirm('确定归档该成长计划吗？归档后不再生成每日提醒。')) return;
+                    await request('/api/growth/plans/' + encodeURIComponent(id) + '/archive', { method: 'POST' });
+                    el('growthPlanPreview').innerHTML = '';
+                    await loadGrowth();
+                    showGrowthMessage('计划已归档。', false);
+                }
+            } catch (error) { showGrowthMessage(error.message, true); }
+        }
+
+        function isDefaultList(list) { return list && (list.isDefault === true || list.isDefault === 1); }
+        function selectedList() {
+            return state.lists.find(function (list) { return String(list.id) === String(state.selectedListId); }) || state.lists[0] || null;
+        }
+        function renderProblemLists() {
+            var tabs = el('problemListTabs');
+            if (!state.lists.length) {
+                tabs.innerHTML = '<div class="growth-empty">暂无题单</div>';
+                el('problemListDetail').innerHTML = '<div class="growth-empty">暂无题单</div>';
+                return;
+            }
+            if (!selectedList()) state.selectedListId = state.lists[0].id;
+            tabs.innerHTML = state.lists.map(function (list) {
+                var problems = list.problems || list.items || [];
+                return '<button type="button" class="problem-list-tab' + (String(list.id) === String(state.selectedListId) ? ' active' : '') + '" data-list-id="' + escapeHtml(list.id) + '"><span>' + escapeHtml(list.name || '未命名题单') + (isDefaultList(list) ? '（默认）' : '') + '</span><span class="problem-list-count">' + problems.length + ' 题</span></button>';
+            }).join('');
+            renderProblemListDetail();
+        }
+        function renderProblemListDetail() {
+            var list = selectedList();
+            if (!list) return;
+            var problems = list.problems || list.items || [];
+            var rows = problems.map(function (problem) {
+                var id = problemDatabaseId(problem);
+                return '<div class="problem-list-item"><div><div class="problem-list-item-title"><a class="growth-link" href="' + problemHref(problem) + '">' + escapeHtml(problemNumber(problem)) + '. ' + escapeHtml(problem.title || '未命名题目') + '</a></div><div class="problem-list-item-meta">' + escapeHtml(difficultyLabels[problem.difficulty] || problem.difficulty || '未知难度') + (problem.tags ? ' · ' + escapeHtml(problem.tags) : '') + '</div></div><button type="button" class="growth-btn danger small" data-list-action="remove" data-problem-id="' + escapeHtml(id) + '">移出题单</button></div>';
+            }).join('');
+            el('problemListDetail').innerHTML = '<div class="growth-card-header"><div><h3>' + escapeHtml(list.name || '未命名题单') + ' ' + (isDefaultList(list) ? '<span class="growth-status">默认收藏夹</span>' : '') + '</h3><div class="growth-muted">' + escapeHtml(list.description || '暂无题单描述') + '</div></div><div class="growth-actions"><button type="button" class="growth-btn small" data-list-action="edit">' + (isDefaultList(list) ? '编辑描述' : '编辑题单') + '</button>' + (isDefaultList(list) ? '' : '<button type="button" class="growth-btn danger small" data-list-action="delete">删除题单</button>') + '</div></div>' +
+                '<div class="problem-list-items">' + (rows || '<div class="growth-empty">题单暂无题目，可在 OJ 题目页点击收藏加入默认收藏夹。</div>') + '</div>';
+        }
+        async function loadProblemLists(preferredId) {
+            if (state.listsLoading) return;
+            state.listsLoading = true;
+            try {
+                state.lists = await request('/api/growth/problem-lists') || [];
+                var current = preferredId != null ? preferredId : state.selectedListId;
+                var exists = state.lists.some(function (list) { return String(list.id) === String(current); });
+                if (exists) state.selectedListId = current;
+                else {
+                    var defaultList = state.lists.find(isDefaultList) || state.lists[0];
+                    state.selectedListId = defaultList ? defaultList.id : null;
+                }
+                state.listsLoaded = true;
+                renderProblemLists();
+                showListMessage('', false);
+            } catch (error) {
+                el('problemListTabs').innerHTML = '<div class="growth-empty">加载失败</div>';
+                el('problemListDetail').innerHTML = '<div class="growth-empty">' + escapeHtml(error.message) + '</div>';
+                showListMessage(error.message, true);
+            } finally { state.listsLoading = false; }
+        }
+        function openProblemListModal(list) {
+            state.editingList = list || null;
+            el('problemListModalTitle').textContent = list ? (isDefaultList(list) ? '编辑默认收藏夹描述' : '编辑题单') : '新建题单';
+            el('problemListName').value = list ? list.name || '' : '';
+            el('problemListName').disabled = !!list && isDefaultList(list);
+            el('problemListDescription').value = list ? list.description || '' : '';
+            el('problemListModal').style.display = 'flex';
+            if (!el('problemListName').disabled) el('problemListName').focus();
+        }
+        function closeProblemListModal() { if (!state.listSaving) el('problemListModal').style.display = 'none'; }
+        async function saveProblemList() {
+            var list = state.editingList;
+            var name = el('problemListName').value.trim();
+            if (!name) { window.alert('题单名称不能为空'); return; }
+            state.listSaving = true;
+            el('problemListSaveBtn').disabled = true;
+            try {
+                var saved = await request(list ? '/api/growth/problem-lists/' + encodeURIComponent(list.id) : '/api/growth/problem-lists', { method: list ? 'PUT' : 'POST', body: { name: name, description: el('problemListDescription').value.trim() } });
+                el('problemListModal').style.display = 'none';
+                await loadProblemLists(saved && saved.id);
+                showListMessage(list ? '题单已更新。' : '题单已创建。', false);
+            } catch (error) { window.alert(error.message); } finally {
+                state.listSaving = false;
+                el('problemListSaveBtn').disabled = false;
+            }
+        }
+        async function handleListAction(action, problemId) {
+            var list = selectedList();
+            if (!list) return;
+            try {
+                if (action === 'edit') {
+                    openProblemListModal(list);
+                } else if (action === 'delete') {
+                    if (isDefaultList(list) || !window.confirm('确定删除题单「' + list.name + '」吗？题单内收藏关系也会移除。')) return;
+                    await request('/api/growth/problem-lists/' + encodeURIComponent(list.id), { method: 'DELETE' });
+                    state.selectedListId = null;
+                    await loadProblemLists();
+                    showListMessage('题单已删除。', false);
+                } else if (action === 'remove') {
+                    await request('/api/growth/problem-lists/' + encodeURIComponent(list.id) + '/problems/' + encodeURIComponent(problemId), { method: 'DELETE' });
+                    await loadProblemLists(list.id);
+                    showListMessage('题目已移出题单。', false);
+                }
+            } catch (error) { showListMessage(error.message, true); }
+        }
+
+        // ===== 消息中心 / 错题本 / 排行榜 / 学习报告 =====
+        var messageTypeLabels = { REPORT: '举报处理', PLAN: '计划提醒', COMMENT: '题解回复', WEEKLY_REPORT: '学习周报', ANNOUNCEMENT: '平台公告', SYSTEM: '系统提醒' };
+
+        function updateUnreadBadge(count) {
+            var badge = el('messageUnreadBadge');
+            if (!badge) return;
+            var value = Number(count) || 0;
+            badge.textContent = value > 99 ? '99+' : String(value);
+            badge.style.display = value > 0 ? 'inline-block' : 'none';
+        }
+
+        async function loadMessages() {
+            try {
+                var type = el('messageTypeFilter').value;
+                var data = await request('/api/study/messages?page=1&size=50' + (type ? '&type=' + encodeURIComponent(type) : ''));
+                state.messageLoaded = true;
+                updateUnreadBadge(data.unread);
+                var list = data.list || [];
+                if (!list.length) {
+                    el('messageList').innerHTML = '<div class="growth-empty">暂无消息</div>';
+                    return;
+                }
+                el('messageList').innerHTML = list.map(function (item) {
+                    return '<div class="report-msg-item' + (item.isRead ? '' : ' unread') + '" data-message-id="' + escapeHtml(item.id) + '" data-message-link="' + escapeHtml(item.link || '') + '">'
+                        + '<div class="report-msg-head"><span class="report-msg-title">' + escapeHtml(item.title || '') + '</span>'
+                        + '<span class="report-msg-time">' + escapeHtml(String(item.createdAt || '').replace('T', ' ').slice(0, 16)) + '</span></div>'
+                        + '<div class="report-msg-content">' + escapeHtml(item.content || '') + '</div>'
+                        + '<div class="growth-muted" style="margin-top:6px;">' + escapeHtml(messageTypeLabels[item.type] || item.type || '') + (item.link ? ' · 点击查看详情' : '') + '</div>'
+                        + '</div>';
+                }).join('');
+            } catch (error) {
+                el('messageList').innerHTML = '<div class="growth-empty">' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        async function handleMessageClick(event) {
+            var item = event.target.closest('[data-message-id]');
+            if (!item) return;
+            var id = item.dataset.messageId;
+            try {
+                await request('/api/study/messages/' + encodeURIComponent(id) + '/read', { method: 'POST' });
+                item.classList.remove('unread');
+                var unread = Math.max(0, Number(el('messageUnreadBadge').textContent) - 1);
+                updateUnreadBadge(unread);
+            } catch (e) { /* 已读失败不阻塞跳转 */ }
+            if (item.dataset.messageLink) window.location.href = item.dataset.messageLink;
+        }
+
+        async function loadWrongBook() {
+            try {
+                var data = await request('/api/study/wrong-book');
+                state.wrongBookLoaded = true;
+                el('wrongBookTotal').textContent = data.total || 0;
+                el('wrongBookReminders').textContent = data.reminderCount || 0;
+                var reminder = el('wrongBookReminder');
+                if (data.reminderCount > 0) {
+                    reminder.textContent = '有 ' + data.reminderCount + ' 道题已连续 3 次以上未通过，建议先看题解再重做。';
+                    reminder.style.display = 'block';
+                    reminder.classList.add('error');
+                } else {
+                    reminder.style.display = 'none';
+                }
+                var items = data.items || [];
+                if (!items.length) {
+                    el('wrongBookList').innerHTML = '<div class="growth-empty">暂无错题，继续保持。</div>';
+                    return;
+                }
+                el('wrongBookList').innerHTML = items.map(function (item) {
+                    var streak = Number(item.failureStreak) || 0;
+                    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0.8rem 0;border-bottom:1px solid var(--border-color);">'
+                        + '<div><div style="font-weight:600;color:var(--text-primary);">#' + escapeHtml(item.problemNo || '') + ' ' + escapeHtml(item.title || '') + '</div>'
+                        + '<div class="growth-muted">' + escapeHtml(difficultyLabels[item.difficulty] || item.difficulty || '') + ' · 错误 ' + (item.wrongCount || 0) + ' 次 / 共 ' + (item.submitCount || 0) + ' 次'
+                        + (streak >= 3 ? ' · <span style="color:#ef4444;">连续错 ' + streak + ' 次</span>' : '')
+                        + ' · 最近 ' + escapeHtml(String(item.lastSubmitTime || '').replace('T', ' ').slice(0, 16)) + '</div></div>'
+                        + '<a class="growth-btn small" href="' + problemHref(item) + '">去重做</a></div>';
+                }).join('');
+            } catch (error) {
+                el('wrongBookList').innerHTML = '<div class="growth-empty">' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        async function loadLeaderboard() {
+            try {
+                var data = await request('/api/study/leaderboard?type=' + encodeURIComponent(state.leaderboardType) + '&range=' + encodeURIComponent(state.leaderboardRange));
+                state.leaderboardLoaded = true;
+                el('leaderboardMyRank').textContent = data.myRank ? ('我的排名：第 ' + data.myRank + ' 名') : '我的排名：暂未上榜';
+                var list = data.list || [];
+                if (!list.length) {
+                    el('leaderboardList').innerHTML = '<div class="growth-empty">暂无上榜数据，快去刷题吧。</div>';
+                    return;
+                }
+                var unit = state.leaderboardType === 'solved' ? '题' : (state.leaderboardType === 'checkin' ? '天' : '题');
+                el('leaderboardList').innerHTML = list.map(function (row) {
+                    var medal = row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : (row.rank + '.');
+                    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0.65rem 0;border-bottom:1px solid var(--border-color);">'
+                        + '<div style="display:flex;align-items:center;gap:10px;min-width:0;">'
+                        + '<span style="width:34px;text-align:center;font-weight:700;">' + medal + '</span>'
+                        + '<a href="profile.html?uid=' + encodeURIComponent(row.userId) + '" style="font-weight:600;color:var(--text-primary);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(row.nickname || row.username || ('用户' + row.userId)) + '</a>'
+                        + '</div>'
+                        + '<span style="font-weight:700;color:#667eea;">' + (row.score || 0) + ' ' + unit + '</span>'
+                        + '</div>';
+                }).join('');
+            } catch (error) {
+                el('leaderboardList').innerHTML = '<div class="growth-empty">' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        var HEATMAP_WEEK_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        var HEATMAP_MONTH_NAMES = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
+        function heatmapLevel(count) {
+            if (!count) return 0;
+            if (count <= 2) return 1;
+            if (count <= 5) return 2;
+            if (count <= 9) return 3;
+            return 4;
+        }
+
+        function heatmapKey(date) {
+            return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+        }
+
+        function renderHeatmap(heatmap) {
+            var data = heatmap || {};
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            // 起始向前推 364 天并对齐到周一，结束对齐到本周周日，保证每列是完整的一周
+            var start = new Date(today.getTime() - 364 * 86400000);
+            start = new Date(start.getTime() - ((start.getDay() + 6) % 7) * 86400000);
+            var end = new Date(today.getTime() + (6 - ((today.getDay() + 6) % 7)) * 86400000);
+
+            var weeks = [];
+            var week = [];
+            var cursor = new Date(start.getTime());
+            while (cursor <= end) {
+                week.push(new Date(cursor.getTime()));
+                if (week.length === 7) { weeks.push(week); week = []; }
+                cursor = new Date(cursor.getTime() + 86400000);
+            }
+            if (week.length) { while (week.length < 7) week.push(null); weeks.push(week); }
+
+            // 月份标签：当周所属月份变化时标注，且至少间隔 3 列避免拥挤
+            var monthCells = [];
+            var lastMonth = -1;
+            var lastLabelIndex = -99;
+            weeks.forEach(function (weekDays, index) {
+                var label = '';
+                var firstDay = weekDays.filter(function (d) { return d && d <= today; })[0];
+                if (firstDay) {
+                    var month = firstDay.getMonth();
+                    if (month !== lastMonth && index - lastLabelIndex >= 3) {
+                        label = HEATMAP_MONTH_NAMES[month];
+                        lastMonth = month;
+                        lastLabelIndex = index;
+                    }
+                }
+                monthCells.push('<div class="report-heatmap-month">' + label + '</div>');
+            });
+
+            var total = 0;
+            var gridHtml = '';
+            weeks.forEach(function (weekDays) {
+                var column = '';
+                weekDays.forEach(function (day) {
+                    if (!day || day > today) {
+                        column += '<div class="report-heatmap-cell hidden"></div>';
+                        return;
+                    }
+                    var key = heatmapKey(day);
+                    var count = Number(data[key]) || 0;
+                    total += count;
+                    var level = heatmapLevel(count);
+                    var tip = day.getFullYear() + '年' + (day.getMonth() + 1) + '月' + day.getDate() + '日 ' +
+                        HEATMAP_WEEK_NAMES[day.getDay()] + '：' + count + ' 次提交';
+                    column += '<div class="report-heatmap-cell' + (level ? ' lv' + level : '') + '" title="' + tip + '"></div>';
+                });
+                gridHtml += '<div class="report-heatmap-week">' + column + '</div>';
+            });
+
+            // 左侧星期标签，与 GitHub 一致只显示周一、周三、周五
+            var dayLabels = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+                var text = (i === 0 || i === 2 || i === 4) ? HEATMAP_WEEK_NAMES[(i + 1) % 7] : '';
+                return '<div class="report-heatmap-day">' + text + '</div>';
+            }).join('');
+
+            var legend = '<div class="report-heatmap-footer"><span>少</span>' +
+                '<div class="report-heatmap-cell"></div>' +
+                '<div class="report-heatmap-cell lv1"></div>' +
+                '<div class="report-heatmap-cell lv2"></div>' +
+                '<div class="report-heatmap-cell lv3"></div>' +
+                '<div class="report-heatmap-cell lv4"></div>' +
+                '<span>多</span></div>';
+
+            el('reportHeatmap').innerHTML =
+                '<div class="report-heatmap-inner">' +
+                    '<div class="report-heatmap-months">' + monthCells.join('') + '</div>' +
+                    '<div class="report-heatmap-body">' +
+                        '<div class="report-heatmap-days">' + dayLabels + '</div>' +
+                        '<div class="report-heatmap-grid">' + gridHtml + '</div>' +
+                    '</div>' +
+                '</div>' + legend;
+
+            var totalEl = el('reportHeatmapTotal');
+            if (totalEl) {
+                totalEl.innerHTML = '过去一年共 <strong>' + total + '</strong> 次提交';
+            }
+        }
+
+        function renderExp(data) {
+            data = data || {};
+            var level = Number(data.level) || 1;
+            var maxLevel = Number(data.maxLevel) || 20;
+            el('growthExpLevel').textContent = 'Lv.' + level;
+            el('growthExpTitle').textContent = '「' + (data.levelTitle || '新手') + '」累计 ' + (Number(data.totalExp) || 0) + ' 经验';
+            el('growthExpBar').style.width = Math.max(0, Math.min(100, Number(data.progressPercent) || 0)) + '%';
+            if (level >= maxLevel) {
+                el('growthExpDetail').textContent = '已达到最高等级';
+            } else {
+                var remain = Math.max(0, (Number(data.expNeeded) || 0) - (Number(data.expInLevel) || 0));
+                el('growthExpDetail').textContent = '距离 Lv.' + (level + 1) + ' 还需 ' + remain + ' 经验（' + (Number(data.expInLevel) || 0) + '/' + (Number(data.expNeeded) || 0) + '）';
+            }
+            el('growthExpToday').textContent = '+' + (Number(data.expToday) || 0);
+            var rules = data.rules || [];
+            el('growthExpRules').innerHTML = rules.map(function (rule) {
+                return '<div>· ' + escapeHtml(rule.label || '') + '：' + escapeHtml(rule.description || '') + '</div>';
+            }).join('');
+            var logs = data.logs || [];
+            el('growthExpLogs').innerHTML = logs.length ? '<div class="growth-muted" style="margin-bottom:0.3rem;">最近经验明细</div>' + logs.map(function (item) {
+                return '<div style="display:flex;justify-content:space-between;gap:12px;padding:0.4rem 0;border-bottom:1px solid var(--border-color);font-size:0.85rem;">'
+                    + '<span>' + escapeHtml(item.remark || item.sourceType || '获得经验') + '</span>'
+                    + '<span class="growth-muted">' + escapeHtml(String(item.createdAt || '').replace('T', ' ').slice(0, 16)) + ' · +' + (Number(item.exp) || 0) + '</span></div>';
+            }).join('') : '<div class="growth-muted">暂无经验记录，通过题目或每日打卡即可获得经验。</div>';
+        }
+
+        async function loadExp() {
+            try {
+                var data = await request('/api/study/exp');
+                renderExp(data);
+            } catch (error) {
+                el('growthExpDetail').textContent = error.message;
+            }
+        }
+
+        function renderDifficulty(difficulty) {
+            var labels = { easy: '简单', medium: '中等', hard: '困难' };
+            var keys = ['easy', 'medium', 'hard'];
+            var max = 1;
+            keys.forEach(function (key) {
+                var item = difficulty && difficulty[key] || {};
+                max = Math.max(max, Number(item.attempted) || 0, Number(item.solved) || 0);
+            });
+            el('reportDifficulty').innerHTML = keys.map(function (key) {
+                var item = difficulty && difficulty[key] || {};
+                var solved = Number(item.solved) || 0;
+                var attempted = Number(item.attempted) || 0;
+                return '<div class="report-bar-row"><span style="width:38px;">' + labels[key] + '</span>'
+                    + '<div class="report-bar-track"><div class="report-bar-fill" style="width:' + Math.round(solved * 100 / max) + '%"></div></div>'
+                    + '<span class="growth-muted" style="width:72px;text-align:right;">' + solved + '/' + attempted + '</span></div>';
+            }).join('');
+        }
+
+        function renderRadar(tags) {
+            var items = (tags || []).filter(function (item) { return item && item.tag; });
+            if (items.length < 3) {
+                el('reportRadar').innerHTML = '<div class="growth-empty">通过题目数量较少，暂无法生成标签雷达</div>';
+                return;
+            }
+            var size = 220, center = 110, radius = 78;
+            var max = Math.max.apply(null, items.map(function (item) { return Number(item.count) || 0; })) || 1;
+            var axes = '';
+            var points = [];
+            items.forEach(function (item, index) {
+                var angle = -Math.PI / 2 + index * 2 * Math.PI / items.length;
+                var x = center + Math.cos(angle) * radius;
+                var y = center + Math.sin(angle) * radius;
+                axes += '<line x1="' + center + '" y1="' + center + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#cbd5e1" stroke-width="1"/>';
+                var value = (Number(item.count) || 0) / max;
+                points.push((center + Math.cos(angle) * radius * value).toFixed(1) + ',' + (center + Math.sin(angle) * radius * value).toFixed(1));
+                var lx = center + Math.cos(angle) * (radius + 18);
+                var ly = center + Math.sin(angle) * (radius + 18);
+                axes += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="10" text-anchor="middle" fill="#6b7280">' + escapeHtml(item.tag) + '</text>';
+            });
+            el('reportRadar').innerHTML = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">'
+                + '<circle cx="' + center + '" cy="' + center + '" r="' + radius + '" fill="rgba(102,126,234,0.06)" stroke="#e2e8f0"/>'
+                + axes
+                + '<polygon points="' + points.join(' ') + '" fill="rgba(102,126,234,0.35)" stroke="#667eea" stroke-width="2"/>'
+                + '</svg>';
+        }
+
+        function renderProgress(progress) {
+            var data = progress || {};
+            var total = Number(data.total) || 0;
+            var solved = Number(data.solved) || 0;
+            var percent = Math.min(100, Number(data.percent) || 0);
+            el('reportProgressTotal').textContent = solved + ' / ' + total + ' 题（' + percent + '%）';
+            var labels = { easy: '简单', medium: '中等', hard: '困难' };
+            var byDifficulty = data.byDifficulty || {};
+            var rows = ['easy', 'medium', 'hard'].map(function (key) {
+                var item = byDifficulty[key] || {};
+                var itemPercent = Math.min(100, Number(item.percent) || 0);
+                return '<div class="report-bar-row"><span style="width:38px;">' + labels[key] + '</span>'
+                    + '<div class="report-bar-track"><div class="report-bar-fill" style="width:' + itemPercent + '%"></div></div>'
+                    + '<span class="growth-muted" style="width:96px;text-align:right;">' + (Number(item.solved) || 0) + '/' + (Number(item.total) || 0) + '</span></div>';
+            }).join('');
+            el('reportProgress').innerHTML = '<div class="report-bar-row"><span style="width:38px;">全部</span>'
+                + '<div class="report-bar-track"><div class="report-bar-fill" style="width:' + percent + '%"></div></div>'
+                + '<span class="growth-muted" style="width:96px;text-align:right;">' + solved + '/' + total + '</span></div>' + rows;
+        }
+
+        function renderReport(report) {
+            state.reportData = report;
+            var stats = report.stats || {};
+            el('reportSolved').textContent = stats.solved || 0;
+            el('reportSubmissions').textContent = stats.submissions || 0;
+            el('reportAcRate').textContent = (Number(stats.acRate) || 0) + '%';
+            el('reportStreak').textContent = (report.checkins && report.checkins.currentStreak) || 0;
+            var exp = report.exp || {};
+            el('reportLevel').textContent = 'Lv.' + (Number(exp.level) || 1);
+            var visits = report.visits || {};
+            el('reportVisits').textContent = (Number(visits.total) || 0) + ' 次';
+            el('reportVisitors').textContent = (Number(visits.visitors) || 0) + ' 人';
+            renderProgress(report.progress);
+            el('reportSubtitle').textContent = (report.nickname || report.username || '该用户') + ' 的学习数据：提交热力图、难度分布、标签雷达与 AI 复盘周报。';
+            renderHeatmap(report.heatmap);
+            renderDifficulty(report.difficulty);
+            renderRadar(report.tags);
+            var recent = report.recentAccepted || [];
+            el('reportRecent').innerHTML = recent.length ? recent.map(function (item) {
+                return '<div style="display:flex;justify-content:space-between;gap:12px;padding:0.55rem 0;border-bottom:1px solid var(--border-color);">'
+                    + '<a href="oj.html?id=' + encodeURIComponent(item.problemNo || '') + '" style="color:var(--text-primary);text-decoration:none;">#' + escapeHtml(item.problemNo || '') + ' ' + escapeHtml(item.title || '') + '</a>'
+                    + '<span class="growth-muted">' + escapeHtml(difficultyLabels[item.difficulty] || item.difficulty || '') + ' · ' + escapeHtml(String(item.acceptedAt || '').replace('T', ' ').slice(0, 16)) + '</span></div>';
+            }).join('') : '<div class="growth-empty">暂无通过记录</div>';
+        }
+
+        async function loadLearningReport(uid) {
+            try {
+                var user = {};
+                try { user = JSON.parse(localStorage.getItem('userInfo') || '{}'); } catch (e) { /* ignore */ }
+                var target = uid || user.id || user.userId;
+                if (!target) throw new Error('请先登录');
+                var report = await request('/api/study/profile/' + encodeURIComponent(target));
+                state.reportLoaded = true;
+                var isSelf = String(target) === String(user.id || user.userId);
+                el('reportWeeklyBtn').style.display = isSelf ? '' : 'none';
+                renderReport(report);
+            } catch (error) {
+                el('reportRecent').innerHTML = '<div class="growth-empty">' + escapeHtml(error.message) + '</div>';
+                el('reportMessage').textContent = error.message;
+                el('reportMessage').style.display = 'block';
+                el('reportMessage').classList.add('error');
+            }
+        }
+
+        async function generateWeeklyReport() {
+            var button = el('reportWeeklyBtn');
+            button.disabled = true;
+            button.textContent = '生成中...';
+            try {
+                var report = await request('/api/study/ai/weekly-report', { method: 'POST', body: {} });
+                el('reportWeeklyCard').style.display = 'block';
+                el('reportWeeklyContent').textContent = report.content || '';
+                el('reportMessage').textContent = '周报已生成，并已写入消息中心。';
+                el('reportMessage').style.display = 'block';
+                el('reportMessage').classList.remove('error');
+                loadMessages();
+            } catch (error) {
+                el('reportMessage').textContent = error.message;
+                el('reportMessage').style.display = 'block';
+                el('reportMessage').classList.add('error');
+            } finally {
+                button.disabled = false;
+                button.textContent = '生成 AI 周报';
+            }
+        }
+
+        async function submitMakeup() {
+            var date = el('growthMakeupDate').value;
+            if (!date) { showGrowthMessage('请选择要补卡的日期', true); return; }
+            try {
+                var data = await request('/api/growth/checkin/makeup', { method: 'POST', body: { date: date, reason: el('growthMakeupReason').value.trim() } });
+                showGrowthMessage('补卡成功：' + date, false);
+                el('growthMakeupReason').value = '';
+                await loadGrowth();
+            } catch (error) {
+                showGrowthMessage(error.message, true);
+            }
+        }
+
+        function setupPublicReportView(uid) {
+            var sidebar = document.querySelector('.profile-sidebar');
+            if (sidebar) sidebar.style.display = 'none';
+            document.querySelectorAll('.profile-section-content').forEach(function (section) {
+                section.style.display = 'none';
+            });
+            el('learning-report-section').style.display = 'block';
+            el('reportWeeklyBtn').style.display = 'none';
+            el('reportShareBtn').style.display = 'none';
+            loadLearningReport(uid);
+        }
+
+        function init() {
+            var publicUid = new URLSearchParams(window.location.search).get('uid');
+            if (publicUid) { setupPublicReportView(publicUid); return; }
+            el('growthMakeupBtn').addEventListener('click', submitMakeup);
+            el('messageRefreshBtn').addEventListener('click', loadMessages);
+            el('messageTypeFilter').addEventListener('change', loadMessages);
+            el('messageList').addEventListener('click', handleMessageClick);
+            el('messageReadAllBtn').addEventListener('click', async function () {
+                try {
+                    await request('/api/study/messages/read-all', { method: 'POST' });
+                    updateUnreadBadge(0);
+                    loadMessages();
+                } catch (error) { /* 提示由列表兜底 */ }
+            });
+            el('wrongBookRefreshBtn').addEventListener('click', loadWrongBook);
+            el('leaderboardRefreshBtn').addEventListener('click', loadLeaderboard);
+            el('leaderboardTypeTabs').addEventListener('click', function (event) {
+                var button = event.target.closest('[data-lb-type]');
+                if (!button) return;
+                state.leaderboardType = button.dataset.lbType;
+                el('leaderboardTypeTabs').querySelectorAll('.growth-btn').forEach(function (btn) { btn.classList.toggle('active', btn === button); });
+                loadLeaderboard();
+            });
+            el('leaderboardRangeTabs').addEventListener('click', function (event) {
+                var button = event.target.closest('[data-lb-range]');
+                if (!button) return;
+                state.leaderboardRange = button.dataset.lbRange;
+                el('leaderboardRangeTabs').querySelectorAll('.growth-btn').forEach(function (btn) { btn.classList.toggle('active', btn === button); });
+                loadLeaderboard();
+            });
+            el('reportRefreshBtn').addEventListener('click', function () { loadLearningReport(); });
+            el('reportWeeklyBtn').addEventListener('click', generateWeeklyReport);
+            el('reportShareBtn').addEventListener('click', function () {
+                var user = {};
+                try { user = JSON.parse(localStorage.getItem('userInfo') || '{}'); } catch (e) { /* ignore */ }
+                var id = user.id || user.userId;
+                if (!id) return;
+                var url = window.location.origin + window.location.pathname + '?uid=' + encodeURIComponent(id);
+                navigator.clipboard.writeText(url).then(function () {
+                    el('reportMessage').textContent = '主页链接已复制：' + url;
+                    el('reportMessage').style.display = 'block';
+                    el('reportMessage').classList.remove('error');
+                }).catch(function () { window.prompt('复制下面的主页链接', url); });
+            });
+            request('/api/study/messages/unread-count').then(function (data) {
+                updateUnreadBadge(data && data.count);
+            }).catch(function () {});
+            el('growthCustomBtn').addEventListener('click', function () { openPlanEditor(null, 'custom'); });
+            el('growthAiBtn').addEventListener('click', function () { openPlanEditor(null, 'ai'); });
+            el('growthRefreshBtn').addEventListener('click', loadGrowth);
+            el('growthSaveSettingsBtn').addEventListener('click', saveGrowthSettings);
+            el('growthPlanStatusFilter').addEventListener('change', function () { loadPlans().catch(function (error) { showGrowthMessage(error.message, true); }); });
+            el('growthPlanCloseBtn').addEventListener('click', closePlanEditor);
+            el('growthPlanCancelBtn').addEventListener('click', closePlanEditor);
+            el('growthPlanSaveBtn').addEventListener('click', function () { savePlan(true).catch(function () {}); });
+            el('growthPlanActivateBtn').addEventListener('click', activateEditorPlan);
+            el('growthAiAskBtn').addEventListener('click', askAi);
+            el('growthAiGenerateBtn').addEventListener('click', generateAiDraft);
+            document.querySelectorAll('[data-duration]').forEach(function (button) {
+                button.addEventListener('click', function () { el('growthPlanDuration').value = button.dataset.duration; updateStructureTip(); });
+            });
+            el('growthPlanDuration').addEventListener('input', updateStructureTip);
+            el('growthPlanDailyCount').addEventListener('input', updateStructureTip);
+            el('growth-section').addEventListener('click', function (event) {
+                var button = event.target.closest('[data-growth-action]');
+                if (button) handlePlanAction(button.dataset.growthAction, button.dataset.planId);
+            });
+            el('growthPlanModal').addEventListener('click', function (event) { if (event.target === this) closePlanEditor(); });
+
+            el('problemListCreateBtn').addEventListener('click', function () { openProblemListModal(null); });
+            el('problemListRefreshBtn').addEventListener('click', function () { loadProblemLists(); });
+            el('problemListCloseBtn').addEventListener('click', closeProblemListModal);
+            el('problemListCancelBtn').addEventListener('click', closeProblemListModal);
+            el('problemListSaveBtn').addEventListener('click', saveProblemList);
+            el('problemListModal').addEventListener('click', function (event) { if (event.target === this) closeProblemListModal(); });
+            el('problemListTabs').addEventListener('click', function (event) {
+                var button = event.target.closest('[data-list-id]');
+                if (!button) return;
+                state.selectedListId = button.dataset.listId;
+                renderProblemLists();
+            });
+            el('problemListDetail').addEventListener('click', function (event) {
+                var button = event.target.closest('[data-list-action]');
+                if (button) handleListAction(button.dataset.listAction, button.dataset.problemId);
+            });
+            document.querySelectorAll('.profile-menu-link').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    if (link.dataset.section === 'growth' && !state.growthLoaded) loadGrowth();
+                    if (link.dataset.section === 'problem-lists' && !state.listsLoaded) loadProblemLists();
+                    if (link.dataset.section === 'notification' && !state.messageLoaded) loadMessages();
+                    if (link.dataset.section === 'wrong-book' && !state.wrongBookLoaded) loadWrongBook();
+                    if (link.dataset.section === 'leaderboard' && !state.leaderboardLoaded) loadLeaderboard();
+                    if (link.dataset.section === 'learning-report' && !state.reportLoaded) loadLearningReport();
+                });
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') { closePlanEditor(); closeProblemListModal(); }
+            });
+            if (window.location.hash) {
+                var initial = document.querySelector('.profile-menu-link[href="' + window.location.hash + '"]');
+                if (initial) initial.click();
+            }
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+    })();
     </script>
     <!-- 密码框「查看密码」开关（自动作用于本页所有 input[type=password]） -->
     <script src="../js/password-toggle.js" defer></script>

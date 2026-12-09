@@ -18,8 +18,9 @@ public interface OJProblemService {
      * @param size 每页大小
      */
     PageResult<OJProblem> getProblemsByPage(
-        String keyword, 
-        String difficulty, 
+        String keyword,
+        String difficulty,
+        String company,
         String status,
         String sort, 
         String sortBy, 

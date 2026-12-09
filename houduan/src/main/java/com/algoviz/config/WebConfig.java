@@ -133,6 +133,9 @@ public class WebConfig implements WebMvcConfigurer {
                         // 第三方授权登录信息查询（公开：告知前端当前已配置哪些 OAuth 平台）
                         "/api/oauth",
                         "/api/oauth/**",
+                        // 公开个人主页（匿名可访问；其余 /api/study/** 仍需登录）
+                        "/api/study/profile",
+                        "/api/study/profile/**",
                         // Knife4j / Swagger 文档资源
                         "/doc.html",
                         "/webjars/**",

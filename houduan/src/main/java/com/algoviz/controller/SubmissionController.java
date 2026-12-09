@@ -6,6 +6,8 @@ import com.algoviz.entity.TestCase;
 import com.algoviz.mapper.OJProblemMapper;
 import com.algoviz.mapper.SubmissionMapper;
 import com.algoviz.mapper.TestCaseMapper;
+import com.algoviz.service.GrowthPlanService;
+import com.algoviz.service.ProblemVersionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
@@ -36,6 +38,18 @@ public class SubmissionController {
     
     @Autowired
     private TestCaseMapper testCaseMapper;
+
+    @Autowired
+    private ProblemVersionService problemVersionService;
+
+    @Autowired
+    private GrowthPlanService growthPlanService;
+
+    @Autowired
+    private com.algoviz.service.UserMessageService userMessageService;
+
+    @Autowired
+    private com.algoviz.service.UserExpService userExpService;
 
     @GetMapping
     @Operation(summary = "获取提交列表", description = "获取所有提交记录（管理后台使用）")
@@ -178,6 +192,7 @@ public class SubmissionController {
             Submission submission = new Submission();
             submission.setSubmissionId(submissionId);
             submission.setProblemId(problemId);
+            submission.setProblemVersionId(problemVersionService.ensureCurrentVersion(problemId).getId());
             submission.setProblemTitle(problem.getTitle());
             submission.setUserId(userId);
             submission.setUsername(username);
@@ -189,7 +204,7 @@ public class SubmissionController {
             submissionMapper.insertSubmission(submission);
             
             // 异步执行判题
-            judgeCode(submissionId, problem, code);
+            judgeCode(submissionId, problem, code, userId);
             
             result.put("success", true);
             result.put("message", "提交成功");
@@ -207,7 +222,7 @@ public class SubmissionController {
     /**
      * Java 沙箱模式 - 真实判题逻辑
      */
-    private void judgeCode(String submissionId, OJProblem problem, String code) {
+    private void judgeCode(String submissionId, OJProblem problem, String code, Long userId) {
         new Thread(() -> {
             try {
                 Long problemId = problem.getId();
@@ -217,6 +232,7 @@ public class SubmissionController {
                     // 没有测试用例，使用示例输入输出
                     logger.warn("题目 {} 没有测试用例，使用默认判题", problemId);
                     submissionMapper.updateSubmissionStatus(submissionId, "AC", 100, 5000, null, "无测试用例，默认通过");
+                    recordAcceptedIfNeeded(submissionId, userId, problemId, "AC");
                     return;
                 }
                 
@@ -293,14 +309,42 @@ public class SubmissionController {
                 String errorMessage = "AC".equals(finalStatus) ? null : judgeLog.toString();
                 
                 submissionMapper.updateSubmissionStatus(submissionId, finalStatus, avgRuntime, usedMemory, errorMessage, judgeLog.toString());
+                recordAcceptedIfNeeded(submissionId, userId, problem.getId(), finalStatus);
+                // 同一题连续多次未通过 -> 站内消息提醒（不影响判题结果）
+                userMessageService.notifyRepeatedFailures(userId, problem.getId(), problem.getTitle(), finalStatus);
                 
                 logger.info("判题完成 - {}: {}, 通过 {}/{}", submissionId, finalStatus, passedCount, testCases.size());
                 
             } catch (Exception e) {
                 logger.error("判题失败", e);
                 submissionMapper.updateSubmissionStatus(submissionId, "RE", 0, 0, e.getMessage(), "判题系统错误: " + e.getMessage());
+            } finally {
+                try {
+                    problemMapper.refreshStatistics(problem.getId());
+                } catch (Exception statsError) {
+                    logger.error("题目统计回写失败 - problemId={}", problem.getId(), statsError);
+                }
             }
         }).start();
+    }
+
+    private void recordAcceptedIfNeeded(String submissionId, Long userId, Long problemId, String finalStatus) {
+        if (userId == null || (!"AC".equals(finalStatus) && !"Accepted".equals(finalStatus))) {
+            return;
+        }
+        try {
+            growthPlanService.recordAccepted(userId, problemId);
+        } catch (Exception growthError) {
+            logger.error("AC成长回写失败 - submissionId={}, userId={}, problemId={}",
+                    submissionId, userId, problemId, growthError);
+        }
+        // 经验值：同一题只加一次，重复回写不会重复加分
+        try {
+            userExpService.grantSubmitAccepted(userId, problemId);
+        } catch (Exception expError) {
+            logger.error("AC经验发放失败 - submissionId={}, userId={}, problemId={}",
+                    submissionId, userId, problemId, expError);
+        }
     }
 
     /**

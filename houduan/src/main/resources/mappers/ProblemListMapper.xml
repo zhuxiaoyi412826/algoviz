@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.algoviz.mapper.ProblemListMapper">
+
+    <resultMap id="ProblemListResultMap" type="com.algoviz.entity.ProblemList">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="name" property="name"/>
+        <result column="description" property="description"/>
+        <result column="is_default" property="isDefault"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <select id="findByUserId" resultMap="ProblemListResultMap">
+        SELECT * FROM oj_problem_list
+        WHERE user_id = #{userId}
+        ORDER BY is_default DESC, created_at ASC, id ASC
+    </select>
+
+    <select id="findByIdAndUserId" resultMap="ProblemListResultMap">
+        SELECT * FROM oj_problem_list
+        WHERE id = #{id} AND user_id = #{userId}
+    </select>
+
+    <select id="findDefaultByUserId" resultMap="ProblemListResultMap">
+        SELECT * FROM oj_problem_list
+        WHERE user_id = #{userId} AND is_default = 1
+        ORDER BY id ASC LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO oj_problem_list (user_id, name, description, is_default)
+        VALUES (#{userId}, #{name}, #{description}, #{isDefault})
+    </insert>
+
+    <insert id="insertDefault">
+        INSERT IGNORE INTO oj_problem_list (user_id, name, description, is_default)
+        VALUES (#{userId}, #{name}, NULL, 1)
+    </insert>
+
+    <update id="update">
+        UPDATE oj_problem_list
+        SET name = #{name}, description = #{description}, updated_at = NOW()
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <delete id="deleteByIdAndUserId">
+        DELETE FROM oj_problem_list WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+    <delete id="deleteItems">
+        DELETE FROM oj_problem_list_item WHERE list_id = #{listId}
+    </delete>
+
+    <select id="findProblemsByListId" resultType="com.algoviz.entity.OJProblem">
+        SELECT p.*
+        FROM oj_problem_list_item i
+        INNER JOIN oj_problem p ON p.id = i.problem_id
+        WHERE i.list_id = #{listId}
+        ORDER BY i.created_at DESC, i.id DESC
+    </select>
+
+    <insert id="insertItem">
+        INSERT IGNORE INTO oj_problem_list_item (list_id, problem_id)
+        VALUES (#{listId}, #{problemId})
+    </insert>
+
+    <delete id="deleteItem">
+        DELETE FROM oj_problem_list_item
+        WHERE list_id = #{listId} AND problem_id = #{problemId}
+    </delete>
+</mapper>

@@ -8,6 +8,7 @@
         <id column="id" property="id" />
         <result column="submission_id" property="submissionId" />
         <result column="problem_id" property="problemId" />
+        <result column="problem_version_id" property="problemVersionId" />
         <result column="problem_title" property="problemTitle" />
         <result column="user_id" property="userId" />
         <result column="username" property="username" />
@@ -43,8 +44,8 @@
     </select>
     
     <insert id="insertSubmission">
-        INSERT INTO submission (submission_id, problem_id, problem_title, user_id, username, code, language, status, submit_time)
-        VALUES (#{submissionId}, #{problemId}, #{problemTitle}, #{userId}, #{username}, #{code}, #{language}, #{status}, #{submitTime})
+        INSERT INTO submission (submission_id, problem_id, problem_version_id, problem_title, user_id, username, code, language, status, submit_time)
+        VALUES (#{submissionId}, #{problemId}, #{problemVersionId}, #{problemTitle}, #{userId}, #{username}, #{code}, #{language}, #{status}, #{submitTime})
     </insert>
     
     <update id="updateSubmissionStatus">

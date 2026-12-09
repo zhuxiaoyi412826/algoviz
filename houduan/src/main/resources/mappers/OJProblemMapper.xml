@@ -8,10 +8,12 @@
         <result property="title" column="title"/>
         <result property="difficulty" column="difficulty"/>
         <result property="tags" column="tags"/>
+        <result property="companies" column="companies"/>
         <result property="description" column="description"/>
         <result property="template" column="template"/>
         <result property="status" column="status"/>
         <result property="submissionCount" column="submission_count"/>
+        <result property="acceptedCount" column="accepted_count"/>
         <result property="acRate" column="ac_rate"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
@@ -28,6 +30,9 @@
             </if>
             <if test="difficulty != null and difficulty != ''">
                 AND difficulty = #{difficulty}
+            </if>
+            <if test="company != null and company != ''">
+                AND FIND_IN_SET(#{company}, companies) > 0
             </if>
             <if test="status != null and status != ''">
                 AND status = #{status}
@@ -60,10 +65,30 @@
             <if test="difficulty != null and difficulty != ''">
                 AND difficulty = #{difficulty}
             </if>
+            <if test="company != null and company != ''">
+                AND FIND_IN_SET(#{company}, companies) > 0
+            </if>
             <if test="status != null and status != ''">
                 AND status = #{status}
             </if>
         </where>
     </select>
+
+    <update id="refreshStatistics">
+        UPDATE oj_problem p
+        LEFT JOIN (
+            SELECT problem_id,
+                   COUNT(*) AS submission_count,
+                   COUNT(DISTINCT CASE WHEN status = 'AC' AND user_id IS NOT NULL THEN user_id END) AS accepted_count,
+                   ROUND(SUM(CASE WHEN status = 'AC' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS ac_rate
+            FROM submission
+            WHERE problem_id = #{problemId}
+            GROUP BY problem_id
+        ) s ON p.id = s.problem_id
+        SET p.submission_count = COALESCE(s.submission_count, 0),
+            p.accepted_count = COALESCE(s.accepted_count, 0),
+            p.ac_rate = COALESCE(s.ac_rate, 0)
+        WHERE p.id = #{problemId}
+    </update>
 
 </mapper>

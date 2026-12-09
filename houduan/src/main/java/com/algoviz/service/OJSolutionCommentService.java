@@ -46,6 +46,7 @@ public class OJSolutionCommentService {
     private final SensitiveWordService wordService;
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
+    private final UserMessageService userMessageService;
 
     // ==================== 后台审核列表 Redis 缓存（TTL=2h，与 Sa-Token 同步过期） ====================
     private static final String CMT_CACHE_PREFIX = "algovize:admin:cmt:list";
@@ -166,6 +167,11 @@ public class OJSolutionCommentService {
         solutionMapper.incrementCommentCount(c.getSolutionId(), 1);
 
         logAudit(c, d, d.getAuditStatus());
+        // 题解评论被回复：写入站内消息，统一收口到消息中心
+        if (c.getReplyToUserId() != null) {
+            userMessageService.notifyCommentReply(c.getReplyToUserId(), c.getUserId(),
+                    c.getUsername(), c.getProblemId(), c.getContent());
+        }
         return new PublishResult(true, "评论发布成功",
                 d.getRiskLevel(), d.getAuditStatus(), c.getId());
     }

@@ -1,8 +1,14 @@
 package com.algoviz.controller;
 
 import com.algoviz.annotation.ResponseWatermark;
+import com.algoviz.entity.ProblemList;
 import com.algoviz.entity.User;
 import com.algoviz.entity.UserOauth;
+import com.algoviz.mapper.GrowthPlanMapper;
+import com.algoviz.mapper.LoginLogMapper;
+import com.algoviz.mapper.ProblemListMapper;
+import com.algoviz.mapper.SubmissionMapper;
+import com.algoviz.service.GrowthPlanService;
 import com.algoviz.service.OauthLoginService;
 import com.algoviz.service.UserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,10 +24,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/users")
@@ -35,6 +46,21 @@ public class UserManagementController {
 
     @Autowired
     private OauthLoginService oauthLoginService;
+
+    @Autowired
+    private GrowthPlanService growthPlanService;
+
+    @Autowired
+    private SubmissionMapper submissionMapper;
+
+    @Autowired
+    private LoginLogMapper loginLogMapper;
+
+    @Autowired
+    private GrowthPlanMapper growthPlanMapper;
+
+    @Autowired
+    private ProblemListMapper problemListMapper;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -88,6 +114,106 @@ public class UserManagementController {
         }
         
         return result;
+    }
+
+    @GetMapping("/{id}/learning-profile")
+    @Operation(summary = "获取用户学习档案", description = "统计用户做题数、最后登录、打卡、题单与成长计划，供后台用户详情展示")
+    public Map<String, Object> getUserLearningProfile(@PathVariable Integer id) {
+        logger.info("查询用户学习档案：userId={}", id);
+
+        Map<String, Object> result = new HashMap<>();
+        User user = userService.findById(id);
+        if (user == null) {
+            result.put("success", false);
+            result.put("message", "用户不存在");
+            return result;
+        }
+
+        Long userId = id.longValue();
+        Map<String, Object> profile = new LinkedHashMap<>();
+
+        // 做题与提交统计（按题目去重）
+        int submissionCount = submissionMapper.countByUserId(userId);
+        int acSubmissionCount = submissionMapper.countACByUserId(userId);
+        profile.put("solvedCount", submissionMapper.countSolvedProblemsByUserId(userId));
+        profile.put("attemptedCount", submissionMapper.countAttemptedProblemsByUserId(userId));
+        profile.put("submissionCount", submissionCount);
+        profile.put("acSubmissionCount", acSubmissionCount);
+        profile.put("acRate", submissionCount == 0 ? 0D : Math.round(acSubmissionCount * 1000D / submissionCount) / 10D);
+        profile.put("lastSubmitTime", formatDateTime(submissionMapper.findLastSubmitTimeByUserId(userId)));
+
+        // 最后登录时间：优先最新值，登录日志兜底
+        LocalDateTime lastLogin = user.getLastLoginAt();
+        LocalDateTime loginLogTime = loginLogMapper.findLastSuccessLoginTime(userId);
+        if (loginLogTime != null && (lastLogin == null || loginLogTime.isAfter(lastLogin))) {
+            lastLogin = loginLogTime;
+        }
+        profile.put("lastLoginAt", formatDateTime(lastLogin));
+
+        // 学习打卡
+        Map<String, Object> checkin = growthPlanService.getCheckinStats(userId);
+        profile.put("checkinTotal", checkin.get("totalCheckins"));
+        profile.put("checkinStreak", checkin.get("currentStreak"));
+        profile.put("checkedInToday", checkin.get("checkedInToday"));
+
+        // 成长计划概览
+        List<Map<String, Object>> plans = growthPlanMapper.findPlanSummaries(userId);
+        Map<String, Integer> planCounts = new LinkedHashMap<>();
+        planCounts.put("DRAFT", 0);
+        planCounts.put("ACTIVE", 0);
+        planCounts.put("COMPLETED", 0);
+        planCounts.put("ARCHIVED", 0);
+        Map<String, Object> activePlan = null;
+        for (Map<String, Object> plan : plans) {
+            int totalProblems = toInt(plan.get("totalProblems"));
+            int completedProblems = toInt(plan.get("completedProblems"));
+            plan.put("progress", totalProblems == 0 ? 0D : Math.round(completedProblems * 1000D / totalProblems) / 10D);
+            plan.put("startDate", formatDateValue(plan.get("startDate")));
+            plan.put("endDate", formatDateValue(plan.get("endDate")));
+            plan.put("activatedAt", formatDateTimeValue(plan.get("activatedAt")));
+            plan.put("createdAt", formatDateTimeValue(plan.get("createdAt")));
+            String status = Objects.toString(plan.get("status"), "");
+            planCounts.merge(status, 1, Integer::sum);
+            if ("ACTIVE".equals(status) && activePlan == null) {
+                activePlan = plan;
+            }
+        }
+        profile.put("plans", plans);
+        profile.put("planCounts", planCounts);
+        profile.put("activePlan", activePlan);
+
+        // 题单与收藏
+        List<ProblemList> lists = problemListMapper.findByUserId(userId);
+        ProblemList defaultList = problemListMapper.findDefaultByUserId(userId);
+        profile.put("problemListCount", lists.size());
+        profile.put("favoriteCount", defaultList == null ? 0 : problemListMapper.findProblemsByListId(defaultList.getId()).size());
+
+        result.put("success", true);
+        result.put("profile", profile);
+        return result;
+    }
+
+    private static String formatDateTime(LocalDateTime time) {
+        return time == null ? null : time.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+
+    /** 聚合查询返回的日期列可能是 java.sql.Date，需要统一成 yyyy-MM-dd */
+    private static String formatDateValue(Object value) {
+        if (value instanceof java.sql.Date date) return date.toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        if (value instanceof LocalDate date) return date.format(DateTimeFormatter.ISO_LOCAL_DATE);
+        if (value instanceof LocalDateTime dateTime) return dateTime.toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
+        return value == null ? null : value.toString();
+    }
+
+    /** 聚合查询返回的时间列可能是 java.sql.Timestamp，需要统一成 yyyy-MM-dd HH:mm:ss */
+    private static String formatDateTimeValue(Object value) {
+        if (value instanceof java.sql.Timestamp timestamp) return formatDateTime(timestamp.toLocalDateTime());
+        if (value instanceof LocalDateTime dateTime) return formatDateTime(dateTime);
+        return value == null ? null : value.toString();
+    }
+
+    private static int toInt(Object value) {
+        return value instanceof Number ? ((Number) value).intValue() : 0;
     }
 
     @GetMapping("/{id}/oauth-bindings")

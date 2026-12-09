@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模拟考试 - AlgoViz</title>
+    <link rel="icon" type="image/png" href="../images/tubiao.png">
+    <link rel="stylesheet" href="../styles/main.css">
+    <script src="../js/main.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        .nav-avatar {
+            font-size: 1rem;
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            text-align: center;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            transition: all 0.2s ease;
+        }
+        .nav-avatar:hover { transform: scale(1.1); }
+        .visit-counter {
+            margin-right: 1rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .exam-wrap { max-width: 1180px; margin: 0 auto; padding: 96px 20px 80px; }
+        .exam-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+        .exam-head h1 { font-size: 24px; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
+        .exam-sub { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff; border: none; border-radius: 10px; padding: 10px 18px;
+            font-size: 14px; cursor: pointer; transition: opacity .2s;
+        }
+        .btn-primary:hover { opacity: .9; }
+        .btn-ghost {
+            background: var(--bg-card-hover); color: var(--text-primary); border: 1px solid var(--border);
+            border-radius: 10px; padding: 9px 16px; font-size: 14px; cursor: pointer;
+        }
+        .btn-ghost:hover { border-color: #667eea; color: #667eea; }
+        .btn-danger { background: #ef4444; color: #fff; border: none; border-radius: 10px; padding: 10px 18px; cursor: pointer; }
+
+        .exam-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+        .exam-tab {
+            background: none; border: none; padding: 10px 16px; font-size: 15px; cursor: pointer;
+            color: var(--text-secondary); border-bottom: 2px solid transparent;
+        }
+        .exam-tab.active { color: #667eea; border-bottom-color: #667eea; font-weight: 600; }
+
+        .paper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+        .paper-card {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 18px; display: flex; flex-direction: column; gap: 10px;
+            transition: transform .18s, box-shadow .18s;
+        }
+        .paper-card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(102,126,234,.14); }
+        .paper-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .paper-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.6; min-height: 20px; }
+        .paper-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip {
+            font-size: 12px; padding: 3px 10px; border-radius: 999px;
+            background: rgba(102,126,234,.12); color: #667eea;
+        }
+        .chip.gray { background: var(--bg-card-hover); color: var(--text-secondary); }
+        .chip.green { background: rgba(16,185,129,.14); color: #10b981; }
+        .chip.orange { background: rgba(245,158,11,.16); color: #d97706; }
+        .paper-actions { display: flex; gap: 10px; margin-top: auto; padding-top: 8px; }
+
+        .empty-box { text-align: center; padding: 60px 10px; color: var(--text-secondary); }
+
+        /* 答题界面 */
+        .exam-player { display: none; }
+        .player-bar {
+            position: sticky; top: 0; z-index: 20; background: var(--bg-dark);
+            border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px;
+            display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .player-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .player-stat { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+        .timer { font-family: 'Fira Code', monospace; font-size: 20px; font-weight: 700; color: #10b981; }
+        .timer.warn { color: #ef4444; }
+        .group-block { margin-bottom: 22px; }
+        .group-head {
+            font-size: 14px; font-weight: 600; color: #667eea; margin-bottom: 10px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .group-head::before { content: ''; width: 4px; height: 16px; border-radius: 2px; background: #667eea; }
+        .q-card {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 18px; margin-bottom: 14px;
+        }
+        .q-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+        .q-index { font-weight: 700; color: #667eea; margin-right: 8px; }
+        .q-title { font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.6; }
+        .q-desc {
+            font-size: 13.5px; color: var(--text-secondary); line-height: 1.8;
+            white-space: pre-wrap; background: var(--bg-card-hover); border-radius: 10px; padding: 12px 14px;
+            margin-bottom: 12px; max-height: 260px; overflow-y: auto;
+        }
+        .q-answer {
+            width: 100%; min-height: 110px; resize: vertical; border-radius: 10px;
+            border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary);
+            padding: 12px 14px; font-size: 13.5px; line-height: 1.7; font-family: inherit; outline: none;
+        }
+        .q-answer:focus { border-color: #667eea; }
+        .player-footer {
+            position: sticky; bottom: 0; background: var(--bg-dark); padding: 14px 0;
+            border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 12px;
+        }
+        .player-main { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+        .player-meta { font-size: 12.5px; color: var(--text-secondary); }
+        .player-progress { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-secondary); flex-wrap: wrap; }
+        .progress-track { width: 160px; height: 6px; border-radius: 3px; background: var(--bg-card-hover); overflow: hidden; }
+        .progress-fill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #667eea, #8b5cf6); transition: width .25s; }
+        .player-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+        /* 答题卡目录 */
+        .catalog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
+        .catalog-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+        .catalog-legend { display: flex; gap: 14px; align-items: center; font-size: 12.5px; color: var(--text-secondary); flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+        .dot.unread { background: #94a3b8; }
+        .dot.answered { background: #10b981; }
+        .dot.flagged { background: #f59e0b; }
+        .catalog-table { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .catalog-row {
+            display: grid; grid-template-columns: 56px 1fr 78px 86px 88px 148px; align-items: center; gap: 10px;
+            padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .18s;
+        }
+        .catalog-row:last-child { border-bottom: none; }
+        .catalog-row:hover { background: var(--bg-card-hover); }
+        .catalog-no { font-weight: 700; color: #667eea; }
+        .catalog-q-title { font-size: 14px; font-weight: 600; color: var(--text-primary); line-height: 1.5; }
+        .catalog-q-meta { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+        .catalog-score { font-size: 13px; color: var(--text-secondary); }
+        .status-pill { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+        .status-pill.unread { color: #94a3b8; background: rgba(148,163,184,.14); }
+        .status-pill.answered { color: #10b981; background: rgba(16,185,129,.14); }
+        .status-pill.flagged { color: #f59e0b; background: rgba(245,158,11,.16); }
+        .catalog-op { display: flex; gap: 10px; justify-content: flex-end; }
+        .link-btn { background: none; border: none; padding: 0; color: #667eea; font-size: 12.5px; cursor: pointer; }
+        .link-btn.flag { color: var(--text-secondary); }
+        .link-btn.flag.on { color: #f59e0b; }
+        .catalog-empty { padding: 40px 16px; text-align: center; color: var(--text-secondary); font-size: 13px; }
+
+        /* 单题作答 */
+        .answer-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+        .answer-nav-left, .answer-nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .answer-progress { font-size: 13px; color: var(--text-secondary); }
+        @media (max-width: 760px) {
+            .catalog-row { grid-template-columns: 40px 1fr 76px; }
+            .catalog-score, .catalog-diff, .catalog-status, .catalog-op { display: none; }
+        }
+
+        /* 记录 */
+        .record-row {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+            padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+            gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
+        }
+        .record-main { display: flex; flex-direction: column; gap: 6px; }
+        .record-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+        .record-meta { font-size: 12.5px; color: var(--text-secondary); display: flex; gap: 14px; flex-wrap: wrap; }
+
+        /* 弹窗 */
+        .modal-mask {
+            display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55);
+            z-index: 200; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-mask.show { display: flex; }
+        .modal {
+            background: var(--bg-card); border-radius: 16px; width: 100%; max-width: 720px;
+            max-height: 88vh; overflow-y: auto; padding: 24px; border: 1px solid var(--border);
+            box-shadow: var(--shadow-lg);
+        }
+        .modal.wide { max-width: 900px; }
+        .modal-title { font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+        .modal-sub { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 18px; }
+        .form-row { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; color: var(--text-primary); font-weight: 600; margin-bottom: 8px; }
+        .form-input {
+            width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px;
+            background: var(--bg-card); color: var(--text-primary); font-size: 14px; outline: none;
+        }
+        .form-input:focus { border-color: #667eea; }
+        .chip-select { display: flex; gap: 8px; flex-wrap: wrap; }
+        .chip-btn {
+            padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--bg-card); color: var(--text-secondary); font-size: 13px; cursor: pointer;
+        }
+        .chip-btn.active { border-color: #667eea; color: #667eea; background: rgba(102,126,234,.12); }
+        .count-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .count-item { background: var(--bg-card-hover); border-radius: 10px; padding: 12px; }
+        .count-item label { display: block; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 6px; }
+        .count-item .ratio { font-size: 11.5px; color: #667eea; margin-top: 6px; }
+        .kp-box {
+            max-height: 150px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+            display: flex; flex-wrap: wrap; gap: 8px;
+        }
+        .path-line { display: flex; gap: 10px; align-items: center; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .loading-tip { font-size: 13px; color: #667eea; margin-top: 10px; display: none; }
+        .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+        .btn-ghost:disabled { opacity: .45; cursor: not-allowed; }
+        .kp-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+        .kp-count { font-weight: 500; color: #667eea; margin-left: 6px; }
+        .draft-tip {
+            display: none; font-size: 12.5px; color: #10b981; background: rgba(16,185,129,.12);
+            border: 1px solid rgba(16,185,129,.3); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
+        }
+
+        .answer-block { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+        .answer-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin: 10px 0 6px; }
+        .answer-text { font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; color: var(--text-primary); }
+        .answer-text.empty { color: var(--text-secondary); font-style: italic; }
+        .solution-text {
+            font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; color: var(--text-primary);
+            background: rgba(16,185,129,.08); border-radius: 8px; padding: 12px 14px;
+        }
+    </style>
+</head>
+<body onload="initTheme()">
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-container">
+            <a href="../index.html" class="nav-logo">
+                <span class="nav-logo-icon">📊</span>
+                <span class="text-gradient">AlgoVize</span>
+            </a>
+            <div class="nav-links">
+                <a href="../index.html" class="nav-link">首页</a>
+                <a href="../pages/datastructures.html" class="nav-link">数据结构</a>
+                <a href="../pages/algorithms.html" class="nav-link">算法演示</a>
+                <a href="../pages/oj-list.html" class="nav-link">在线OJ</a>
+                <a href="../pages/interview-list.html" class="nav-link">面试题目</a>
+                <a href="../pages/exam.html" class="nav-link active">模拟考试</a>
+                <a href="../pages/products.html" class="nav-link">商品</a>
+                <a href="../pages/ai.html" class="nav-link ai-link">
+                    <span>✨</span> AI助手
+                </a>
+            </div>
+            <div class="nav-actions">
+                <div class="visit-counter">访问量: <span id="visitCount">0</span></div>
+                <button id="themeToggle" class="theme-switch" aria-label="切换主题">
+                    <div class="theme-switch-handle">
+                        <span class="theme-icon">☀️</span>
+                    </div>
+                </button>
+                <a href="javascript:void(0)" class="nav-link" id="profileLink">
+                    <span class="nav-avatar" id="navAvatar">👤</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <script>
+    (function() {
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('algoviz-theme', theme);
+            var btn = document.getElementById('themeToggle');
+            if (btn) {
+                var icon = btn.querySelector('.theme-icon');
+                if (icon) { icon.textContent = theme === 'dark' ? '🌙' : '☀️'; }
+            }
+        }
+        function toggleTheme() {
+            var current = document.documentElement.getAttribute('data-theme') || 'light';
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            var btn = document.getElementById('themeToggle');
+            if (btn) { btn.addEventListener('click', toggleTheme); }
+            var count = localStorage.getItem('visitCount') || 0;
+            var el = document.getElementById('visitCount');
+            if (el) { el.textContent = count; }
+            var raw = localStorage.getItem('userInfo');
+            if (raw) {
+                try {
+                    var u = JSON.parse(raw);
+                    if (u.nickname || u.username) {
+                        document.getElementById('navAvatar').textContent = (u.nickname || u.username).charAt(0);
+                    }
+                } catch (e) {}
+            }
+        });
+    })();
+    </script>
+
+    <div class="exam-wrap">
+        <div class="exam-head">
+            <div>
+                <h1>📝 模拟考试</h1>
+                <div class="exam-sub">AI 只从现有面试题库抽题，按知识点分组并重排出题顺序，不会额外编造题目</div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn-primary" id="aiGenerateBtn">✨ AI 智能组卷</button>
+                <button class="btn-ghost" id="refreshBtn">刷新</button>
+            </div>
+        </div>
+
+        <div class="exam-tabs">
+            <button class="exam-tab active" data-tab="papers">试卷列表</button>
+            <button class="exam-tab" data-tab="records">我的考试记录</button>
+        </div>
+
+        <div id="papersPanel">
+            <div id="paperGrid" class="paper-grid"></div>
+            <div id="paperEmpty" class="empty-box" style="display:none;">暂无可用试卷，点击右上角「AI 智能组卷」生成一套吧</div>
+        </div>
+
+        <div id="recordsPanel" style="display:none;">
+            <div id="recordList"></div>
+            <div id="recordEmpty" class="empty-box" style="display:none;">还没有考试记录</div>
+        </div>
+
+        <div id="examPlayer" class="exam-player">
+            <div class="player-bar">
+                <div class="player-main">
+                    <div class="player-title" id="playerTitle">考试进行中</div>
+                    <div class="player-meta" id="playerMeta">考生：-- · 共 0 题</div>
+                    <div class="player-progress">
+                        <div class="progress-track"><div class="progress-fill" id="playerProgress"></div></div>
+                        <span id="playerStat">已答 0 / 0</span>
+                        <span id="playerFlagStat">已标记 0</span>
+                    </div>
+                </div>
+                <div class="player-actions">
+                    <div class="timer" id="playerTimer">60:00</div>
+                    <button class="btn-ghost" id="exitExamBtn">退出</button>
+                    <button class="btn-primary" id="submitExamBtn">提交试卷</button>
+                </div>
+            </div>
+            <div id="draftTip" class="draft-tip">已恢复上次未提交的作答草稿（含剩余时间），可直接继续作答</div>
+
+            <!-- 答题卡目录 -->
+            <div id="catalogView">
+                <div class="catalog-head">
+                    <div class="catalog-title">答题卡</div>
+                    <div class="catalog-legend">
+                        <span class="legend-item"><i class="dot unread"></i>未作答</span>
+                        <span class="legend-item"><i class="dot answered"></i>已作答</span>
+                        <span class="legend-item"><i class="dot flagged"></i>已标记</span>
+                        <span class="legend-item">点击任意一行进入作答</span>
+                    </div>
+                </div>
+                <div class="catalog-table" id="catalogTable"></div>
+            </div>
+
+            <!-- 单题作答 -->
+            <div id="answerView" style="display:none;">
+                <div class="answer-nav">
+                    <div class="answer-nav-left">
+                        <button class="btn-ghost" id="backToCatalogBtn">← 返回目录</button>
+                        <span class="answer-progress" id="answerProgress">第 1 题 / 共 0 题</span>
+                    </div>
+                    <div class="answer-nav-right">
+                        <button class="btn-ghost" id="prevQuestionBtn">上一题</button>
+                        <button class="btn-ghost" id="nextQuestionBtn">下一题</button>
+                        <button class="btn-ghost" id="flagQuestionBtn">标记本题</button>
+                    </div>
+                </div>
+                <div id="questionCard"></div>
+            </div>
+
+            <div class="player-footer">
+                <button class="btn-ghost" id="backToCatalogBtn2">答题卡</button>
+                <button class="btn-ghost" id="exitExamBtn2">退出考试</button>
+                <button class="btn-primary" id="submitExamBtn2">提交试卷</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI 组卷弹窗 -->
+    <div class="modal-mask" id="aiModal">
+        <div class="modal">
+            <div class="modal-title">AI 智能组卷</div>
+            <div class="modal-sub">题目全部来自现有面试题库，AI 仅负责选题顺序与知识点分组</div>
+
+            <div class="form-row">
+                <label class="form-label">试卷标题（可留空，AI 会生成）</label>
+                <input class="form-input" id="aiTitle" placeholder="例如：Java 后端一面模拟卷">
+            </div>
+
+            <div class="form-row">
+                <label class="form-label">题量</label>
+                <div class="chip-select">
+                    <button class="chip-btn" data-count="10">10 道面试题</button>
+                    <button class="chip-btn active" data-count="30">30 道面试题</button>
+                    <button class="chip-btn" data-count="custom">自定义题数</button>
+                </div>
+                <div class="path-line" style="margin-top:10px;">
+                    <input class="form-input" id="aiCount" type="number" min="1" max="100" value="30" style="max-width:160px;">
+                    <span style="font-size:12.5px; color:var(--text-secondary);">总题数（1-100）</span>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label">难度比例（按题数分配，合计等于总题数）</label>
+                <div class="count-grid">
+                    <div class="count-item">
+                        <label>简单</label>
+                        <input class="form-input" id="aiEasy" type="number" min="0" value="9">
+                        <div class="ratio" id="ratioEasy">30%</div>
+                    </div>
+                    <div class="count-item">
+                        <label>中等</label>
+                        <input class="form-input" id="aiMedium" type="number" min="0" value="15">
+                        <div class="ratio" id="ratioMedium">50%</div>
+                    </div>
+                    <div class="count-item">
+                        <label>困难</label>
+                        <input class="form-input" id="aiHard" type="number" min="0" value="6">
+                        <div class="ratio" id="ratioHard">20%</div>
+                    </div>
+                </div>
+            </div>
+            <div class="ratio-tip" id="aiRatioTip" style="display:none; font-size:12.5px; color:#d97706; margin-top:8px;"></div>
+
+            <div class="form-row">
+                <label class="form-label">知识点（可多选，不选则不限）<span class="kp-count" id="kpCount">已选 0 个</span></label>
+                <div class="kp-toolbar">
+                    <input class="form-input" id="kpSearch" placeholder="搜索知识点，如：并发、MySQL" style="max-width:240px;">
+                    <button class="chip-btn" id="kpSelectAll" type="button">全选当前</button>
+                    <button class="chip-btn" id="kpClear" type="button">清空</button>
+                </div>
+                <div class="kp-box" id="kpBox"></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label">考试时长（分钟）</label>
+                <input class="form-input" id="aiTimeLimit" type="number" min="5" max="300" value="60" style="max-width:160px;">
+            </div>
+
+            <div class="loading-tip" id="aiLoading">AI 正在从题库抽题并分组，长卷可能需要 1 分钟左右，请稍候…</div>
+
+            <div class="modal-footer">
+                <button class="btn-ghost" id="aiCancelBtn">取消</button>
+                <button class="btn-primary" id="aiConfirmBtn">开始生成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 记录详情弹窗 -->
+    <div class="modal-mask" id="recordModal">
+        <div class="modal wide">
+            <div class="modal-title" id="recordModalTitle">考试详情</div>
+            <div class="modal-sub" id="recordModalSub"></div>
+            <div id="recordModalBody"></div>
+            <div class="modal-footer">
+                <button class="btn-ghost" id="recordCloseBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const API_BASE = 'http://localhost/api';
+
+    const ExamState = {
+        papers: [],
+        categories: [],
+        record: null,          // 当前考试记录
+        paper: null,           // 当前试卷
+        answers: {},
+        timerId: null,
+        startAt: 0,
+        remaining: 0,
+        submitting: false,
+        kpSelected: new Set(),
+        kpKeyword: ''
+    };
+
+    function getCurrentUser() {
+        try {
+            const raw = localStorage.getItem('userInfo');
+            if (raw) {
+                const u = JSON.parse(raw);
+                if (u && (u.id || u.userId)) {
+                    return { id: u.id || u.userId, username: u.username || u.nickname || '用户' };
+                }
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function authHeaders(extra) {
+        const user = getCurrentUser();
+        const headers = Object.assign({}, extra || {});
+        if (user) headers['X-User-Id'] = String(user.id);
+        return headers;
+    }
+
+    async function api(path, options) {
+        const opts = Object.assign({ credentials: 'include' }, options || {});
+        opts.headers = authHeaders(opts.headers);
+        const resp = await fetch(API_BASE + path, opts);
+        if (resp.status === 401) {
+            const err = new Error('请先登录后再参加考试');
+            err.needLogin = true;
+            throw err;
+        }
+        const data = await resp.json();
+        if (data.success === false) throw new Error(data.message || '请求失败');
+        return data;
+    }
+
+    function esc(text) {
+        if (text === null || text === undefined) return '';
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function difficultyChip(d) {
+        const map = { easy: ['简单', 'green'], medium: ['中等', 'orange'], hard: ['困难', ''] };
+        const item = map[d] || ['综合', 'gray'];
+        return '<span class="chip ' + item[1] + '">' + item[0] + '</span>';
+    }
+
+    // ==================== 试卷列表 ====================
+    async function loadPapers() {
+        const grid = document.getElementById('paperGrid');
+        const empty = document.getElementById('paperEmpty');
+        grid.innerHTML = '<div class="empty-box">加载中…</div>';
+        try {
+            const res = await api('/exam/papers');
+            ExamState.papers = (res.data && res.data.list) || [];
+        } catch (e) {
+            ExamState.papers = [];
+            grid.innerHTML = '<div class="empty-box">' + (e.needLogin
+                ? '请先 <a href="login.html">登录</a> 后查看试卷'
+                : esc(e.message)) + '</div>';
+            empty.style.display = 'none';
+            return;
+        }
+        if (!ExamState.papers.length) {
+            grid.innerHTML = '';
+            empty.style.display = 'block';
+            return;
+        }
+        empty.style.display = 'none';
+        grid.innerHTML = ExamState.papers.map(p => {
+            const kps = (p.knowledgePoints || '').split(',').filter(Boolean).slice(0, 4)
+                .map(k => '<span class="chip gray">' + esc(k) + '</span>').join('');
+            return '' +
+            '<div class="paper-card">' +
+                '<div class="paper-title">' + esc(p.title) + '</div>' +
+                '<div class="paper-desc">' + esc(p.description || '') + '</div>' +
+                '<div class="paper-meta">' +
+                    '<span class="chip">' + (p.source === 'AI' ? 'AI 组卷' : '自定义') + '</span>' +
+                    '<span class="chip gray">' + (p.questionCount || 0) + ' 题</span>' +
+                    '<span class="chip gray">' + (p.totalScore || 100) + ' 分</span>' +
+                    '<span class="chip gray">' + (p.timeLimitMinutes || 60) + ' 分钟</span>' +
+                    (p.difficultyRatio ? '<span class="chip gray">' + esc(p.difficultyRatio) + '</span>' : '') +
+                    kps +
+                '</div>' +
+                '<div class="paper-actions">' +
+                    '<button class="btn-primary" data-start="' + p.id + '">开始考试</button>' +
+                    '<button class="btn-ghost" data-preview="' + p.id + '">查看题目</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        grid.querySelectorAll('[data-start]').forEach(btn => {
+            btn.addEventListener('click', () => startExam(Number(btn.dataset.start)));
+        });
+        grid.querySelectorAll('[data-preview]').forEach(btn => {
+            btn.addEventListener('click', () => previewPaper(Number(btn.dataset.preview)));
+        });
+    }
+
+    async function previewPaper(paperId) {
+        try {
+            const res = await api('/exam/papers/' + paperId);
+            const paper = res.data;
+            const modal = document.getElementById('recordModal');
+            document.getElementById('recordModalTitle').textContent = paper.title;
+            document.getElementById('recordModalSub').textContent =
+                (paper.questionCount || 0) + ' 题 · ' + (paper.totalScore || 100) + ' 分 · ' +
+                (paper.timeLimitMinutes || 60) + ' 分钟 · 查看题目不会生成考试记录';
+            document.getElementById('recordModalBody').innerHTML =
+                (paper.questions || []).map((q, i) => {
+                    return '<div class="answer-block">' +
+                        '<div class="q-title"><span class="q-index">' + (i + 1) + '.</span>' + esc(q.title) + '</div>' +
+                        '<div class="answer-label">题目描述</div>' +
+                        '<div class="answer-text">' + esc(q.description || '暂无描述') + '</div>' +
+                    '</div>';
+                }).join('');
+            modal.classList.add('show');
+        } catch (e) {
+            alert(e.message);
+        }
+    }
+
+    // ==================== 开始考试 ====================
+    async function startExam(paperId) {
+        if (!getCurrentUser()) { location.href = 'login.html'; return; }
+        try {
+            const res = await api('/exam/papers/' + paperId + '/start', { method: 'POST' });
+            const data = res.data;
+            ExamState.record = { id: data.recordId, answeredCount: 0, totalCount: (data.paper.questions || []).length };
+            ExamState.paper = data.paper;
+            ExamState.answers = {};
+            enterPlayer(data.paper);
+        } catch (e) {
+            if (e.needLogin) { location.href = 'login.html'; return; }
+            alert(e.message);
+        }
+    }
+
+    function enterPlayer(paper) {
+        document.getElementById('papersPanel').style.display = 'none';
+        document.getElementById('recordsPanel').style.display = 'none';
+        document.querySelector('.exam-tabs').style.display = 'none';
+        document.getElementById('examPlayer').style.display = 'block';
+
+        const questions = paper.questions || [];
+        ExamState.questions = questions;
+        ExamState.index = 0;
+        ExamState.flags = new Set();
+
+        document.getElementById('playerTitle').textContent = paper.title;
+        const currentUser = getCurrentUser();
+        const totalScore = questions.reduce((sum, q) => sum + (Number(q.score) || 0), 0);
+        document.getElementById('playerMeta').textContent =
+            '考生：' + ((currentUser && (currentUser.nickname || currentUser.username)) || '未登录') +
+            ' · 共 ' + questions.length + ' 题 · 总分 ' + totalScore + ' 分 · 时限 ' + (paper.timeLimitMinutes || 60) + ' 分钟';
+
+        // 计时
+        const limitMinutes = paper.timeLimitMinutes || 60;
+        ExamState.remaining = limitMinutes * 60;
+        const restored = restoreExamDraft();
+        document.getElementById('draftTip').style.display = restored ? 'block' : 'none';
+
+        showCatalog();
+        updatePlayerStat();
+        ExamState.startAt = Date.now();
+        tickTimer();
+        clearInterval(ExamState.timerId);
+        ExamState.timerId = setInterval(tickTimer, 1000);
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 答题卡目录 / 单题作答 ====================
+
+    function showCatalog() {
+        document.getElementById('catalogView').style.display = 'block';
+        document.getElementById('answerView').style.display = 'none';
+        renderCatalog();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCatalog() {
+        const questions = ExamState.questions || [];
+        const table = document.getElementById('catalogTable');
+        if (!questions.length) {
+            table.innerHTML = '<div class="catalog-empty">本套试卷暂无题目</div>';
+            return;
+        }
+        table.innerHTML = questions.map((q, i) => {
+            const flagged = ExamState.flags.has(q.questionId);
+            const answered = !!ExamState.answers[q.questionId];
+            const status = flagged
+                ? '<span class="status-pill flagged">已标记</span>'
+                : (answered ? '<span class="status-pill answered">已作答</span>' : '<span class="status-pill unread">未作答</span>');
+            return '<div class="catalog-row" data-index="' + i + '">' +
+                '<div class="catalog-no">' + (i + 1) + '</div>' +
+                '<div>' +
+                    '<div class="catalog-q-title">' + esc(q.title || ('第 ' + (i + 1) + ' 题')) + '</div>' +
+                    '<div class="catalog-q-meta">' + esc(q.groupName || '综合') + '</div>' +
+                '</div>' +
+                '<div class="catalog-score">' + (Number(q.score) || 0) + ' 分</div>' +
+                '<div class="catalog-diff">' + difficultyChip(q.difficulty) + '</div>' +
+                '<div class="catalog-status">' + status + '</div>' +
+                '<div class="catalog-op">' +
+                    '<button class="link-btn" data-open="' + i + '">作答</button>' +
+                    '<button class="link-btn flag' + (flagged ? ' on' : '') + '" data-flag="' + i + '">' + (flagged ? '取消标记' : '标记') + '</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    function openQuestion(index) {
+        const questions = ExamState.questions || [];
+        if (index < 0 || index >= questions.length) return;
+        ExamState.index = index;
+        const q = questions[index];
+        const answer = ExamState.answers[q.questionId] || '';
+        document.getElementById('questionCard').innerHTML =
+            '<div class="q-card">' +
+                '<div class="q-head">' +
+                    '<div class="q-title"><span class="q-index">' + (index + 1) + '.</span>' + esc(q.title || ('第 ' + (index + 1) + ' 题')) + '</div>' +
+                    '<div>' + difficultyChip(q.difficulty) + '<span class="chip gray">' + (Number(q.score) || 0) + ' 分</span></div>' +
+                '</div>' +
+                (q.groupName ? '<div class="catalog-q-meta" style="margin-bottom:8px;">分组：' + esc(q.groupName) + '</div>' : '') +
+                '<div class="q-desc">' + esc(q.description || '暂无描述') + '</div>' +
+                '<textarea class="q-answer" data-qid="' + q.questionId + '" placeholder="在这里写下你的作答要点…">' + esc(answer) + '</textarea>' +
+            '</div>';
+
+        const area = document.querySelector('#questionCard .q-answer');
+        area.addEventListener('input', () => {
+            const qid = area.dataset.qid;
+            if (area.value.trim()) ExamState.answers[qid] = area.value;
+            else delete ExamState.answers[qid];
+            updatePlayerStat();
+            saveExamDraft();
+        });
+
+        document.getElementById('answerProgress').textContent = '第 ' + (index + 1) + ' 题 / 共 ' + questions.length + ' 题';
+        document.getElementById('prevQuestionBtn').disabled = index <= 0;
+        document.getElementById('nextQuestionBtn').disabled = index >= questions.length - 1;
+        updateFlagButton();
+        document.getElementById('catalogView').style.display = 'none';
+        document.getElementById('answerView').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleFlag(qid) {
+        if (!qid) return;
+        if (ExamState.flags.has(qid)) ExamState.flags.delete(qid);
+        else ExamState.flags.add(qid);
+        saveExamDraft();
+        updatePlayerStat();
+        updateFlagButton();
+        renderCatalog();
+    }
+
+    function updateFlagButton() {
+        const q = (ExamState.questions || [])[ExamState.index];
+        const btn = document.getElementById('flagQuestionBtn');
+        if (!q || !btn) return;
+        const flagged = ExamState.flags.has(q.questionId);
+        btn.textContent = flagged ? '取消标记' : '标记本题';
+        btn.style.color = flagged ? '#f59e0b' : '';
+    }
+
+    function tickTimer() {
+        const left = Math.max(ExamState.remaining, 0);
+        const mm = String(Math.floor(left / 60)).padStart(2, '0');
+        const ss = String(left % 60).padStart(2, '0');
+        const el = document.getElementById('playerTimer');
+        el.textContent = mm + ':' + ss;
+        el.classList.toggle('warn', left <= 300);
+        if (left <= 0) {
+            clearInterval(ExamState.timerId);
+            alert('考试时间已到，系统将自动提交');
+            submitExam(true);
+            return;
+        }
+        ExamState.remaining--;
+        if (ExamState.remaining % 10 === 0) saveExamDraft();
+    }
+
+    // ==================== 作答草稿（按试卷保存，24 小时内有效） ====================
+    function examDraftKey() {
+        return 'algoviz-exam-draft-' + ((ExamState.paper && ExamState.paper.id) || 'unknown');
+    }
+
+    function saveExamDraft() {
+        if (!ExamState.paper || !ExamState.paper.id) return;
+        try {
+            localStorage.setItem(examDraftKey(), JSON.stringify({
+                answers: ExamState.answers,
+                flags: Array.from(ExamState.flags || []),
+                remaining: ExamState.remaining,
+                savedAt: Date.now()
+            }));
+        } catch (e) {}
+    }
+
+    function clearExamDraft() {
+        if (!ExamState.paper || !ExamState.paper.id) return;
+        try { localStorage.removeItem(examDraftKey()); } catch (e) {}
+    }
+
+    function restoreExamDraft() {
+        if (!ExamState.paper || !ExamState.paper.id) return false;
+        let raw = null;
+        try { raw = localStorage.getItem(examDraftKey()); } catch (e) {}
+        if (!raw) return false;
+        try {
+            const draft = JSON.parse(raw);
+            if (Date.now() - (draft.savedAt || 0) > 24 * 3600 * 1000) {
+                clearExamDraft();
+                return false;
+            }
+            const answers = draft.answers || {};
+            Object.keys(answers).forEach(qid => {
+                ExamState.answers[qid] = answers[qid];
+                const area = document.querySelector('.q-answer[data-qid="' + qid + '"]');
+                if (area) area.value = answers[qid];
+            });
+            ExamState.flags = new Set(draft.flags || []);
+            const remaining = Number(draft.remaining);
+            if (remaining > 0) ExamState.remaining = remaining;
+            updatePlayerStat();
+            return Object.keys(answers).length > 0;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function updatePlayerStat() {
+        const questions = ExamState.questions || [];
+        const total = questions.length;
+        const answered = questions.filter(q => !!ExamState.answers[q.questionId]).length;
+        document.getElementById('playerStat').textContent = '已答 ' + answered + ' / ' + total;
+        document.getElementById('playerFlagStat').textContent = '已标记 ' + (ExamState.flags ? ExamState.flags.size : 0);
+        const bar = document.getElementById('playerProgress');
+        if (bar) bar.style.width = (total ? Math.round(answered * 100 / total) : 0) + '%';
+    }
+
+    function exitPlayer() {
+        if (!confirm('退出后本次考试记录会保留在「我的考试记录」中（未提交），作答草稿也会保留 24 小时，确定退出？')) return;
+        saveExamDraft();
+        clearInterval(ExamState.timerId);
+        document.getElementById('examPlayer').style.display = 'none';
+        document.getElementById('draftTip').style.display = 'none';
+        document.querySelector('.exam-tabs').style.display = 'flex';
+        document.getElementById('papersPanel').style.display = 'block';
+        loadPapers();
+    }
+
+    async function submitExam(autoSubmit) {
+        if (!ExamState.record || ExamState.submitting) return;
+        const questions = ExamState.questions || [];
+        const answered = questions.filter(q => !!ExamState.answers[q.questionId]).length;
+        const total = questions.length;
+        if (!autoSubmit) {
+            const unanswered = Math.max(0, total - answered);
+            const message = unanswered > 0
+                ? '已作答 ' + answered + ' / ' + total + ' 题，还有 ' + unanswered + ' 题未作答，确定提交试卷？'
+                : '已作答 ' + answered + ' / ' + total + ' 题，确定提交试卷？';
+            if (!confirm(message)) return;
+        }
+        ExamState.submitting = true;
+        try {
+            const duration = Math.max(0, Math.floor((Date.now() - ExamState.startAt) / 1000));
+            await api('/exam/records/' + ExamState.record.id + '/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ answers: ExamState.answers, durationSeconds: duration })
+            });
+            clearInterval(ExamState.timerId);
+            clearExamDraft();
+            document.getElementById('examPlayer').style.display = 'none';
+            document.getElementById('draftTip').style.display = 'none';
+            document.querySelector('.exam-tabs').style.display = 'flex';
+            switchTab('records');
+            const recordId = ExamState.record.id;
+            ExamState.record = null;
+            ExamState.paper = null;
+            ExamState.answers = {};
+            loadRecords();
+            setTimeout(() => openRecord(recordId), 400);
+        } catch (e) {
+            if (e.needLogin) { location.href = 'login.html'; return; }
+            alert(e.message);
+        } finally {
+            ExamState.submitting = false;
+        }
+    }
+
+    // ==================== 我的记录 ====================
+    async function loadRecords() {
+        const list = document.getElementById('recordList');
+        const empty = document.getElementById('recordEmpty');
+        list.innerHTML = '<div class="empty-box">加载中…</div>';
+        try {
+            const res = await api('/exam/records/mine');
+            const rows = (res.data && res.data.list) || [];
+            if (!rows.length) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+            empty.style.display = 'none';
+            list.innerHTML = rows.map(r => {
+                const statusChip = r.status === 'SUBMITTED'
+                    ? '<span class="chip green">已提交</span>'
+                    : '<span class="chip orange">进行中</span>';
+                const used = r.durationSeconds ? Math.floor(r.durationSeconds / 60) + ' 分钟' : '-';
+                return '<div class="record-row">' +
+                    '<div class="record-main">' +
+                        '<div class="record-title">' + esc(r.paperTitle || '试卷 #' + r.paperId) + ' ' + statusChip + '</div>' +
+                        '<div class="record-meta">' +
+                            '<span>开始：' + esc((r.startedAt || '').replace('T', ' ')) + '</span>' +
+                            '<span>已答：' + (r.answeredCount || 0) + ' / ' + (r.totalCount || 0) + '</span>' +
+                            '<span>用时：' + used + '</span>' +
+                            (r.submittedAt ? '<span>提交：' + esc(r.submittedAt.replace('T', ' ')) + '</span>' : '') +
+                        '</div>' +
+                    '</div>' +
+                    '<button class="btn-ghost" data-record="' + r.id + '">查看详情</button>' +
+                '</div>';
+            }).join('');
+            list.querySelectorAll('[data-record]').forEach(btn => {
+                btn.addEventListener('click', () => openRecord(Number(btn.dataset.record)));
+            });
+        } catch (e) {
+            list.innerHTML = '<div class="empty-box">' + (e.needLogin
+                ? '请先 <a href="login.html">登录</a> 后查看考试记录'
+                : esc(e.message)) + '</div>';
+            empty.style.display = 'none';
+        }
+    }
+
+    async function openRecord(recordId) {
+        try {
+            const res = await api('/exam/records/' + recordId);
+            const data = res.data || {};
+            const record = data.record || {};
+            const paper = data.paper || {};
+            const answers = data.answers || {};
+            const questions = paper.questions || [];
+
+            document.getElementById('recordModalTitle').textContent = record.paperTitle || paper.title || '考试详情';
+            const duration = record.durationSeconds ? Math.floor(record.durationSeconds / 60) + ' 分钟' : '-';
+            document.getElementById('recordModalSub').textContent =
+                '状态：' + (record.status === 'SUBMITTED' ? '已提交' : '进行中') +
+                ' · 已答 ' + (record.answeredCount || 0) + ' / ' + (record.totalCount || 0) +
+                ' · 用时 ' + duration;
+
+            document.getElementById('recordModalBody').innerHTML = questions.map((q, i) => {
+                const mine = answers[String(q.questionId)];
+                const hasSolution = q.solution !== null && q.solution !== undefined && q.solution !== '';
+                return '<div class="answer-block">' +
+                    '<div class="q-title"><span class="q-index">' + (i + 1) + '.</span>' + esc(q.title) + '</div>' +
+                    '<div class="paper-meta" style="margin:8px 0;">' + difficultyChip(q.difficulty) +
+                        '<span class="chip gray">' + esc(q.category || '综合') + '</span>' +
+                        '<span class="chip gray">' + (q.score || 0) + ' 分</span></div>' +
+                    '<div class="answer-label">我的作答</div>' +
+                    (mine
+                        ? '<div class="answer-text">' + esc(mine) + '</div>'
+                        : '<div class="answer-text empty">未作答</div>') +
+                    (hasSolution
+                        ? '<div class="answer-label">参考答案</div><div class="solution-text">' + esc(q.solution) + '</div>'
+                        : '<div class="answer-label">参考答案</div><div class="answer-text empty">提交后可查看参考答案</div>') +
+                '</div>';
+            }).join('');
+
+            document.getElementById('recordModal').classList.add('show');
+        } catch (e) {
+            if (e.needLogin) { location.href = 'login.html'; return; }
+            alert(e.message);
+        }
+    }
+
+    // ==================== AI 组卷 ====================
+    function bindAiModal() {
+        document.getElementById('aiGenerateBtn').addEventListener('click', () => {
+            if (!getCurrentUser()) { location.href = 'login.html'; return; }
+            document.getElementById('aiModal').classList.add('show');
+        });
+        document.getElementById('aiCancelBtn').addEventListener('click', () => {
+            document.getElementById('aiModal').classList.remove('show');
+        });
+
+        document.querySelectorAll('#aiModal .chip-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#aiModal .chip-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const count = btn.dataset.count;
+                const countInput = document.getElementById('aiCount');
+                if (count !== 'custom') {
+                    countInput.value = count;
+                    applyDefaultRatio(Number(count));
+                }
+                countInput.disabled = count !== 'custom';
+            });
+        });
+
+        ['aiCount', 'aiEasy', 'aiMedium', 'aiHard'].forEach(id => {
+            document.getElementById(id).addEventListener('input', refreshRatio);
+        });
+
+        // 知识点：搜索、全选当前筛选结果、清空
+        document.getElementById('kpBox').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-kp]');
+            if (!btn) return;
+            const kp = btn.dataset.kp;
+            if (ExamState.kpSelected.has(kp)) ExamState.kpSelected.delete(kp);
+            else ExamState.kpSelected.add(kp);
+            btn.classList.toggle('active');
+            updateKpCount();
+        });
+        document.getElementById('kpSearch').addEventListener('input', (e) => {
+            ExamState.kpKeyword = e.target.value;
+            renderKpBox();
+        });
+        document.getElementById('kpSelectAll').addEventListener('click', () => {
+            visibleKnowledgePoints().forEach(kp => ExamState.kpSelected.add(kp));
+            renderKpBox();
+        });
+        document.getElementById('kpClear').addEventListener('click', () => {
+            ExamState.kpSelected.clear();
+            renderKpBox();
+        });
+        document.getElementById('aiConfirmBtn').addEventListener('click', generatePaper);
+    }
+
+    function applyDefaultRatio(total) {
+        const easy = Math.round(total * 0.3);
+        const medium = Math.round(total * 0.5);
+        document.getElementById('aiEasy').value = easy;
+        document.getElementById('aiMedium').value = medium;
+        document.getElementById('aiHard').value = Math.max(total - easy - medium, 0);
+        refreshRatio();
+    }
+
+    function refreshRatio() {
+        const total = Number(document.getElementById('aiCount').value) || 0;
+        const easy = Number(document.getElementById('aiEasy').value) || 0;
+        const medium = Number(document.getElementById('aiMedium').value) || 0;
+        const hard = Number(document.getElementById('aiHard').value) || 0;
+        const sum = easy + medium + hard || 1;
+        document.getElementById('ratioEasy').textContent = '占比 ' + Math.round(easy * 100 / sum) + '%';
+        document.getElementById('ratioMedium').textContent = '占比 ' + Math.round(medium * 100 / sum) + '%';
+        document.getElementById('ratioHard').textContent = '占比 ' + Math.round(hard * 100 / sum) + '%';
+        const tip = document.getElementById('aiRatioTip');
+        if (easy + medium + hard !== total && total > 0) {
+            tip.style.display = 'block';
+            tip.textContent = '提示：难度合计 ' + (easy + medium + hard) + ' 题，与总题数 ' + total + ' 不一致，将以难度合计为准';
+        } else {
+            tip.style.display = 'none';
+        }
+    }
+
+    async function loadCategories() {
+        try {
+            const resp = await fetch(API_BASE + '/interview/user/categories', { credentials: 'include' });
+            const data = await resp.json();
+            ExamState.categories = (data && data.data) || [];
+        } catch (e) {
+            ExamState.categories = [];
+        }
+        renderKpBox();
+    }
+
+    function renderKpBox() {
+        const box = document.getElementById('kpBox');
+        const keyword = (ExamState.kpKeyword || '').trim().toLowerCase();
+        if (!ExamState.categories.length) {
+            box.innerHTML = '<span style="font-size:12.5px;color:var(--text-secondary);">暂无知识点列表，可不选</span>';
+            updateKpCount();
+            return;
+        }
+        const matched = ExamState.categories.filter(c => !keyword || String(c).toLowerCase().indexOf(keyword) >= 0);
+        if (!matched.length) {
+            box.innerHTML = '<span style="font-size:12.5px;color:var(--text-secondary);">没有匹配的知识点，换个关键词试试</span>';
+            updateKpCount();
+            return;
+        }
+        box.innerHTML = matched.slice(0, 200).map(c =>
+            '<button class="chip-btn' + (ExamState.kpSelected.has(c) ? ' active' : '') + '" data-kp="' + esc(c) + '">' + esc(c) + '</button>'
+        ).join('');
+        updateKpCount();
+    }
+
+    function updateKpCount() {
+        const el = document.getElementById('kpCount');
+        if (el) el.textContent = '已选 ' + ExamState.kpSelected.size + ' 个';
+    }
+
+    /** 当前筛选下可见的知识点名称 */
+    function visibleKnowledgePoints() {
+        const keyword = (ExamState.kpKeyword || '').trim().toLowerCase();
+        return ExamState.categories.filter(c => !keyword || String(c).toLowerCase().indexOf(keyword) >= 0);
+    }
+
+    async function generatePaper() {
+        const title = document.getElementById('aiTitle').value.trim();
+        const easy = Number(document.getElementById('aiEasy').value) || 0;
+        const medium = Number(document.getElementById('aiMedium').value) || 0;
+        const hard = Number(document.getElementById('aiHard').value) || 0;
+        const timeLimitMinutes = Number(document.getElementById('aiTimeLimit').value) || 60;
+        const knowledgePoints = Array.from(ExamState.kpSelected);
+        if (easy + medium + hard <= 0) { alert('请至少设置一道题目'); return; }
+
+        const btn = document.getElementById('aiConfirmBtn');
+        const loading = document.getElementById('aiLoading');
+        btn.disabled = true;
+        btn.textContent = '生成中…';
+        loading.style.display = 'block';
+        loading.textContent = 'AI 正在从题库抽题并分组，长卷可能需要 1 分钟左右，请稍候…';
+        try {
+            const res = await api('/exam/ai/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: title || null,
+                    easyCount: easy,
+                    mediumCount: medium,
+                    hardCount: hard,
+                    count: easy + medium + hard,
+                    timeLimitMinutes: timeLimitMinutes,
+                    knowledgePoints: knowledgePoints
+                })
+            });
+            document.getElementById('aiModal').classList.remove('show');
+            const paper = res.data;
+            await loadPapers();
+            if (paper && paper.id && confirm('试卷《' + paper.title + '》已生成，共 ' + paper.questionCount + ' 题，现在开始考试？')) {
+                startExam(paper.id);
+            }
+        } catch (e) {
+            if (e.needLogin) { location.href = 'login.html'; return; }
+            alert(e.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '开始生成';
+            loading.style.display = 'none';
+        }
+    }
+
+    // ==================== 交互 ====================
+    function switchTab(tab) {
+        document.querySelectorAll('.exam-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+        document.getElementById('papersPanel').style.display = tab === 'papers' ? 'block' : 'none';
+        document.getElementById('recordsPanel').style.display = tab === 'records' ? 'block' : 'none';
+        if (tab === 'records') loadRecords();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.exam-tab').forEach(t => {
+            t.addEventListener('click', () => switchTab(t.dataset.tab));
+        });
+        document.getElementById('refreshBtn').addEventListener('click', () => {
+            if (document.getElementById('papersPanel').style.display !== 'none') loadPapers();
+            else loadRecords();
+        });
+        document.getElementById('exitExamBtn').addEventListener('click', exitPlayer);
+        document.getElementById('exitExamBtn2').addEventListener('click', exitPlayer);
+        document.getElementById('submitExamBtn').addEventListener('click', () => submitExam());
+        document.getElementById('submitExamBtn2').addEventListener('click', () => submitExam());
+
+        // 答题卡目录：整行点击进入作答，标记按钮不触发行跳转
+        document.getElementById('catalogTable').addEventListener('click', (e) => {
+            const flagBtn = e.target.closest('[data-flag]');
+            if (flagBtn) {
+                e.stopPropagation();
+                const item = (ExamState.questions || [])[Number(flagBtn.dataset.flag)];
+                if (item) toggleFlag(item.questionId);
+                return;
+            }
+            const row = e.target.closest('[data-index]');
+            if (row) openQuestion(Number(row.dataset.index));
+        });
+        document.getElementById('backToCatalogBtn').addEventListener('click', showCatalog);
+        document.getElementById('backToCatalogBtn2').addEventListener('click', showCatalog);
+        document.getElementById('prevQuestionBtn').addEventListener('click', () => openQuestion(ExamState.index - 1));
+        document.getElementById('nextQuestionBtn').addEventListener('click', () => openQuestion(ExamState.index + 1));
+        document.getElementById('flagQuestionBtn').addEventListener('click', () => {
+            const q = (ExamState.questions || [])[ExamState.index];
+            if (q) toggleFlag(q.questionId);
+        });
+        document.getElementById('recordCloseBtn').addEventListener('click', () => {
+            document.getElementById('recordModal').classList.remove('show');
+        });
+        document.querySelectorAll('.modal-mask').forEach(mask => {
+            mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('show'); });
+        });
+
+        bindAiModal();
+        refreshRatio();
+        loadCategories();
+        loadPapers();
+    });
+    </script>
+</body>
+</html>

@@ -17,6 +17,8 @@ public class OJProblem {
     private String difficulty;
     @Schema(description = "标签")
     private String tags;
+    @Schema(description = "企业标签，英文逗号分隔")
+    private String companies;
     @Schema(description = "题目描述")
     private String description;
     @Schema(description = "代码模板")
@@ -25,6 +27,8 @@ public class OJProblem {
     private String status;
     @Schema(description = "提交次数")
     private Integer submissionCount;
+    @Schema(description = "通过人数（按用户去重）")
+    private Integer acceptedCount;
     @Schema(description = "通过率")
     private Double acRate;
     @Schema(description = "创建时间")
@@ -70,6 +74,33 @@ public class OJProblem {
         }
     }
 
+    @Schema(description = "企业标签")
+    @JsonGetter("companies")
+    public String getCompanies() { return companies; }
+
+    @Schema(description = "企业标签")
+    @JsonSetter("companies")
+    public void setCompanies(Object companies) {
+        if (companies == null) {
+            this.companies = null;
+        } else if (companies instanceof String) {
+            this.companies = (String) companies;
+        } else if (companies instanceof List) {
+            List<?> list = (List<?>) companies;
+            StringBuilder sb = new StringBuilder();
+            for (Object item : list) {
+                String s = item == null ? "" : item.toString().trim();
+                if (!s.isEmpty()) {
+                    if (sb.length() > 0) sb.append(",");
+                    sb.append(s);
+                }
+            }
+            this.companies = sb.toString();
+        } else {
+            this.companies = companies.toString();
+        }
+    }
+
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
     public String getTemplate() { return template; }
@@ -78,6 +109,8 @@ public class OJProblem {
     public void setStatus(String status) { this.status = status; }
     public Integer getSubmissionCount() { return submissionCount; }
     public void setSubmissionCount(Integer submissionCount) { this.submissionCount = submissionCount; }
+    public Integer getAcceptedCount() { return acceptedCount; }
+    public void setAcceptedCount(Integer acceptedCount) { this.acceptedCount = acceptedCount; }
     public Double getAcRate() { return acRate; }
     public void setAcRate(Double acRate) { this.acRate = acRate; }
     public String getCreatedAt() { return createdAt; }

@@ -1,0 +1,130 @@
+<style>
+  .growth-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin-top:24px; }
+  .growth-card { cursor:pointer; border:2px solid transparent; border-radius:16px; overflow:hidden; background:var(--card-bg,#fff); transition:all .2s ease; }
+  .growth-card:hover { transform:translateY(-3px); border-color:#8b5cf6; }
+  .growth-preview { height:480px; padding:18px; background:#111329; color:#e5e7eb; font-family:Arial,"Microsoft YaHei",sans-serif; }
+  .growth-top { display:flex; justify-content:space-between; align-items:center; padding:0 4px 14px; font-size:12px; color:#a5b4fc; }
+  .growth-brand { font-size:16px; font-weight:700; color:#c4b5fd; }
+  .growth-layout { display:grid; grid-template-columns:116px 1fr; gap:12px; height:420px; }
+  .growth-side { background:#191b35; border:1px solid #2d3054; border-radius:10px; padding:14px 10px; }
+  .growth-side-title { font-size:13px; font-weight:700; margin-bottom:12px; }
+  .growth-nav { padding:8px; border-radius:6px; color:#9ca3af; font-size:11px; margin:3px 0; }
+  .growth-nav.active { background:#6d5bd0; color:#fff; }
+  .growth-main { min-width:0; }
+  .growth-panel { background:#191b35; border:1px solid #2d3054; border-radius:10px; padding:14px; margin-bottom:10px; }
+  .growth-title { font-size:15px; font-weight:700; color:#f3f4f6; margin:0 0 6px; }
+  .growth-sub { font-size:10px; color:#9ca3af; line-height:1.5; }
+  .growth-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .growth-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; }
+  .growth-stat { background:#222544; border-radius:8px; padding:9px; }
+  .growth-stat strong { display:block; color:#c4b5fd; font-size:16px; margin-top:3px; }
+  .growth-progress { height:6px; background:#303454; border-radius:8px; overflow:hidden; margin:10px 0; }
+  .growth-progress span { display:block; height:100%; background:linear-gradient(90deg,#7c3aed,#4f8df7); border-radius:8px; }
+  .growth-button { display:inline-block; background:#6d5bd0; color:#fff; border-radius:6px; padding:6px 10px; font-size:10px; white-space:nowrap; }
+  .growth-button.secondary { background:#2b2f50; color:#c4b5fd; border:1px solid #4c456f; }
+  .growth-task { display:flex; gap:8px; align-items:center; padding:8px 0; border-top:1px solid #2d3054; font-size:10px; }
+  .growth-day { min-width:40px; color:#a5b4fc; }
+  .growth-chat { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .growth-message { max-width:92%; border-radius:8px; padding:8px 10px; font-size:10px; line-height:1.5; }
+  .growth-message.ai { background:#252846; color:#e5e7eb; align-self:flex-start; }
+  .growth-message.me { background:#6253b8; color:#fff; align-self:flex-end; }
+  .growth-choice { display:inline-block; border:1px solid #5750a3; color:#c4b5fd; border-radius:12px; padding:3px 7px; margin:2px; font-size:9px; }
+  .growth-card-body { padding:16px 18px 18px; }
+  .growth-card-body h3 { margin:0 0 6px; }
+  .growth-card-body p { margin:0; color:#6b7280; font-size:14px; line-height:1.6; }
+  .growth-badge { display:inline-block; font-size:11px; color:#6d28d9; background:#ede9fe; padding:3px 8px; border-radius:10px; margin-bottom:8px; }
+  @media(max-width:1000px){.growth-options{grid-template-columns:1fr}.growth-preview{height:auto}.growth-layout{height:420px}}
+</style>
+
+<h2>用户中心「成长计划」首页布局</h2>
+<p class="subtitle">两种方案都会包含 AI 问答制定计划、每日一题、7/30 天学习序列和进度追踪。请选择你更希望用户首先看到的页面。</p>
+
+<div class="growth-options">
+  <div class="growth-card option" data-choice="dashboard" onclick="toggleSelect(this)">
+    <div class="growth-preview">
+      <div class="growth-top"><span class="growth-brand">AlgoVize</span><span>用户中心 / 成长计划</span></div>
+      <div class="growth-layout">
+        <div class="growth-side">
+          <div class="growth-side-title">用户中心</div>
+          <div class="growth-nav">账号信息</div>
+          <div class="growth-nav active">成长计划</div>
+          <div class="growth-nav">每日一题</div>
+          <div class="growth-nav">我的题单</div>
+          <div class="growth-nav">收藏夹</div>
+          <div class="growth-nav">我的订单</div>
+        </div>
+        <div class="growth-main">
+          <div class="growth-panel">
+            <div class="growth-row"><div><div class="growth-title">30 天后端面试成长计划</div><div class="growth-sub">目标：掌握高频算法并完成 60 道核心题</div></div><span class="growth-button secondary">AI 调整计划</span></div>
+            <div class="growth-progress"><span style="width:27%"></span></div>
+            <div class="growth-grid">
+              <div class="growth-stat"><span class="growth-sub">当前进度</span><strong>8 / 30 天</strong></div>
+              <div class="growth-stat"><span class="growth-sub">已完成题目</span><strong>16 / 60</strong></div>
+              <div class="growth-stat"><span class="growth-sub">连续打卡</span><strong>6 天</strong></div>
+            </div>
+            <div class="growth-row"><div><div class="growth-title">每日一题</div><div class="growth-sub">2006 · 两数之和　数组 / 哈希表　简单</div></div><span class="growth-button">开始做题</span></div>
+          </div>
+          <div class="growth-panel">
+            <div class="growth-row"><div class="growth-title">本周学习安排</div><span class="growth-sub">第 2 周 · 链表与双指针</span></div>
+            <div class="growth-task"><span class="growth-day">今天</span><span style="flex:1">反转链表 + 环形链表</span><span class="growth-sub">1 / 2 完成</span></div>
+            <div class="growth-task"><span class="growth-day">明天</span><span style="flex:1">合并两个有序链表</span><span class="growth-sub">预计 30 分钟</span></div>
+            <div class="growth-task"><span class="growth-day">周四</span><span style="flex:1">链表复习 + 错题重做</span><span class="growth-sub">未开始</span></div>
+          </div>
+          <div class="growth-panel" style="margin:0">
+            <div class="growth-row"><div><div class="growth-title">AI 成长助手</div><div class="growth-sub">可继续询问学习建议，或调整目标、期限和每日题量</div></div><span class="growth-button secondary">打开对话</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="growth-card-body"><span class="growth-badge">推荐</span><h3>A · 学习仪表盘优先</h3><p>进入后立即看到今日任务和进度；需要制定或修改计划时，再打开 AI 对话。适合每天回来刷题。</p></div>
+  </div>
+
+  <div class="growth-card option" data-choice="chat-first" onclick="toggleSelect(this)">
+    <div class="growth-preview">
+      <div class="growth-top"><span class="growth-brand">AlgoVize</span><span>用户中心 / 成长计划</span></div>
+      <div class="growth-layout">
+        <div class="growth-side">
+          <div class="growth-side-title">用户中心</div>
+          <div class="growth-nav">账号信息</div>
+          <div class="growth-nav active">成长计划</div>
+          <div class="growth-nav">每日一题</div>
+          <div class="growth-nav">我的题单</div>
+          <div class="growth-nav">收藏夹</div>
+          <div class="growth-nav">我的订单</div>
+        </div>
+        <div class="growth-main" style="display:grid;grid-template-columns:1.08fr .92fr;gap:10px">
+          <div class="growth-panel" style="margin:0">
+            <div class="growth-title">AI 成长助手</div>
+            <div class="growth-sub">通过对话了解目标，再生成可执行的学习计划</div>
+            <div class="growth-chat">
+              <div class="growth-message ai">你的学习目标是什么？</div>
+              <div class="growth-message me">30 天准备后端开发面试</div>
+              <div class="growth-message ai">你目前的基础和每天可投入时间？</div>
+              <div><span class="growth-choice">有一定基础</span><span class="growth-choice">每天 1 小时</span></div>
+              <div class="growth-message ai">建议每天 2 题，每周安排 1 天复习。计划已生成，请确认右侧安排。</div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:6px"><span class="mock-input" style="flex:1;font-size:10px;padding:7px">继续询问或修改计划...</span><span class="growth-button">发送</span></div>
+          </div>
+          <div class="growth-panel" style="margin:0">
+            <div class="growth-row"><div class="growth-title">计划预览</div><span class="growth-sub">待确认</span></div>
+            <div class="growth-sub">30 天 · 60 道题 · 每天约 60 分钟</div>
+            <div class="growth-progress"><span style="width:100%"></span></div>
+            <div class="growth-task"><span class="growth-day">1-7 天</span><span style="flex:1">数组、字符串与哈希表</span></div>
+            <div class="growth-task"><span class="growth-day">8-14 天</span><span style="flex:1">链表、栈与队列</span></div>
+            <div class="growth-task"><span class="growth-day">15-22 天</span><span style="flex:1">二叉树、回溯与搜索</span></div>
+            <div class="growth-task"><span class="growth-day">23-30 天</span><span style="flex:1">动态规划与模拟面试</span></div>
+            <div class="growth-panel" style="padding:10px;margin:12px 0 0;background:#222544">
+              <div class="growth-sub">第 1 天学习内容</div>
+              <div class="growth-title" style="margin-top:5px">两数之和 + 有效字母异位词</div>
+              <div class="growth-sub">先学习哈希表，再完成 2 道题并提交笔记</div>
+            </div>
+            <div style="text-align:right;margin-top:12px"><span class="growth-button secondary">重新生成</span> <span class="growth-button">确认并启用</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="growth-card-body"><span class="growth-badge">对话驱动</span><h3>B · AI 向导优先</h3><p>AI 问答和计划预览始终并排展示，制定计划更直观；但日常做题进度和任务列表需要进入其他标签页。</p></div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:20px">点击卡片选择 A 或 B，也可以在对话中说明希望保留、删除或调整的区域。</p>

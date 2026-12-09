@@ -29,6 +29,19 @@ public class AIRequestService {
                                                   boolean stream,
                                                   Integer maxTokensOverride,
                                                   boolean jsonResponse) throws IOException {
+        return createChatCompletion(config, messages, stream, maxTokensOverride, jsonResponse, null);
+    }
+
+    /**
+     * @param readTimeoutOverride 读取超时覆盖值（毫秒），为空时使用 AI 配置中的 requestTimeout。
+     *                            长文本生成场景（如多日成长计划）需要比常规问答更长的等待时间。
+     */
+    public HttpURLConnection createChatCompletion(AIConfigService.EffectiveConfig config,
+                                                  List<ChatRequest.Message> messages,
+                                                  boolean stream,
+                                                  Integer maxTokensOverride,
+                                                  boolean jsonResponse,
+                                                  Integer readTimeoutOverride) throws IOException {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("model", config.getModel());
         request.put("messages", messages);
@@ -49,7 +62,7 @@ public class AIRequestService {
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Authorization", "Bearer " + config.getApiKey());
             connection.setConnectTimeout(config.getRequestTimeout());
-            connection.setReadTimeout(config.getRequestTimeout());
+            connection.setReadTimeout(readTimeoutOverride != null ? readTimeoutOverride : config.getRequestTimeout());
             connection.setDoOutput(true);
             connection.setFixedLengthStreamingMode(requestBody.length);
             try (OutputStream os = connection.getOutputStream()) {

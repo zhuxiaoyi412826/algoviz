@@ -3,8 +3,11 @@ package com.algoviz.mapper;
 import com.algoviz.entity.Submission;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface SubmissionMapper {
@@ -78,4 +81,36 @@ public interface SubmissionMapper {
      * 按用户+题目查询提交记录（题解发布时查是否已 AC）
      */
     List<Submission> findByUserIdAndProblemId(@Param("userId") Long userId, @Param("problemId") Long problemId);
+
+    @Select("SELECT COUNT(*) FROM submission WHERE problem_id = #{problemId} AND status = 'AC'")
+    int countACByProblemId(@Param("problemId") Long problemId);
+
+    @Select("SELECT COUNT(DISTINCT user_id) FROM submission WHERE problem_id = #{problemId} AND status = 'AC' AND user_id IS NOT NULL")
+    int countAcceptedUsersByProblemId(@Param("problemId") Long problemId);
+
+    @Select("SELECT COUNT(DISTINCT problem_id) FROM submission WHERE user_id = #{userId} AND status = 'AC'")
+    int countSolvedProblemsByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT COUNT(DISTINCT problem_id) FROM submission WHERE user_id = #{userId}")
+    int countAttemptedProblemsByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT MAX(submit_time) FROM submission WHERE user_id = #{userId}")
+    LocalDateTime findLastSubmitTimeByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT COUNT(*) FROM submission")
+    int countAll();
+
+    @Select("SELECT COUNT(*) FROM submission WHERE status = 'AC'")
+    int countAllAC();
+
+    @Select("SELECT COUNT(DISTINCT user_id) FROM submission WHERE status = 'AC' AND user_id IS NOT NULL")
+    int countAllAcceptedUsers();
+
+    @Select("SELECT p.difficulty AS difficulty, COUNT(DISTINCT p.id) AS problemCount, " +
+            "COUNT(s.id) AS submissionCount, " +
+            "COUNT(DISTINCT CASE WHEN s.status = 'AC' AND s.user_id IS NOT NULL THEN s.user_id END) AS acceptedCount, " +
+            "COALESCE(ROUND(SUM(CASE WHEN s.status = 'AC' THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(s.id), 0), 2), 0) AS acRate " +
+            "FROM oj_problem p LEFT JOIN submission s ON s.problem_id = p.id " +
+            "GROUP BY p.difficulty ORDER BY FIELD(p.difficulty, 'easy', 'medium', 'hard')")
+    List<Map<String, Object>> getDifficultyStatistics();
 }

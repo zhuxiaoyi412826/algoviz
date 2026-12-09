@@ -139,6 +139,7 @@ public class AdminContentController {
     public ApiResponse<OJProblem> createOJProblem(@RequestBody OJProblem problem) {
         problem.setStatus("online");
         problem.setSubmissionCount(0);
+        problem.setAcceptedCount(0);
         problem.setAcRate(0.0);
         ojProblemMapper.insert(problem);
         return ApiResponse.success(ojProblemMapper.findById(problem.getId()));

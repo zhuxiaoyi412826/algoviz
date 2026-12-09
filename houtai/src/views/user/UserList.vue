@@ -24,6 +24,8 @@ const loading = ref(false)
 const detailVisible = ref(false)
 const currentUser = ref<User | null>(null)
 const userOauthBindings = ref<any[]>([])
+const learningProfile = ref<any>(null)
+const learningLoading = ref(false)
 const editVisible = ref(false)
 const editUser = ref<User | null>(null)
 const editStatus = ref<number>(1)
@@ -119,14 +121,26 @@ const handleReset = () => {
 const handleView = async (row: User) => { 
   currentUser.value = row
   userOauthBindings.value = []
+  learningProfile.value = null
+  learningLoading.value = true
   detailVisible.value = true
   try {
-    const data: any = await request.get(`/users/${row.id}/oauth-bindings`)
-    if (data.success) {
-      userOauthBindings.value = data.bindings || []
+    const [bindings, profile] = await Promise.allSettled([
+      request.get(`/users/${row.id}/oauth-bindings`),
+      request.get(`/users/${row.id}/learning-profile`)
+    ])
+    if (bindings.status === 'fulfilled' && (bindings.value as any).success) {
+      userOauthBindings.value = (bindings.value as any).bindings || []
+    }
+    if (profile.status === 'fulfilled' && (profile.value as any).success) {
+      learningProfile.value = (profile.value as any).profile
+    } else if (profile.status === 'rejected') {
+      console.error('加载用户学习档案失败', profile.reason)
     }
   } catch (e) {
-    console.error('加载用户第三方绑定失败', e)
+    console.error('加载用户详情失败', e)
+  } finally {
+    learningLoading.value = false
   }
 }
 
@@ -139,6 +153,10 @@ const genderText = (g: number | null | undefined) => (g === 1 ? '男' : g === 0 
 // 账号状态：1=正常 0=封禁 -1=注销
 const statusText = (s: number) => (s === 1 ? '正常' : s === 0 ? '封禁' : '注销')
 const statusTagType = (s: number): 'success' | 'danger' | 'info' => (s === 1 ? 'success' : s === 0 ? 'danger' : 'info')
+// 成长计划状态
+const planStatusText = (s: string) => ({ DRAFT: '草稿', ACTIVE: '进行中', COMPLETED: '已完成', ARCHIVED: '已归档' } as Record<string, string>)[s] || s
+const planStatusTagType = (s: string): 'success' | 'info' | 'warning' | 'primary' =>
+  s === 'ACTIVE' ? 'success' : s === 'COMPLETED' ? 'primary' : s === 'DRAFT' ? 'warning' : 'info'
 
 const handleEdit = (row: User) => {
   editUser.value = row
@@ -291,7 +309,7 @@ const handleExport = async () => {
         />
       </div>
     </div>
-    <el-dialog v-model="detailVisible" title="用户详情" width="600px">
+    <el-dialog v-model="detailVisible" title="用户详情" width="760px">
       <el-descriptions :column="2" border v-if="currentUser">
         <el-descriptions-item label="ID">{{ currentUser.id }}</el-descriptions-item>
         <el-descriptions-item label="用户名">{{ currentUser.username }}</el-descriptions-item>
@@ -314,8 +332,58 @@ const handleExport = async () => {
         </el-descriptions-item>
         <el-descriptions-item label="创建时间">{{ currentUser.createdAt }}</el-descriptions-item>
         <el-descriptions-item label="更新时间">{{ currentUser.updatedAt }}</el-descriptions-item>
-        <el-descriptions-item label="最后登录" :span="2">{{ currentUser.lastLoginAt || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="最后登录" :span="2">{{ learningProfile?.lastLoginAt || currentUser.lastLoginAt || '-' }}</el-descriptions-item>
       </el-descriptions>
+
+      <!-- 学习档案 -->
+      <div style="margin-top:16px;">
+        <div style="font-weight:600; margin-bottom:8px;">学习档案</div>
+        <div v-if="learningLoading" style="color:#909399; font-size:13px;">加载中...</div>
+        <el-descriptions v-else-if="learningProfile" :column="3" border size="small">
+          <el-descriptions-item label="做过题数">{{ learningProfile.solvedCount }}</el-descriptions-item>
+          <el-descriptions-item label="尝试题目">{{ learningProfile.attemptedCount }}</el-descriptions-item>
+          <el-descriptions-item label="提交次数">{{ learningProfile.submissionCount }}</el-descriptions-item>
+          <el-descriptions-item label="AC 提交">{{ learningProfile.acSubmissionCount }}</el-descriptions-item>
+          <el-descriptions-item label="提交通过率">{{ learningProfile.acRate }}%</el-descriptions-item>
+          <el-descriptions-item label="最近提交">{{ learningProfile.lastSubmitTime || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="累计打卡">{{ learningProfile.checkinTotal }} 天</el-descriptions-item>
+          <el-descriptions-item label="连续打卡">{{ learningProfile.checkinStreak }} 天</el-descriptions-item>
+          <el-descriptions-item label="今日打卡">
+            <el-tag :type="learningProfile.checkedInToday ? 'success' : 'info'" size="small">
+              {{ learningProfile.checkedInToday ? '已打卡' : '未打卡' }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="收藏题目">{{ learningProfile.favoriteCount }}</el-descriptions-item>
+          <el-descriptions-item label="题单数量">{{ learningProfile.problemListCount }}</el-descriptions-item>
+        </el-descriptions>
+        <div v-else style="color:#909399; font-size:13px;">暂无学习数据</div>
+      </div>
+
+      <!-- 成长计划 -->
+      <div style="margin-top:16px;">
+        <div style="font-weight:600; margin-bottom:8px;">
+          成长计划
+          <span v-if="learningProfile" style="color:#909399; font-weight:400; font-size:12px; margin-left:6px;">
+            草稿 {{ learningProfile.planCounts.DRAFT }} · 进行中 {{ learningProfile.planCounts.ACTIVE }} ·
+            已完成 {{ learningProfile.planCounts.COMPLETED }} · 已归档 {{ learningProfile.planCounts.ARCHIVED }}
+          </span>
+        </div>
+        <div v-if="learningLoading" style="color:#909399; font-size:13px;">加载中...</div>
+        <div v-else-if="!learningProfile || learningProfile.plans.length === 0" style="color:#909399; font-size:13px;">该用户尚未创建成长计划</div>
+        <div v-else style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;">
+          <div v-for="p in learningProfile.plans" :key="p.id" style="padding:8px 12px; background:#f5f7fa; border-radius:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-weight:500; flex:1;">{{ p.title }}</span>
+              <el-tag :type="planStatusTagType(p.status)" size="small">{{ planStatusText(p.status) }}</el-tag>
+              <span style="color:#909399; font-size:12px;">{{ p.source === 'AI' ? 'AI 生成' : '自定义' }}</span>
+            </div>
+            <div style="color:#909399; font-size:12px; margin-top:4px;">
+              {{ p.startDate }} 至 {{ p.endDate }} · {{ p.durationDays }} 天 · 完成 {{ p.completedProblems }}/{{ p.totalProblems }} 题
+            </div>
+            <el-progress :percentage="Number(p.progress) || 0" :stroke-width="6" style="margin-top:6px;" />
+          </div>
+        </div>
+      </div>
 
       <!-- 第三方账号绑定 -->
       <div style="margin-top:16px;">

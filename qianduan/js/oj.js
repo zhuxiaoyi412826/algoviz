@@ -135,15 +135,31 @@ const OJState = {
     fullscreenEditor: null,
     isFullscreen: false,
     isRunning: false,
-    isSubmitting: false
+    isSubmitting: false,
+    similarRequestId: 0,
+    similarRequestController: null,
+    favoriteRequestId: 0,
+    favoriteLoaded: false,
+    favoriteBusy: false,
+    favorited: false,
+    reportProblemId: null,
+    reportSubmitting: false,
+    versionProblemId: null,
+    versionRequestId: 0,
+    submissionTimeline: []
 };
 
 // HTML 转义函数
 function escapeHtml(str) {
-    if (!str) return '';
+    if (str == null) return '';
     const div = document.createElement('div');
-    div.textContent = str;
+    div.textContent = String(str);
     return div.innerHTML;
+}
+
+function formatAcRate(value) {
+    const rate = Number(value);
+    return `${Number.isFinite(rate) ? rate.toFixed(1) : '0.0'}%`;
 }
 
 // 页面加载完成后初始化
@@ -165,6 +181,7 @@ async function initOJ() {
 
         // 初始化控件
         initOJControls();
+        initStudyTools();
         initTabs();
         initLanguageSwitchers();
 
@@ -194,6 +211,7 @@ async function initOJ() {
         initEditor();
         initFullscreenEditor();
         initOJControls();
+        initStudyTools();
         initTabs();
         initLanguageSwitchers();
         initResizableLayout();
@@ -219,9 +237,14 @@ function mapProblem(problem, index) {
 
     return {
         id: problemId,
+        databaseId: problem.id,
         title: problem.title || '未命名题目',
         difficulty: problem.difficulty || 'easy',
         tags: problem.tags ? problem.tags.split(',').map(tag => tag.trim()).filter(t => t) : [],
+        companies: problem.companies ? problem.companies.split(',').map(company => company.trim()).filter(company => company) : [],
+        submissionCount: Number(problem.submissionCount) || 0,
+        acceptedCount: Number(problem.acceptedCount) || 0,
+        acRate: Number(problem.acRate) || 0,
         description: problem.description || '',
         inputFormat: problem.inputFormat || '',
         outputFormat: problem.outputFormat || '',
@@ -293,6 +316,12 @@ function initEditor() {
         }
     });
     OJState.editor.setSize(null, '100%');
+    OJState.editor.on('change', scheduleDraftSave);
+    let savedFontSize = 14;
+    try { savedFontSize = Number(localStorage.getItem(FONT_SIZE_KEY)) || 14; } catch (e) { savedFontSize = 14; }
+    const fontSizeSelect = document.getElementById('ojFontSizeSelect');
+    if (fontSizeSelect) fontSizeSelect.value = String(savedFontSize);
+    applyFontSize(savedFontSize);
 }
 
 // 初始化全屏编辑器
@@ -371,9 +400,10 @@ function initTabs() {
 
 // 初始化语言切换器
 function initLanguageSwitchers() {
-    // 编辑器语言切换
+    // 编辑器语言切换（保留各语言草稿）
     document.getElementById('ojLangSelect')?.addEventListener('change', (e) => {
         const lang = e.target.value;
+        saveDraft(OJState.currentProblem, OJState.currentLanguage, OJState.editor.getValue());
         OJState.currentLanguage = lang;
 
         OJState.editor.setOption('mode', LANGUAGE_CONFIG[lang].mode);
@@ -383,8 +413,10 @@ function initLanguageSwitchers() {
         const fsSelect = document.getElementById('ojFullscreenLangSelect');
         if (fsSelect && fsSelect.value !== lang) fsSelect.value = lang;
 
-        // 加载空模板
-        OJState.editor.setValue(EMPTY_TEMPLATES[lang] || '');
+        // 加载该语言草稿或默认模板
+        const code = loadDraft(OJState.currentProblem, lang) || templateFor(OJState.currentProblem, lang);
+        OJState.editor.setValue(code);
+        OJState.fullscreenEditor.setValue(code);
     });
 
     // 解法标签页语言切换
@@ -396,6 +428,7 @@ function initLanguageSwitchers() {
     // 全屏语言切换
     document.getElementById('ojFullscreenLangSelect')?.addEventListener('change', (e) => {
         const lang = e.target.value;
+        saveDraft(OJState.currentProblem, OJState.currentLanguage, OJState.editor.getValue());
         OJState.currentLanguage = lang;
         OJState.editor.setOption('mode', LANGUAGE_CONFIG[lang].mode);
         OJState.fullscreenEditor.setOption('mode', LANGUAGE_CONFIG[lang].mode);
@@ -403,10 +436,86 @@ function initLanguageSwitchers() {
         const mainSelect = document.getElementById('ojLangSelect');
         if (mainSelect && mainSelect.value !== lang) mainSelect.value = lang;
 
-        // 加载空模板
-        OJState.editor.setValue(EMPTY_TEMPLATES[lang] || '');
-        OJState.fullscreenEditor.setValue(EMPTY_TEMPLATES[lang] || '');
+        // 加载该语言草稿或默认模板
+        const code = loadDraft(OJState.currentProblem, lang) || templateFor(OJState.currentProblem, lang);
+        OJState.editor.setValue(code);
+        OJState.fullscreenEditor.setValue(code);
     });
+}
+
+// ==================== 草稿 / 模板 / 测试输入 ====================
+const DRAFT_PREFIX = 'algoviz-oj-draft-';
+const INPUT_PREFIX = 'algoviz-oj-input-';
+const FONT_SIZE_KEY = 'algoviz-oj-font-size';
+
+function problemStorageKey(problem) {
+    if (!problem) return 'unknown';
+    return String(problem.databaseId || problem.id || 'unknown');
+}
+
+function draftKey(problem, lang) {
+    return DRAFT_PREFIX + problemStorageKey(problem) + '-' + lang;
+}
+
+function loadDraft(problem, lang) {
+    try { return localStorage.getItem(draftKey(problem, lang)); } catch (e) { return null; }
+}
+
+function saveDraft(problem, lang, code) {
+    try {
+        if (code && code.trim()) localStorage.setItem(draftKey(problem, lang), code);
+        else localStorage.removeItem(draftKey(problem, lang));
+    } catch (e) { /* 本地存储不可用时静默降级 */ }
+}
+
+function templateFor(problem, lang) {
+    if (problem && problem.templateCode && problem.templateCode[lang]) return problem.templateCode[lang];
+    return EMPTY_TEMPLATES[lang] || '';
+}
+
+let draftSaveTimer = null;
+function scheduleDraftSave() {
+    if (draftSaveTimer) clearTimeout(draftSaveTimer);
+    draftSaveTimer = setTimeout(() => {
+        if (!OJState.currentProblem || !OJState.editor) return;
+        saveDraft(OJState.currentProblem, OJState.currentLanguage, OJState.editor.getValue());
+    }, 400);
+}
+
+function resetTemplate() {
+    if (!OJState.currentProblem) return;
+    saveDraft(OJState.currentProblem, OJState.currentLanguage, '');
+    const code = templateFor(OJState.currentProblem, OJState.currentLanguage);
+    OJState.editor.setValue(code);
+    if (OJState.fullscreenEditor) OJState.fullscreenEditor.setValue(code);
+    showToast('已恢复默认代码模板');
+}
+
+function applyFontSize(size) {
+    const value = Number(size) || 14;
+    const main = document.querySelector('#ojEditorContainer .CodeMirror');
+    const full = document.querySelector('.oj-fullscreen-editor-container .CodeMirror');
+    if (main) main.style.fontSize = value + 'px';
+    if (full) full.style.fontSize = value + 'px';
+    try { localStorage.setItem(FONT_SIZE_KEY, String(value)); } catch (e) { /* ignore */ }
+}
+
+function inputKey(problem) {
+    return INPUT_PREFIX + problemStorageKey(problem);
+}
+
+function restoreCustomInput(problem) {
+    const textarea = document.getElementById('ojCustomInput');
+    if (!textarea) return;
+    let saved = null;
+    try { saved = localStorage.getItem(inputKey(problem)); } catch (e) { saved = null; }
+    textarea.value = saved != null ? saved : (problem && problem.sampleInput ? problem.sampleInput : '');
+}
+
+function saveCustomInput() {
+    const textarea = document.getElementById('ojCustomInput');
+    if (!textarea || !OJState.currentProblem) return;
+    try { localStorage.setItem(inputKey(OJState.currentProblem), textarea.value); } catch (e) { /* ignore */ }
 }
 
 // 渲染解法内容（显示后端参考解法）
@@ -428,7 +537,7 @@ function renderSolutionContent() {
         const referenceSolution = OJState.currentProblem.referenceSolution || '';
 
         console.log('渲染解法内容:', {
-            problemId: OJState.currentProblem.id,
+            problemId: OJState.currentProblem.databaseId || OJState.currentProblem.id,
             problemTitle: OJState.currentProblem.title,
             hasReferenceSolution: !!referenceSolution,
             solutionLength: referenceSolution.length
@@ -509,8 +618,12 @@ function selectProblem(problem) {
         const cls = ['easy', 'medium', 'hard'].includes(t.toLowerCase())
             ? `oj-tag oj-tag-${t.toLowerCase()}`
             : 'oj-tag';
-        return `<span class="${cls}">${t}</span>`;
+        return `<span class="${cls}">${escapeHtml(t)}</span>`;
     }).join('');
+    const companies = problem.companies || [];
+    const companiesHtml = companies.length
+        ? `<div class="oj-company-tags"><span class="oj-company-label">企业</span>${companies.map(company => `<span class="oj-tag oj-tag-related">${escapeHtml(company)}</span>`).join('')}</div>`
+        : '';
 
     // 使用 marked 解析 Markdown 描述
     let descriptionHtml = problem.description || '暂无题目描述';
@@ -524,21 +637,35 @@ function selectProblem(problem) {
     }
 
     contentDiv.innerHTML = `
-        <h2 style="font-size: 18px; font-weight: 700; margin: 0 0 12px 0; color: #fff;">${problem.id}. ${problem.title}</h2>
-        <div class="oj-problem-tags" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;">${tagsHtml}</div>
+        <h2 style="font-size: 18px; font-weight: 700; margin: 0 0 12px 0; color: #fff;">${escapeHtml(problem.id)}. ${escapeHtml(problem.title)}</h2>
+        <div class="oj-problem-stats">
+            <span>提交数 <strong>${problem.submissionCount || 0}</strong></span>
+            <span>通过率 <strong>${formatAcRate(problem.acRate)}</strong></span>
+            <span>通过人数 <strong>${problem.acceptedCount || 0}</strong></span>
+        </div>
+        <div class="oj-problem-tags" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">${tagsHtml}</div>
+        ${companiesHtml}
         <div class="oj-problem-body markdown-body" style="color: #d4d4d4; line-height: 1.8; font-size: 13px;">
             ${descriptionHtml}
             ${problem.inputFormat ? `<div style="margin-top: 14px;"><h4 style="color: #9cdcfe; font-size: 12px; font-weight: 600; margin-bottom: 6px;">输入格式</h4><pre style="background: #2d2d30; padding: 10px; border-radius: 4px; font-family: 'Fira Code', monospace; font-size: 12px; color: #d4d4d4;">${escapeHtml(problem.inputFormat)}</pre></div>` : ''}
             ${problem.outputFormat ? `<div style="margin-top: 10px;"><h4 style="color: #9cdcfe; font-size: 12px; font-weight: 600; margin-bottom: 6px;">输出格式</h4><pre style="background: #2d2d30; padding: 10px; border-radius: 4px; font-family: 'Fira Code', monospace; font-size: 12px; color: #d4d4d4;">${escapeHtml(problem.outputFormat)}</pre></div>` : ''}
             ${problem.sampleInput ? `<div style="margin-top: 14px;"><h4 style="color: #9cdcfe; font-size: 12px; font-weight: 600; margin-bottom: 6px;">示例</h4><div style="background: #2d2d30; padding: 12px; border-radius: 4px; font-family: 'Fira Code', monospace; font-size: 12px;"><div><span style="color: #858585;">输入：</span>${escapeHtml(problem.sampleInput)}</div>${problem.sampleOutput ? `<div style="margin-top: 6px;"><span style="color: #858585;">输出：</span>${escapeHtml(problem.sampleOutput)}</div>` : ''}</div></div>` : ''}
         </div>
+        <section class="oj-similar-problems" id="ojSimilarProblems" aria-live="polite">
+            <h3>相似题推荐</h3>
+            <div class="oj-similar-empty">加载相似题中...</div>
+        </section>
     `;
+    loadSimilarProblems(problem);
 
-    // 加载空模板（编辑器默认显示）
+    // 加载草稿或多语言默认模板（编辑器默认显示）
     const lang = OJState.currentLanguage;
-    const emptyTemplate = EMPTY_TEMPLATES[lang] || '';
-    OJState.editor.setValue(emptyTemplate);
-    OJState.fullscreenEditor.setValue(emptyTemplate);
+    const template = loadDraft(problem, lang) || templateFor(problem, lang);
+    OJState.editor.setValue(template);
+    OJState.fullscreenEditor.setValue(template);
+
+    // 恢复该题上次保存的自定义测试输入
+    restoreCustomInput(problem);
 
     // 更新导航按钮
     updateNavButtons();
@@ -552,7 +679,75 @@ function selectProblem(problem) {
         renderSolutionContent();
     }
 
+    updateProblemTools(problem);
+    loadFavoriteStatus(problem);
+
     console.log('题目已选择:', problem.title);
+}
+
+// 渲染相似题，链接参数沿用题号而不是数据库主键
+function renderSimilarProblems(problems) {
+    const container = document.getElementById('ojSimilarProblems');
+    if (!container) return;
+    if (problems.length === 0) {
+        container.innerHTML = '<h3>相似题推荐</h3><div class="oj-similar-empty">暂无相似题推荐</div>';
+        return;
+    }
+
+    const diffMap = {
+        'easy': { label: '简单', class: 'oj-difficulty-easy' },
+        'medium': { label: '中等', class: 'oj-difficulty-medium' },
+        'hard': { label: '困难', class: 'oj-difficulty-hard' }
+    };
+    const itemsHtml = problems.map((item, index) => {
+        const problem = mapProblem(item, index);
+        const diff = diffMap[problem.difficulty] || diffMap['easy'];
+        return `
+            <a class="oj-similar-item" href="oj.html?id=${encodeURIComponent(problem.id)}">
+                <span class="oj-similar-no">${escapeHtml(problem.id)}</span>
+                <span class="oj-similar-title">${escapeHtml(problem.title)}</span>
+                <span class="oj-problem-difficulty ${diff.class}">${diff.label}</span>
+                <span class="oj-similar-rate">${formatAcRate(problem.acRate)}</span>
+            </a>
+        `;
+    }).join('');
+    container.innerHTML = `<h3>相似题推荐</h3><div class="oj-similar-list">${itemsHtml}</div>`;
+}
+
+// 加载相似题；切题后忽略旧请求，避免旧题推荐覆盖新题内容
+async function loadSimilarProblems(problem) {
+    const requestId = ++OJState.similarRequestId;
+    if (OJState.similarRequestController) {
+        OJState.similarRequestController.abort();
+    }
+
+    const container = document.getElementById('ojSimilarProblems');
+    if (!container) return;
+    const controller = new AbortController();
+    OJState.similarRequestController = controller;
+    const apiId = problem.databaseId || problem.id;
+
+    try {
+        const curUser = getCurrentUser();
+        const response = await fetch(`${API_BASE}/problems/${encodeURIComponent(apiId)}/similar?limit=5`, {
+            credentials: 'include',
+            headers: { 'X-User-Id': String(curUser.id) },
+            signal: controller.signal
+        });
+        if (!response.ok) throw new Error('服务器返回错误: ' + response.status);
+        const data = await response.json();
+        if (requestId !== OJState.similarRequestId || OJState.currentProblem !== problem) return;
+        if (!data.success || !Array.isArray(data.problems)) throw new Error('相似题数据格式异常');
+        renderSimilarProblems(data.problems);
+    } catch (error) {
+        if (requestId !== OJState.similarRequestId || error.name === 'AbortError') return;
+        console.warn('加载相似题失败:', error);
+        container.innerHTML = '<h3>相似题推荐</h3><div class="oj-similar-empty">相似题暂时无法加载，请稍后再试</div>';
+    } finally {
+        if (requestId === OJState.similarRequestId) {
+            OJState.similarRequestController = null;
+        }
+    }
 }
 
 // 重置结果面板
@@ -624,6 +819,511 @@ function initOJControls() {
     document.getElementById('ojFullscreenBtn')?.addEventListener('click', enterFullscreen);
     document.getElementById('ojFullscreenBtn2')?.addEventListener('click', enterFullscreen);
     document.getElementById('ojExitFullscreenBtn')?.addEventListener('click', exitFullscreen);
+
+    // 收藏、举报与历史版本
+    document.getElementById('ojFavoriteBtn')?.addEventListener('click', toggleFavorite);
+    document.getElementById('ojReportBtn')?.addEventListener('click', openReportModal);
+    document.getElementById('ojHistoryBtn')?.addEventListener('click', openHistoryModal);
+    document.getElementById('ojReportCloseBtn')?.addEventListener('click', closeReportModal);
+    document.getElementById('ojReportCancelBtn')?.addEventListener('click', closeReportModal);
+    document.getElementById('ojReportSubmitBtn')?.addEventListener('click', submitProblemReport);
+    document.getElementById('ojHistoryCloseBtn')?.addEventListener('click', closeHistoryModal);
+    document.getElementById('ojReportModal')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeReportModal();
+    });
+    document.getElementById('ojHistoryModal')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeHistoryModal();
+    });
+    document.getElementById('ojVersionList')?.addEventListener('click', event => {
+        const button = event.target.closest('[data-version-id]');
+        if (button) loadVersionSnapshot(button.dataset.versionId, button);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        closeReportModal();
+        closeHistoryModal();
+    });
+}
+
+// ==================== 编辑器增强 / 提交历史 / AI 导师 / 复杂度分析 ====================
+function initStudyTools() {
+    document.getElementById('ojFontSizeSelect')?.addEventListener('change', event => applyFontSize(event.target.value));
+    document.getElementById('ojResetTemplateBtn')?.addEventListener('click', resetTemplate);
+    document.getElementById('ojCustomInput')?.addEventListener('input', saveCustomInput);
+    document.getElementById('ojClearInputBtn')?.addEventListener('click', () => {
+        const textarea = document.getElementById('ojCustomInput');
+        if (!textarea) return;
+        textarea.value = '';
+        saveCustomInput();
+        showToast('测试输入已清空');
+    });
+
+    document.getElementById('ojSubmissionHistoryBtn')?.addEventListener('click', openSubmissionHistoryModal);
+    document.getElementById('ojSubmissionHistoryCloseBtn')?.addEventListener('click', closeSubmissionHistoryModal);
+    document.getElementById('ojSubmissionHistoryModal')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeSubmissionHistoryModal();
+    });
+    document.getElementById('ojSubmissionHistoryList')?.addEventListener('click', event => {
+        const item = event.target.closest('[data-history-index]');
+        if (item) showSubmissionDiff(Number(item.dataset.historyIndex));
+    });
+
+    document.getElementById('ojTutorBtn')?.addEventListener('click', openTutorModal);
+    document.getElementById('ojTutorCloseBtn')?.addEventListener('click', closeTutorModal);
+    document.getElementById('ojTutorAskBtn')?.addEventListener('click', askTutor);
+    document.getElementById('ojTutorClearBtn')?.addEventListener('click', () => {
+        document.getElementById('ojTutorAnswer').innerHTML = '';
+        document.getElementById('ojTutorError').textContent = '';
+    });
+    document.getElementById('ojTutorModal')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeTutorModal();
+    });
+
+    document.getElementById('ojComplexityBtn')?.addEventListener('click', openComplexityModal);
+    document.getElementById('ojComplexityCloseBtn')?.addEventListener('click', closeComplexityModal);
+    document.getElementById('ojComplexityAnalyzeBtn')?.addEventListener('click', analyzeComplexity);
+    document.getElementById('ojComplexityModal')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeComplexityModal();
+    });
+
+    document.getElementById('ojAiGenBtn')?.addEventListener('click', openAiGenModal);
+    document.getElementById('ojAiGenCloseBtn')?.addEventListener('click', closeAiGenModal);
+    document.getElementById('ojAiGenRunBtn')?.addEventListener('click', generateAiCode);
+    document.getElementById('ojAiGenApplyBtn')?.addEventListener('click', applyAiGeneratedCode);
+    document.getElementById('ojAiGenModal')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeAiGenModal();
+    });
+
+    document.getElementById('ojAiTransformBtn')?.addEventListener('click', openAiTransformModal);
+    document.getElementById('ojAiTransformCloseBtn')?.addEventListener('click', closeAiTransformModal);
+    document.getElementById('ojAiTransformRunBtn')?.addEventListener('click', runAiTransform);
+    document.getElementById('ojAiTransformApplyBtn')?.addEventListener('click', applyAiTransformedCode);
+    document.getElementById('ojAiTransformModal')?.addEventListener('click', event => {
+        if (event.target === event.currentTarget) closeAiTransformModal();
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        closeSubmissionHistoryModal();
+        closeTutorModal();
+        closeComplexityModal();
+        closeAiGenModal();
+        closeAiTransformModal();
+    });
+}
+
+function renderMarkdownSafe(text) {
+    const raw = String(text || '');
+    try {
+        if (window.marked && window.DOMPurify) {
+            const html = typeof window.marked.parse === 'function' ? window.marked.parse(raw) : window.marked(raw);
+            return window.DOMPurify.sanitize(html);
+        }
+    } catch (e) { /* 回退到纯文本 */ }
+    return escapeHtml(raw).replace(/\n/g, '<br>');
+}
+
+function openSubmissionHistoryModal() {
+    const problem = OJState.currentProblem;
+    if (!problem || !problem.databaseId) {
+        showToast('离线题目暂不支持查看提交历史');
+        return;
+    }
+    document.getElementById('ojSubmissionHistoryProblem').textContent = `#${problem.id} ${problem.title}`;
+    document.getElementById('ojSubmissionHistoryList').innerHTML = '<div class="oj-tool-empty">加载中...</div>';
+    document.getElementById('ojSubmissionDiffPanel').innerHTML = '<div class="oj-tool-empty">点击左侧任意一次提交，与当前编辑器代码对比</div>';
+    document.getElementById('ojSubmissionHistoryModal').classList.add('active');
+    document.getElementById('ojSubmissionHistoryModal').setAttribute('aria-hidden', 'false');
+    loadSubmissionHistory(problem);
+}
+
+function closeSubmissionHistoryModal() {
+    const modal = document.getElementById('ojSubmissionHistoryModal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+const SUBMISSION_STATUS_LABELS = {
+    AC: '通过', WA: '答案错误', TLE: '超时', MLE: '内存超限', RE: '运行错误', CE: '编译错误', PENDING: '判题中'
+};
+
+async function loadSubmissionHistory(problem) {
+    try {
+        const result = await requestProblemTool(`/study/problems/${encodeURIComponent(problem.databaseId)}/submissions`);
+        if (OJState.currentProblem !== problem) return;
+        const data = result.data || {};
+        OJState.submissionTimeline = data.timeline || [];
+        if (!OJState.submissionTimeline.length) {
+            document.getElementById('ojSubmissionHistoryList').innerHTML = '<div class="oj-tool-empty">还没有提交记录</div>';
+            return;
+        }
+        document.getElementById('ojSubmissionHistoryList').innerHTML = OJState.submissionTimeline.map((item, index) => {
+            const label = SUBMISSION_STATUS_LABELS[item.status] || item.status || '';
+            const color = item.status === 'AC' ? '#4ec9b0' : '#f48771';
+            const beat = item.beatRate == null ? '' : ` · 击败 ${item.beatRate}%`;
+            return `<button type="button" data-history-index="${index}" style="display:block;width:100%;text-align:left;background:transparent;border:1px solid #3c3c3c;border-radius:6px;padding:8px 10px;margin-bottom:8px;cursor:pointer;color:#d4d4d4;">
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;">
+                    <span style="color:${color};font-weight:600;">${escapeHtml(label)}</span>
+                    <span style="color:#858585;">${escapeHtml(item.language || '')}</span>
+                </div>
+                <div style="font-size:11px;color:#858585;margin-top:4px;">${escapeHtml(String(item.submitTime || '').replace('T', ' ').slice(0, 19))}</div>
+                <div style="font-size:11px;color:#858585;margin-top:2px;">${item.runtime != null ? item.runtime + ' ms' : '--'}${beat}</div>
+            </button>`;
+        }).join('');
+    } catch (error) {
+        document.getElementById('ojSubmissionHistoryList').innerHTML = `<div class="oj-tool-empty">${escapeHtml(error.message)}</div>`;
+    }
+}
+
+function showSubmissionDiff(index) {
+    const timeline = OJState.submissionTimeline || [];
+    const target = timeline[index];
+    if (!target) return;
+    const currentCode = OJState.editor.getValue();
+    const oldCode = target.code || '';
+    const label = SUBMISSION_STATUS_LABELS[target.status] || target.status || '';
+    const header = `<div style="display:flex;justify-content:space-between;font-size:11px;color:#858585;margin-bottom:8px;">
+        <span>当前代码</span><span>${escapeHtml(label)} · ${escapeHtml(String(target.submitTime || '').replace('T', ' ').slice(0, 19))}</span></div>`;
+    document.getElementById('ojSubmissionDiffPanel').innerHTML = header + renderLineDiff(currentCode, oldCode);
+}
+
+// 基于 LCS 的行级差异，展示当前代码与历史提交的差异
+function renderLineDiff(currentCode, oldCode) {
+    const currentLines = String(currentCode || '').split('\n');
+    const oldLines = String(oldCode || '').split('\n');
+    const rows = [];
+    const n = currentLines.length;
+    const m = oldLines.length;
+    if (n * m > 250000) {
+        const max = Math.max(n, m);
+        for (let i = 0; i < max; i++) {
+            const same = currentLines[i] === oldLines[i];
+            rows.push({ type: same ? 'same' : 'changed', current: currentLines[i], old: oldLines[i] });
+        }
+    } else {
+        const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+        for (let i = n - 1; i >= 0; i--) {
+            for (let j = m - 1; j >= 0; j--) {
+                dp[i][j] = currentLines[i] === oldLines[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+        }
+        let i = 0;
+        let j = 0;
+        while (i < n || j < m) {
+            if (i < n && j < m && currentLines[i] === oldLines[j]) {
+                rows.push({ type: 'same', current: currentLines[i], old: oldLines[j] });
+                i++;
+                j++;
+            } else if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) {
+                rows.push({ type: 'removed', current: '', old: oldLines[j] });
+                j++;
+            } else {
+                rows.push({ type: 'added', current: currentLines[i], old: '' });
+                i++;
+            }
+        }
+    }
+    const body = rows.map(row => {
+        const currentBg = row.type === 'added' ? 'background:rgba(78,201,176,0.14);' : row.type === 'removed' ? 'background:rgba(244,135,113,0.08);' : '';
+        const oldBg = row.type === 'removed' ? 'background:rgba(244,135,113,0.14);' : row.type === 'added' ? 'background:rgba(78,201,176,0.06);' : '';
+        return `<tr>`
+            + `<td style="width:50%;padding:2px 8px;vertical-align:top;white-space:pre-wrap;word-break:break-all;${currentBg}">${escapeHtml(row.current)}</td>`
+            + `<td style="width:50%;padding:2px 8px;vertical-align:top;white-space:pre-wrap;word-break:break-all;${oldBg}">${escapeHtml(row.old)}</td>`
+            + `</tr>`;
+    }).join('');
+    return `<table style="width:100%;border-collapse:collapse;font-family:'Fira Code',monospace;font-size:12px;line-height:1.5;">
+        <thead><tr><th style="text-align:left;padding:4px 8px;color:#858585;border-bottom:1px solid #3c3c3c;">当前代码（绿为新增）</th>
+        <th style="text-align:left;padding:4px 8px;color:#858585;border-bottom:1px solid #3c3c3c;">历史提交（红为删除/修改）</th></tr></thead>
+        <tbody>${body}</tbody></table>`;
+}
+
+function openTutorModal() {
+    const problem = OJState.currentProblem;
+    document.getElementById('ojTutorProblem').textContent = problem ? `#${problem.id} ${problem.title}` : '';
+    document.getElementById('ojTutorError').textContent = '';
+    document.getElementById('ojTutorModal').classList.add('active');
+    document.getElementById('ojTutorModal').setAttribute('aria-hidden', 'false');
+}
+
+function closeTutorModal() {
+    const modal = document.getElementById('ojTutorModal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+async function askTutor() {
+    const button = document.getElementById('ojTutorAskBtn');
+    const answer = document.getElementById('ojTutorAnswer');
+    const error = document.getElementById('ojTutorError');
+    const code = OJState.editor.getValue();
+    if (!code || !code.trim()) {
+        error.textContent = '请先在编辑器中编写代码';
+        return;
+    }
+    button.disabled = true;
+    button.textContent = '分析中...';
+    error.textContent = '';
+    answer.innerHTML = '<span style="color:#858585;">AI 正在分析你的代码...</span>';
+    try {
+        const problem = OJState.currentProblem;
+        const result = await requestProblemTool('/study/ai/tutor', {
+            method: 'POST',
+            body: {
+                problemId: problem && problem.databaseId ? problem.databaseId : null,
+                code: code,
+                language: OJState.currentLanguage,
+                question: document.getElementById('ojTutorQuestion').value.trim()
+            }
+        });
+        answer.innerHTML = renderMarkdownSafe(result.data && result.data.content);
+    } catch (e) {
+        answer.innerHTML = '';
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = '询问 AI 导师';
+    }
+}
+
+function openComplexityModal() {
+    const problem = OJState.currentProblem;
+    document.getElementById('ojComplexityProblem').textContent = problem ? `#${problem.id} ${problem.title}` : '';
+    document.getElementById('ojComplexityError').textContent = '';
+    document.getElementById('ojComplexityModal').classList.add('active');
+    document.getElementById('ojComplexityModal').setAttribute('aria-hidden', 'false');
+}
+
+function closeComplexityModal() {
+    const modal = document.getElementById('ojComplexityModal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+async function analyzeComplexity() {
+    const button = document.getElementById('ojComplexityAnalyzeBtn');
+    const container = document.getElementById('ojComplexityResult');
+    const error = document.getElementById('ojComplexityError');
+    const code = OJState.editor.getValue();
+    if (!code || !code.trim()) {
+        error.textContent = '请先在编辑器中编写代码';
+        return;
+    }
+    button.disabled = true;
+    button.textContent = '分析中...';
+    error.textContent = '';
+    container.innerHTML = '<div class="oj-tool-empty">AI 正在分析复杂度...</div>';
+    try {
+        const problem = OJState.currentProblem;
+        const result = await requestProblemTool('/study/ai/complexity', {
+            method: 'POST',
+            body: {
+                problemId: problem && problem.databaseId ? problem.databaseId : null,
+                code: code,
+                language: OJState.currentLanguage
+            }
+        });
+        const data = result.data || {};
+        const risks = Array.isArray(data.riskCases) ? data.riskCases : [];
+        container.innerHTML = `
+            <div style="display:flex;gap:24px;margin-bottom:12px;">
+                <div><div style="font-size:11px;color:#858585;">时间复杂度</div><div style="font-size:20px;font-weight:700;color:#4ec9b0;">${escapeHtml(data.timeComplexity || '--')}</div></div>
+                <div><div style="font-size:11px;color:#858585;">空间复杂度</div><div style="font-size:20px;font-weight:700;color:#9cdcfe;">${escapeHtml(data.spaceComplexity || '--')}</div></div>
+            </div>
+            <div style="font-size:13px;line-height:1.7;color:#d4d4d4;">${renderMarkdownSafe(data.suggestions || '')}</div>
+            ${risks.length ? `<div style="margin-top:10px;"><div style="font-size:12px;color:#858585;margin-bottom:4px;">风险场景</div><ul style="margin:0;padding-left:18px;font-size:12px;color:#f48771;">${risks.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul></div>` : ''}
+        `;
+    } catch (e) {
+        container.innerHTML = '<div class="oj-tool-empty">分析失败</div>';
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = '开始分析';
+    }
+}
+
+// ==================== AI 生成代码 / 代码互译 ====================
+function openAiGenModal() {
+    const problem = OJState.currentProblem;
+    document.getElementById('ojAiGenProblem').textContent = problem
+        ? `#${problem.id} ${problem.title}`
+        : '未选择题目（可在下方填写需求描述）';
+    document.getElementById('ojAiGenError').textContent = '';
+    const modeSelect = document.getElementById('ojAiGenMode');
+    const hasCode = !!(OJState.editor && OJState.editor.getValue().trim());
+    if (modeSelect && !hasCode && modeSelect.value === 'complete') modeSelect.value = 'new';
+    OJState.aiGeneratedCode = '';
+    document.getElementById('ojAiGenApplyBtn').disabled = true;
+    document.getElementById('ojAiGenResult').innerHTML = '';
+    document.getElementById('ojAiGenModal').classList.add('active');
+    document.getElementById('ojAiGenModal').setAttribute('aria-hidden', 'false');
+}
+
+function closeAiGenModal() {
+    const modal = document.getElementById('ojAiGenModal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+async function generateAiCode() {
+    const button = document.getElementById('ojAiGenRunBtn');
+    const resultBox = document.getElementById('ojAiGenResult');
+    const error = document.getElementById('ojAiGenError');
+    const applyBtn = document.getElementById('ojAiGenApplyBtn');
+    const description = document.getElementById('ojAiGenDescription').value.trim();
+    const mode = document.getElementById('ojAiGenMode').value;
+    const problem = OJState.currentProblem;
+    const problemId = problem && problem.databaseId ? problem.databaseId : null;
+
+    if (!problemId && !description) {
+        error.textContent = '请先打开一道题目，或填写需求描述';
+        return;
+    }
+    button.disabled = true;
+    button.textContent = '生成中...';
+    error.textContent = '';
+    applyBtn.disabled = true;
+    resultBox.innerHTML = '<div class="oj-tool-empty">AI 正在生成代码，请稍候...</div>';
+    try {
+        const result = await requestProblemTool('/ai/code/generate', {
+            method: 'POST',
+            body: {
+                problemId: problemId,
+                language: OJState.currentLanguage,
+                description: description,
+                currentCode: OJState.editor.getValue(),
+                mode: description ? 'describe' : mode
+            }
+        });
+        const data = result.data || {};
+        OJState.aiGeneratedCode = data.code || '';
+        applyBtn.disabled = !OJState.aiGeneratedCode;
+        const explanation = data.explanation ? `<div style="margin-bottom:8px;">${renderMarkdownSafe(data.explanation)}</div>` : '';
+        const complexity = data.complexity
+            ? `<div style="color:#858585;font-size:12px;margin-bottom:8px;">复杂度：${escapeHtml(data.complexity)}</div>`
+            : '';
+        const codeBlock = data.code
+            ? `<pre style="background:#1e1e1e;border:1px solid #3c3c3c;border-radius:8px;padding:12px;overflow:auto;font-family:'Fira Code',monospace;font-size:12.5px;line-height:1.6;white-space:pre;">${escapeHtml(data.code)}</pre>`
+            : '';
+        resultBox.innerHTML = explanation + complexity + codeBlock;
+    } catch (e) {
+        resultBox.innerHTML = '';
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = '开始生成';
+    }
+}
+
+function applyAiGeneratedCode() {
+    const code = OJState.aiGeneratedCode;
+    if (!code) {
+        showToast('还没有生成代码');
+        return;
+    }
+    applyCodeToEditor(code);
+    closeAiGenModal();
+    showToast('AI 代码已插入编辑器');
+}
+
+function openAiTransformModal() {
+    const problem = OJState.currentProblem;
+    document.getElementById('ojAiTransformProblem').textContent = problem
+        ? `#${problem.id} ${problem.title}`
+        : '当前编辑器代码';
+    document.getElementById('ojAiTransformError').textContent = '';
+    document.getElementById('ojAiTransformResult').innerHTML = '';
+    document.getElementById('ojAiTransformApplyBtn').disabled = true;
+    const targetSelect = document.getElementById('ojAiTransformTargetLang');
+    if (targetSelect) targetSelect.value = OJState.currentLanguage;
+    OJState.aiTransformedCode = '';
+    document.getElementById('ojAiTransformModal').classList.add('active');
+    document.getElementById('ojAiTransformModal').setAttribute('aria-hidden', 'false');
+}
+
+function closeAiTransformModal() {
+    const modal = document.getElementById('ojAiTransformModal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+async function runAiTransform() {
+    const button = document.getElementById('ojAiTransformRunBtn');
+    const resultBox = document.getElementById('ojAiTransformResult');
+    const error = document.getElementById('ojAiTransformError');
+    const applyBtn = document.getElementById('ojAiTransformApplyBtn');
+    const code = OJState.editor.getValue();
+    if (!code || !code.trim()) {
+        error.textContent = '请先在编辑器中编写代码';
+        return;
+    }
+    const mode = document.getElementById('ojAiTransformMode').value;
+    const toLanguage = document.getElementById('ojAiTransformTargetLang').value;
+    const style = document.getElementById('ojAiTransformStyle').value;
+    button.disabled = true;
+    button.textContent = '处理中...';
+    error.textContent = '';
+    applyBtn.disabled = true;
+    resultBox.innerHTML = '<div class="oj-tool-empty">AI 正在处理代码，请稍候...</div>';
+    try {
+        const result = await requestProblemTool('/ai/code/transform', {
+            method: 'POST',
+            body: {
+                code: code,
+                fromLanguage: OJState.currentLanguage,
+                toLanguage: toLanguage,
+                mode: mode,
+                style: style
+            }
+        });
+        const data = result.data || {};
+        OJState.aiTransformedCode = data.code || '';
+        OJState.aiTransformTarget = mode === 'translate' ? (data.toLanguage || toLanguage) : OJState.currentLanguage;
+        applyBtn.disabled = !OJState.aiTransformedCode;
+        const notes = data.notes ? `<div style="margin-bottom:8px;">${renderMarkdownSafe(data.notes)}</div>` : '';
+        const codeBlock = data.code
+            ? `<pre style="background:#1e1e1e;border:1px solid #3c3c3c;border-radius:8px;padding:12px;overflow:auto;font-family:'Fira Code',monospace;font-size:12.5px;line-height:1.6;white-space:pre;">${escapeHtml(data.code)}</pre>`
+            : '';
+        resultBox.innerHTML = notes + codeBlock;
+    } catch (e) {
+        resultBox.innerHTML = '';
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = '开始处理';
+    }
+}
+
+function applyAiTransformedCode() {
+    const code = OJState.aiTransformedCode;
+    if (!code) {
+        showToast('还没有处理结果');
+        return;
+    }
+    applyCodeToEditor(code, OJState.aiTransformTarget);
+    closeAiTransformModal();
+    showToast('已替换编辑器代码');
+}
+
+// 将 AI 生成的代码写入编辑器；语言变化时同步语言选择器
+function applyCodeToEditor(code, language) {
+    if (!OJState.editor || !code) return;
+    if (language && language !== OJState.currentLanguage && LANGUAGE_CONFIG[language]) {
+        OJState.currentLanguage = language;
+        OJState.editor.setOption('mode', LANGUAGE_CONFIG[language].mode);
+        if (OJState.fullscreenEditor) OJState.fullscreenEditor.setOption('mode', LANGUAGE_CONFIG[language].mode);
+        const mainSelect = document.getElementById('ojLangSelect');
+        if (mainSelect && mainSelect.value !== language) mainSelect.value = language;
+        const fsSelect = document.getElementById('ojFullscreenLangSelect');
+        if (fsSelect && fsSelect.value !== language) fsSelect.value = language;
+    }
+    OJState.editor.setValue(code);
+    if (OJState.fullscreenEditor) OJState.fullscreenEditor.setValue(code);
+    if (OJState.currentProblem) saveDraft(OJState.currentProblem, OJState.currentLanguage, code);
 }
 
 // 切换题目
@@ -675,6 +1375,10 @@ function enterFullscreen() {
     overlay.classList.add('active');
     OJState.isFullscreen = true;
     document.body.style.overflow = 'hidden';
+    let savedFontSize = 14;
+    try { savedFontSize = Number(localStorage.getItem(FONT_SIZE_KEY)) || 14; } catch (e) { savedFontSize = 14; }
+    OJState.fullscreenEditor.refresh();
+    applyFontSize(savedFontSize);
 }
 
 // 退出全屏
@@ -722,7 +1426,7 @@ async function runCode() {
             headers: { 'Content-Type': 'application/json', 'X-User-Id': String(curUser.id) },
             credentials: 'include',
             body: JSON.stringify({
-                problemId: OJState.currentProblem.id,
+                problemId: OJState.currentProblem.databaseId || OJState.currentProblem.id,
                 code: code,
                 language: lang,
                 input: input
@@ -802,7 +1506,7 @@ async function submitCode() {
             headers: { 'Content-Type': 'application/json', 'X-User-Id': String(curUser.id) },
             credentials: 'include',
             body: JSON.stringify({
-                problemId: OJState.currentProblem.id,
+                problemId: OJState.currentProblem.databaseId || OJState.currentProblem.id,
                 code: code,
                 language: lang,
                 userId: curUser.id,
@@ -1007,6 +1711,287 @@ function showToast(message) {
         toast.style.opacity = '0';
         setTimeout(() => toast.remove(), 300);
     }, 2000);
+}
+
+// 成长中心通用请求：题单/收藏/举报使用 R 返回体，版本接口使用 {success,data}
+async function requestProblemTool(path, options = {}) {
+    const curUser = getCurrentUser();
+    const headers = { 'X-User-Id': String(curUser.id) };
+    if (options.body) headers['Content-Type'] = 'application/json';
+    const response = await fetch(`${API_BASE}${path}`, {
+        method: options.method || 'GET',
+        credentials: 'include',
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || (response.status === 401 ? '请先登录后再操作' : `请求失败（${response.status}）`));
+    }
+    return result;
+}
+
+function currentDatabaseProblemId() {
+    return OJState.currentProblem && OJState.currentProblem.databaseId;
+}
+
+function updateProblemTools(problem) {
+    const supported = !!(problem && problem.databaseId);
+    OJState.favoriteRequestId++;
+    OJState.favoriteLoaded = false;
+    OJState.favoriteBusy = false;
+    OJState.favorited = false;
+    const reportBtn = document.getElementById('ojReportBtn');
+    const historyBtn = document.getElementById('ojHistoryBtn');
+    const submissionHistoryBtn = document.getElementById('ojSubmissionHistoryBtn');
+    if (reportBtn) reportBtn.disabled = !supported;
+    if (historyBtn) historyBtn.disabled = !supported;
+    if (submissionHistoryBtn) submissionHistoryBtn.disabled = !supported;
+    OJState.submissionTimeline = [];
+    updateFavoriteButton();
+}
+
+function updateFavoriteButton() {
+    const button = document.getElementById('ojFavoriteBtn');
+    const icon = document.getElementById('ojFavoriteIcon');
+    if (!button || !icon) return;
+    const supported = !!currentDatabaseProblemId();
+    button.disabled = !supported || OJState.favoriteBusy;
+    button.classList.toggle('oj-favorite-active', OJState.favoriteLoaded && OJState.favorited);
+    button.setAttribute('aria-pressed', String(OJState.favoriteLoaded && OJState.favorited));
+    if (!supported) {
+        icon.textContent = '☆';
+        button.title = '离线题目暂不支持收藏';
+    } else if (OJState.favoriteBusy) {
+        icon.textContent = '…';
+        button.title = '正在处理收藏状态';
+    } else if (OJState.favoriteLoaded && OJState.favorited) {
+        icon.textContent = '★';
+        button.title = '取消收藏';
+    } else {
+        icon.textContent = '☆';
+        button.title = OJState.favoriteLoaded ? '收藏题目' : '查询收藏状态';
+    }
+    button.setAttribute('aria-label', button.title);
+}
+
+async function loadFavoriteStatus(problem) {
+    if (!problem || !problem.databaseId) {
+        updateFavoriteButton();
+        return;
+    }
+    const problemId = problem.databaseId;
+    const requestId = ++OJState.favoriteRequestId;
+    OJState.favoriteLoaded = false;
+    OJState.favoriteBusy = true;
+    updateFavoriteButton();
+    try {
+        const result = await requestProblemTool('/growth/problem-lists');
+        const lists = Array.isArray(result.data) ? result.data : [];
+        const defaultList = lists.find(list => list.isDefault === true || list.isDefault === 1) || lists.find(list => list.name === '默认收藏夹');
+        const problems = defaultList ? (defaultList.problems || defaultList.items || []) : [];
+        const favorited = problems.some(item => String(item.id != null ? item.id : item.problemId) === String(problemId));
+        if (requestId !== OJState.favoriteRequestId || OJState.currentProblem !== problem) return;
+        OJState.favorited = favorited;
+        OJState.favoriteLoaded = true;
+    } catch (error) {
+        if (requestId === OJState.favoriteRequestId && OJState.currentProblem === problem) {
+            OJState.favoriteLoaded = false;
+            console.warn('收藏状态加载失败:', error.message);
+        }
+    } finally {
+        if (requestId === OJState.favoriteRequestId && OJState.currentProblem === problem) {
+            OJState.favoriteBusy = false;
+            updateFavoriteButton();
+        }
+    }
+}
+
+async function toggleFavorite() {
+    const problem = OJState.currentProblem;
+    const problemId = problem && problem.databaseId;
+    if (!problemId || OJState.favoriteBusy) return;
+    if (!OJState.favoriteLoaded) {
+        await loadFavoriteStatus(problem);
+        return;
+    }
+    const nextFavorited = !OJState.favorited;
+    OJState.favoriteBusy = true;
+    updateFavoriteButton();
+    try {
+        const result = await requestProblemTool(`/growth/favorites/${encodeURIComponent(problemId)}`, {
+            method: nextFavorited ? 'POST' : 'DELETE'
+        });
+        if (OJState.currentProblem === problem) {
+            OJState.favorited = result.data && typeof result.data.favorited === 'boolean' ? result.data.favorited : nextFavorited;
+            OJState.favoriteLoaded = true;
+        }
+        showToast(result.message || (nextFavorited ? '收藏成功' : '已取消收藏'));
+    } catch (error) {
+        showToast(error.message || '收藏操作失败');
+    } finally {
+        if (OJState.currentProblem === problem) {
+            OJState.favoriteBusy = false;
+            updateFavoriteButton();
+        }
+    }
+}
+
+function openReportModal() {
+    const problem = OJState.currentProblem;
+    if (!problem || !problem.databaseId) {
+        showToast('当前题目暂不支持举报');
+        return;
+    }
+    if (OJState.reportSubmitting) return;
+    OJState.reportProblemId = problem.databaseId;
+    document.getElementById('ojReportProblem').textContent = `${problem.id}. ${problem.title}`;
+    document.getElementById('ojReportType').value = 'DESCRIPTION';
+    document.getElementById('ojReportDescription').value = '';
+    document.getElementById('ojReportError').textContent = '';
+    const modal = document.getElementById('ojReportModal');
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => document.getElementById('ojReportDescription').focus(), 0);
+}
+
+function closeReportModal() {
+    if (OJState.reportSubmitting) return;
+    const modal = document.getElementById('ojReportModal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    OJState.reportProblemId = null;
+}
+
+async function submitProblemReport() {
+    if (OJState.reportSubmitting || !OJState.reportProblemId) return;
+    const description = document.getElementById('ojReportDescription').value.trim();
+    const errorNode = document.getElementById('ojReportError');
+    if (description.length < 5 || description.length > 2000) {
+        errorNode.textContent = '问题描述长度应为 5～2000 个字符';
+        return;
+    }
+    errorNode.textContent = '';
+    OJState.reportSubmitting = true;
+    const submitButton = document.getElementById('ojReportSubmitBtn');
+    submitButton.disabled = true;
+    submitButton.textContent = '提交中...';
+    let successMessage = '';
+    try {
+        const result = await requestProblemTool('/growth/problem-reports', {
+            method: 'POST',
+            body: {
+                problemId: OJState.reportProblemId,
+                type: document.getElementById('ojReportType').value,
+                description
+            }
+        });
+        successMessage = result.message || '举报已提交';
+    } catch (error) {
+        errorNode.textContent = error.message || '提交失败，请稍后重试';
+    } finally {
+        OJState.reportSubmitting = false;
+        submitButton.disabled = false;
+        submitButton.textContent = '提交举报';
+    }
+    if (successMessage) {
+        closeReportModal();
+        showToast(successMessage);
+    }
+}
+
+async function openHistoryModal() {
+    const problem = OJState.currentProblem;
+    if (!problem || !problem.databaseId) {
+        showToast('当前题目暂无历史版本');
+        return;
+    }
+    const problemId = problem.databaseId;
+    OJState.versionProblemId = problemId;
+    OJState.versionRequestId++;
+    document.getElementById('ojHistoryProblem').textContent = `${problem.id}. ${problem.title}`;
+    document.getElementById('ojVersionList').innerHTML = '<div class="oj-tool-empty">加载版本中...</div>';
+    document.getElementById('ojVersionSnapshot').innerHTML = '<div class="oj-tool-empty">选择左侧版本查看完整快照</div>';
+    const modal = document.getElementById('ojHistoryModal');
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    try {
+        const result = await requestProblemTool(`/problems/${encodeURIComponent(problemId)}/versions`);
+        if (String(OJState.versionProblemId) !== String(problemId)) return;
+        const versions = Array.isArray(result.versions) ? result.versions : (Array.isArray(result.data) ? result.data : []);
+        renderVersionList(versions);
+    } catch (error) {
+        if (String(OJState.versionProblemId) === String(problemId)) {
+            document.getElementById('ojVersionList').innerHTML = `<div class="oj-tool-empty oj-tool-error-text">${escapeHtml(error.message || '版本加载失败')}</div>`;
+        }
+    }
+}
+
+function closeHistoryModal() {
+    const modal = document.getElementById('ojHistoryModal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    OJState.versionProblemId = null;
+    OJState.versionRequestId++;
+}
+
+function renderVersionList(versions) {
+    const container = document.getElementById('ojVersionList');
+    if (!versions.length) {
+        container.innerHTML = '<div class="oj-tool-empty">暂无历史版本</div>';
+        return;
+    }
+    container.innerHTML = versions.map(version => `
+        <button type="button" class="oj-version-item" data-version-id="${escapeHtml(version.id)}">
+            <div class="oj-version-item-title"><span>版本 ${escapeHtml(version.versionNo == null ? '-' : version.versionNo)}</span><span>${escapeHtml(version.status || '-')}</span></div>
+            <div class="oj-version-item-meta">${escapeHtml(version.createdAt || '-')}${version.createdBy ? ` · ${escapeHtml(version.createdBy)}` : ''}</div>
+            <div class="oj-version-item-note">${escapeHtml(version.changeNote || '无版本说明')}</div>
+        </button>
+    `).join('');
+}
+
+async function loadVersionSnapshot(versionId, button) {
+    const problemId = OJState.versionProblemId;
+    if (!problemId || !versionId) return;
+    const requestId = ++OJState.versionRequestId;
+    document.querySelectorAll('.oj-version-item').forEach(item => item.classList.toggle('active', item === button));
+    const container = document.getElementById('ojVersionSnapshot');
+    container.innerHTML = '<div class="oj-tool-empty">加载版本快照中...</div>';
+    try {
+        const result = await requestProblemTool(`/problems/${encodeURIComponent(problemId)}/versions/${encodeURIComponent(versionId)}`);
+        if (requestId !== OJState.versionRequestId || String(OJState.versionProblemId) !== String(problemId)) return;
+        if (!result.data) throw new Error('版本快照为空');
+        renderVersionSnapshot(result.data);
+    } catch (error) {
+        if (requestId === OJState.versionRequestId) {
+            container.innerHTML = `<div class="oj-tool-empty oj-tool-error-text">${escapeHtml(error.message || '快照加载失败')}</div>`;
+        }
+    }
+}
+
+function renderVersionSnapshot(version) {
+    const fields = [
+        ['版本号', version.versionNo],
+        ['题号', version.problemNo],
+        ['标题', version.title],
+        ['难度', version.difficulty],
+        ['标签', version.tags],
+        ['企业', version.companies],
+        ['状态', version.status],
+        ['版本说明', version.changeNote],
+        ['创建人', version.createdBy],
+        ['创建时间', version.createdAt]
+    ];
+    const fieldsHtml = fields.map(([label, value]) => `<div class="oj-version-field"><dt>${label}</dt><dd>${escapeHtml(value == null || value === '' ? '-' : value)}</dd></div>`).join('');
+    document.getElementById('ojVersionSnapshot').innerHTML = `
+        <dl class="oj-version-fields">${fieldsHtml}</dl>
+        <h4>题目描述（只读）</h4>
+        <pre class="oj-version-pre">${escapeHtml(version.description || '暂无题目描述')}</pre>
+        <h4>代码模板（只读）</h4>
+        <pre class="oj-version-pre">${escapeHtml(version.template || '暂无代码模板')}</pre>
+    `;
 }
 
 // 可拖动分栏 - 水平

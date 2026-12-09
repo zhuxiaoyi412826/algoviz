@@ -144,6 +144,36 @@ const routes: RouteRecordRaw[] = [
             meta: { title: 'OJ题目管理' }
           },
           {
+            path: 'problem-versions',
+            name: 'ProblemVersions',
+            component: () => import('@/views/content/ProblemVersionManage.vue'),
+            meta: { title: '题目版本管理' }
+          },
+          {
+            path: 'problem-reports',
+            name: 'ProblemReports',
+            component: () => import('@/views/content/ProblemReportManage.vue'),
+            meta: { title: '题目举报纠错' }
+          },
+          {
+            path: 'daily-problem',
+            name: 'DailyProblem',
+            component: () => import('@/views/content/DailyProblemManage.vue'),
+            meta: { title: '每日一题管理' }
+          },
+          {
+            path: 'message-broadcast',
+            name: 'MessageBroadcast',
+            component: () => import('@/views/content/MessageBroadcast.vue'),
+            meta: { title: '站内公告群发' }
+          },
+          {
+            path: 'exam-manage',
+            name: 'ExamManage',
+            component: () => import('@/views/content/ExamManage.vue'),
+            meta: { title: '考试管理' }
+          },
+          {
             path: 'interview-problem',
             name: 'InterviewProblem',
             component: () => import('@/views/content/InterviewProblem.vue'),

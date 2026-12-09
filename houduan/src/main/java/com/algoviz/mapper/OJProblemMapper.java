@@ -38,6 +38,7 @@ public interface OJProblemMapper {
     List<OJProblem> selectByCondition(
         @Param("keyword") String keyword,
         @Param("difficulty") String difficulty,
+        @Param("company") String company,
         @Param("status") String status,
         @Param("sort") String sort,
         @Param("sortBy") String sortBy,
@@ -51,16 +52,17 @@ public interface OJProblemMapper {
     int countByCondition(
         @Param("keyword") String keyword,
         @Param("difficulty") String difficulty,
+        @Param("company") String company,
         @Param("status") String status
     );
     
-    @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, description, template, status, submission_count, ac_rate, created_at, updated_at) " +
-            "VALUES (#{problemNo}, #{title}, #{difficulty}, #{tags}, #{description}, #{template}, #{status}, #{submissionCount}, #{acRate}, #{createdAt}, #{updatedAt})")
+    @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, companies, description, template, status, submission_count, accepted_count, ac_rate, created_at, updated_at) " +
+            "VALUES (#{problemNo}, #{title}, #{difficulty}, #{tags}, COALESCE(#{companies}, ''), #{description}, #{template}, #{status}, COALESCE(#{submissionCount}, 0), COALESCE(#{acceptedCount}, 0), COALESCE(#{acRate}, 0), #{createdAt}, #{updatedAt})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     void insertProblem(OJProblem problem);
 
-    @Update("UPDATE oj_problem SET problem_no=#{problemNo}, title=#{title}, difficulty=#{difficulty}, tags=#{tags}, description=#{description}, " +
-            "template=#{template}, status=#{status}, submission_count=#{submissionCount}, ac_rate=#{acRate}, updated_at=#{updatedAt} WHERE id=#{id}")
+    @Update("UPDATE oj_problem SET problem_no=#{problemNo}, title=#{title}, difficulty=#{difficulty}, tags=#{tags}, companies=#{companies}, description=#{description}, " +
+            "template=#{template}, status=#{status}, updated_at=#{updatedAt} WHERE id=#{id}")
     void updateProblem(OJProblem problem);
 
     @Update("UPDATE oj_problem SET status=#{status}, updated_at=NOW() WHERE id=#{id}")
@@ -71,6 +73,8 @@ public interface OJProblemMapper {
 
     @Update("UPDATE oj_problem SET submission_count = submission_count + 1 WHERE id = #{id}")
     void updateSubmissionCount(Long id);
+
+    int refreshStatistics(@Param("problemId") Long problemId);
     
     @Select("SELECT COUNT(*) FROM oj_problem")
     int countProblems();
@@ -79,8 +83,8 @@ public interface OJProblemMapper {
     int countByDifficulty(String difficulty);
     
     // 原有方法保持兼容
-    @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, description, template, status, submission_count, ac_rate, created_at, updated_at) " +
-            "VALUES (#{problemNo}, #{title}, #{difficulty}, #{tags}, #{description}, #{template}, #{status}, #{submissionCount}, #{acRate}, NOW(), NOW())")
+    @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, companies, description, template, status, submission_count, accepted_count, ac_rate, created_at, updated_at) " +
+            "VALUES (#{problemNo}, #{title}, #{difficulty}, #{tags}, COALESCE(#{companies}, ''), #{description}, #{template}, #{status}, COALESCE(#{submissionCount}, 0), COALESCE(#{acceptedCount}, 0), COALESCE(#{acRate}, 0), NOW(), NOW())")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(OJProblem problem);
 
@@ -103,7 +107,7 @@ public interface OJProblemMapper {
     @Select("SELECT COALESCE(MAX(CAST(problem_no AS UNSIGNED)), 0) FROM oj_problem WHERE problem_no REGEXP '^[0-9]+$'")
     Long getMaxNumericProblemNo();
 
-    @Update("UPDATE oj_problem SET title=#{title}, difficulty=#{difficulty}, tags=#{tags}, description=#{description}, template=#{template}, " +
+    @Update("UPDATE oj_problem SET title=#{title}, difficulty=#{difficulty}, tags=#{tags}, companies=COALESCE(#{companies}, companies), description=#{description}, template=#{template}, " +
             "status=#{status}, updated_at=NOW() WHERE id=#{id}")
     int update(OJProblem problem);
 

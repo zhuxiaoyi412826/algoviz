@@ -12,6 +12,8 @@ public class Submission {
     private String submissionId;
     @Schema(description = "题目ID")
     private Long problemId;
+    @Schema(description = "提交时题目版本ID")
+    private Long problemVersionId;
     @Schema(description = "题目标题")
     private String problemTitle;
     @Schema(description = "用户ID")
@@ -62,6 +64,14 @@ public class Submission {
 
     public void setProblemId(Long problemId) {
         this.problemId = problemId;
+    }
+
+    public Long getProblemVersionId() {
+        return problemVersionId;
+    }
+
+    public void setProblemVersionId(Long problemVersionId) {
+        this.problemVersionId = problemVersionId;
     }
 
     public String getProblemTitle() {

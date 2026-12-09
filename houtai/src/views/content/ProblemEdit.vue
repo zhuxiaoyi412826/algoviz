@@ -34,6 +34,7 @@ const statusOptions = [
 const tagOptions = [
   '数组', '链表', '树', '图', '动态规划', '回溯', '贪心', '分治', '排序', '查找', '字符串', '数学',
 ]
+const companyOptions = ref<string[]>([])
 const languageOptions = [
   { label: 'Python', value: 'python' },
   { label: 'Java', value: 'java' },
@@ -47,6 +48,7 @@ const form = reactive({
   title: '',
   difficulty: 'medium' as 'easy' | 'medium' | 'hard',
   tags: [] as string[],
+  companies: [] as string[],
   description: '',
   template: { java: '' } as Record<string, string>,
   templateLang: 'java' as string,
@@ -79,8 +81,23 @@ function goBackOrClose() {
 }
 
 /* ---------- 初始化 ---------- */
+async function loadCompanies() {
+  try {
+    const res = await fetch(`${API_BASE}/api/problems/companies`)
+    const data = await res.json()
+    if (!data.success || !Array.isArray(data.companies)) {
+      throw new Error(data.message || '加载企业列表失败')
+    }
+    const names = data.companies.map((item: { name: string }) => item.name)
+    companyOptions.value = [...new Set([...names, ...form.companies])]
+  } catch (e: any) {
+    ElMessage.error(e?.message || '加载企业列表失败')
+  }
+}
+
 onMounted(async () => {
   document.title = `${title.value} - 算法可视化平台管理后台`
+  loadCompanies()
   if (isEdit) {
     loading.value = true
     try {
@@ -95,6 +112,12 @@ onMounted(async () => {
       form.title = item.title || ''
       form.difficulty = item.difficulty || 'medium'
       form.tags = item.tags ? (typeof item.tags === 'string' ? item.tags.split(',') : item.tags) : []
+      form.companies = item.companies
+        ? (typeof item.companies === 'string'
+          ? item.companies.split(',').map((name: string) => name.trim()).filter(Boolean)
+          : item.companies)
+        : []
+      companyOptions.value = [...new Set([...companyOptions.value, ...form.companies])]
       form.description = item.description || ''
       form.status = item.status === 'ACTIVE' || item.status === 'online' ? 'online' : 'offline'
       // 解析 template
@@ -148,6 +171,7 @@ async function handleSave() {
     title: form.title,
     difficulty: form.difficulty,
     tags: (form.tags || []).join(','),
+    companies: (form.companies || []).join(','),
     description: form.description,
     template: templateStr,
     status: form.status === 'online' ? 'ACTIVE' : 'INACTIVE',
@@ -245,6 +269,23 @@ function handleCancel() {
             <el-col :span="24">
               <el-form-item label="标题" required>
                 <el-input v-model="form.title" placeholder="请输入题目标题，例如：两数之和" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item label="企业标签">
+                <el-select
+                  v-model="form.companies"
+                  multiple
+                  filterable
+                  allow-create
+                  clearable
+                  placeholder="选择企业或输入后回车创建"
+                  style="width:100%"
+                >
+                  <el-option v-for="company in companyOptions" :key="company" :label="company" :value="company" />
+                </el-select>
               </el-form-item>
             </el-col>
           </el-row>

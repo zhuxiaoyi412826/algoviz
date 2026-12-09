@@ -587,6 +587,9 @@
                 <option value="medium">中等</option>
                 <option value="hard">困难</option>
             </select>
+            <select class="oj-filter-select" id="ojCompanyFilter">
+                <option value="">全部企业</option>
+            </select>
             <select class="oj-filter-select" id="ojTagFilter">
                 <option value="">全部标签</option>
                 <option value="数组">数组</option>
@@ -662,6 +665,52 @@
             'medium': { label: '中等', class: 'oj-difficulty-medium' },
             'hard': { label: '困难', class: 'oj-difficulty-hard' }
         };
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function(char) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+            });
+        }
+
+        function formatAcRate(value) {
+            var rate = Number(value);
+            return (Number.isFinite(rate) ? rate : 0).toFixed(1) + '%';
+        }
+
+        async function loadCompanyFilter(selectedCompany) {
+            var select = document.getElementById('ojCompanyFilter');
+            if (!select) return;
+            try {
+                var response = await fetch(API_BASE + '/problems/companies');
+                if (!response.ok) throw new Error('服务器返回错误: ' + response.status);
+                var data = await response.json();
+                if (!data.success || !Array.isArray(data.companies)) throw new Error('企业数据格式异常');
+
+                var names = [];
+                var html = '<option value="">全部企业</option>';
+                data.companies.forEach(function(company) {
+                    if (!company || company.name == null) return;
+                    var name = String(company.name).trim();
+                    if (!name) return;
+                    names.push(name);
+                    var count = Number(company.count);
+                    var label = name + (Number.isFinite(count) ? ' (' + count + ')' : '');
+                    html += '<option value="' + escapeHtml(name) + '">' + escapeHtml(label) + '</option>';
+                });
+                if (selectedCompany && names.indexOf(selectedCompany) === -1) {
+                    html += '<option value="' + escapeHtml(selectedCompany) + '">' + escapeHtml(selectedCompany) + '</option>';
+                }
+                select.innerHTML = html;
+                select.value = selectedCompany || '';
+            } catch (error) {
+                console.warn('加载企业筛选失败:', error);
+                if (selectedCompany) {
+                    select.innerHTML = '<option value="">全部企业</option>' +
+                        '<option value="' + escapeHtml(selectedCompany) + '">' + escapeHtml(selectedCompany) + '</option>';
+                    select.value = selectedCompany;
+                }
+            }
+        }
 
         function toggleSort() {
             sortState = sortState === 'asc' ? 'desc' : 'asc';
@@ -740,6 +789,7 @@
                 // 添加搜索和筛选参数
                 const searchVal = document.getElementById('ojSearchInput').value.toLowerCase().trim();
                 const diffVal = document.getElementById('ojDifficultyFilter').value;
+                const companyVal = document.getElementById('ojCompanyFilter').value;
                 const tagVal = document.getElementById('ojTagFilter').value;
                 
                 if (searchVal) {
@@ -747,6 +797,9 @@
                 }
                 if (diffVal) {
                     url += '&difficulty=' + encodeURIComponent(diffVal);
+                }
+                if (companyVal) {
+                    url += '&company=' + encodeURIComponent(companyVal);
                 }
                 if (tagVal) {
                     url += '&keyword=' + encodeURIComponent(tagVal);
@@ -781,6 +834,9 @@
                             title: problem.title || '未命名题目',
                             difficulty: problem.difficulty || 'easy',
                             tags: problem.tags ? problem.tags.split(',').map(function(tag) { return tag.trim(); }).filter(function(t) { return t; }) : [],
+                            companies: problem.companies ? problem.companies.split(',').map(function(company) { return company.trim(); }).filter(function(company) { return company; }) : [],
+                            acceptedCount: Number(problem.acceptedCount) || 0,
+                            acRate: Number(problem.acRate) || 0,
                             description: problem.description || ''
                         };
                     });
@@ -861,8 +917,8 @@
                 content.innerHTML =
                     '<div class="oj-list-error">' +
                         '<div class="oj-list-error-icon">⚠️</div>' +
-                        '<div class="oj-list-error-title">' + title + '</div>' +
-                        '<div class="oj-list-error-message">' + message + '</div>' +
+                        '<div class="oj-list-error-title">' + escapeHtml(title) + '</div>' +
+                        '<div class="oj-list-error-message">' + escapeHtml(message) + '</div>' +
                         '<button onclick="loadProblems()" class="oj-list-retry-btn">🔄 重试加载</button>' +
                         '<div class="oj-list-error-hint">请确保后端 Spring Boot 服务已启动（端口 80）</div>' +
                     '</div>';
@@ -890,25 +946,34 @@
                     '<thead>' +
                         '<tr>' +
                             '<th style="width:80px">编号</th>' +
-                            '<th style="width:30%">题目名称</th>' +
-                            '<th style="width:100px">难度</th>' +
+                            '<th style="width:24%">题目名称</th>' +
+                            '<th style="width:90px">难度</th>' +
                             '<th>标签</th>' +
+                            '<th style="width:90px">通过率</th>' +
+                            '<th style="width:90px">通过人数</th>' +
+                            '<th style="width:18%">企业</th>' +
                         '</tr>' +
                     '</thead>' +
                     '<tbody>';
 
             problems.forEach(function(problem) {
                 var diff = difficultyMap[problem.difficulty] || difficultyMap['easy'];
-                var tagsHtml = problem.tags.map(function(t) { return '<span class="oj-tag">' + t + '</span>'; }).join('');
+                var tagsHtml = problem.tags.map(function(t) { return '<span class="oj-tag">' + escapeHtml(t) + '</span>'; }).join('');
+                var companiesHtml = problem.companies.length
+                    ? problem.companies.map(function(company) { return '<span class="oj-tag">' + escapeHtml(company) + '</span>'; }).join('')
+                    : '<span style="color:var(--text-muted)">—</span>';
 
                 tableHtml +=
                     '<tr onclick="goToProblem(' + problem.id + ')">' +
                         '<td class="oj-problem-no">' + problem.id + '</td>' +
-                        '<td class="oj-problem-name">' + problem.title +
+                        '<td class="oj-problem-name">' + escapeHtml(problem.title) +
                             (problem.score ? ' <span class="oj-tag oj-score-tag">相似度 ' + Math.round(problem.score * 100) + '%</span>' : '') +
                         '</td>' +
                         '<td><span class="oj-difficulty-badge ' + diff.class + '">' + diff.label + '</span></td>' +
                         '<td>' + tagsHtml + '</td>' +
+                        '<td>' + formatAcRate(problem.acRate) + '</td>' +
+                        '<td>' + problem.acceptedCount + '</td>' +
+                        '<td>' + companiesHtml + '</td>' +
                     '</tr>';
             });
 
@@ -1022,6 +1087,7 @@
             try {
                 var searchEl = document.getElementById('ojSearchInput');
                 var diffEl = document.getElementById('ojDifficultyFilter');
+                var companyEl = document.getElementById('ojCompanyFilter');
                 var tagEl = document.getElementById('ojTagFilter');
                 var szEl = document.getElementById('ojPageSizeSelect');
                 var payload = {
@@ -1032,6 +1098,7 @@
                     timeSortState: String(timeSortState || 'asc'),
                     search: searchEl ? searchEl.value : '',
                     difficulty: diffEl ? diffEl.value : '',
+                    company: companyEl ? companyEl.value : '',
                     tag: tagEl ? tagEl.value : '',
                     updatedAt: Date.now()
                 };
@@ -1066,7 +1133,7 @@
                 content.innerHTML =
                     '<div class="oj-list-empty">' +
                         '<div class="oj-list-empty-icon">📭</div>' +
-                        '<div>' + message + '</div>' +
+                        '<div>' + escapeHtml(message) + '</div>' +
                     '</div>';
             }
         }
@@ -1113,6 +1180,9 @@
                             title: problem.title || '未命名题目',
                             difficulty: problem.difficulty || 'easy',
                             tags: problem.tags ? problem.tags.split(',').map(function(tag) { return tag.trim(); }).filter(function(t) { return t; }) : [],
+                            companies: problem.companies ? problem.companies.split(',').map(function(company) { return company.trim(); }).filter(function(company) { return company; }) : [],
+                            acceptedCount: Number(problem.acceptedCount) || 0,
+                            acRate: Number(problem.acRate) || 0,
                             description: problem.description || '',
                             score: problem.score || 0
                         };
@@ -1149,6 +1219,7 @@
             }, 300);
         });
         document.getElementById('ojDifficultyFilter').addEventListener('change', applyFilters);
+        document.getElementById('ojCompanyFilter').addEventListener('change', applyFilters);
         document.getElementById('ojTagFilter').addEventListener('change', applyFilters);
         document.getElementById('ojPageSizeSelect').addEventListener('change', function(e) {
             pageSize = parseInt(e.target.value);
@@ -1157,8 +1228,10 @@
         });
 
         // ========== 持久化恢复：静默塞筛选值到 DOM，然后按恢复页码发请求 ==========
-        (function ojRestoreStateBeforeLoad() {
+        (async function ojRestoreStateBeforeLoad() {
             var saved = ojLoadState();
+            var selectedCompany = saved && typeof saved.company === 'string' ? saved.company : '';
+            await loadCompanyFilter(selectedCompany);
             if (!saved || typeof saved !== 'object') {
                 loadProblems();
                 return;
@@ -1166,10 +1239,12 @@
             try {
                 var searchEl = document.getElementById('ojSearchInput');
                 var diffEl = document.getElementById('ojDifficultyFilter');
+                var companyEl = document.getElementById('ojCompanyFilter');
                 var tagEl = document.getElementById('ojTagFilter');
                 var szEl = document.getElementById('ojPageSizeSelect');
                 if (searchEl && typeof saved.search === 'string') searchEl.value = saved.search;
                 if (diffEl && typeof saved.difficulty === 'string') diffEl.value = saved.difficulty;
+                if (companyEl && typeof saved.company === 'string') companyEl.value = saved.company;
                 if (tagEl && typeof saved.tag === 'string') tagEl.value = saved.tag;
                 if (szEl && saved.pageSize && [20,50,100].indexOf(parseInt(saved.pageSize)) !== -1) {
                     pageSize = parseInt(saved.pageSize);

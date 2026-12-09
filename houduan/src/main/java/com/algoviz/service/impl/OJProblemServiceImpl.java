@@ -4,10 +4,12 @@ import com.algoviz.entity.OJProblem;
 import com.algoviz.entity.PageResult;
 import com.algoviz.mapper.OJProblemMapper;
 import com.algoviz.service.OJProblemService;
+import com.algoviz.service.ProblemVersionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -25,22 +27,26 @@ public class OJProblemServiceImpl implements OJProblemService {
     @Autowired
     private OJProblemMapper problemMapper;
 
+    @Autowired
+    private ProblemVersionService problemVersionService;
+
     /**
      * 分页查询（数据库层面排序+分页）
      * 这是核心方法：先在数据库排序，再分页，保证数据正确性
      */
     @Override
     public PageResult<OJProblem> getProblemsByPage(
-        String keyword, 
-        String difficulty, 
+        String keyword,
+        String difficulty,
+        String company,
         String status,
         String sort, 
         String sortBy, 
         int page, 
         int size
     ) {
-        logger.info("分页查询 - keyword={}, difficulty={}, status={}, sort={}, sortBy={}, page={}, size={}", 
-            keyword, difficulty, status, sort, sortBy, page, size);
+        logger.info("分页查询 - keyword={}, difficulty={}, company={}, status={}, sort={}, sortBy={}, page={}, size={}",
+            keyword, difficulty, company, status, sort, sortBy, page, size);
         
         // 参数校验与默认值
         if (page <= 0) page = 1;
@@ -62,11 +68,11 @@ public class OJProblemServiceImpl implements OJProblemService {
         
         // 查询数据（数据库层面排序+分页）
         List<OJProblem> list = problemMapper.selectByCondition(
-            keyword, difficulty, status, safeSort, safeSortBy, offset, size
+            keyword, difficulty, company, status, safeSort, safeSortBy, offset, size
         );
-        
+
         // 查询总数
-        int total = problemMapper.countByCondition(keyword, difficulty, status);
+        int total = problemMapper.countByCondition(keyword, difficulty, company, status);
         
         logger.info("分页查询结果 - total={}, page={}, size={}, list.size={}", total, page, size, list.size());
         
@@ -138,12 +144,14 @@ public class OJProblemServiceImpl implements OJProblemService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void addProblem(OJProblem problem) {
         logger.info("添加新题目：{}", problem.getTitle());
 
         // === id 改用自增主键，不再手动 setId ===
         problem.setStatus("ACTIVE");
         problem.setSubmissionCount(0);
+        problem.setAcceptedCount(0);
         problem.setAcRate(0.0);
 
         // === null 兜底：避免 MySQL 8 NOT NULL 约束失败 ===
@@ -152,6 +160,9 @@ public class OJProblemServiceImpl implements OJProblemService {
         }
         if (problem.getTags() == null) {
             problem.setTags("");
+        }
+        if (problem.getCompanies() == null) {
+            problem.setCompanies("");
         }
         if (problem.getDescription() == null) {
             problem.setDescription("");
@@ -173,6 +184,7 @@ public class OJProblemServiceImpl implements OJProblemService {
         problem.setUpdatedAt(now);
 
         problemMapper.insertProblem(problem);
+        problemVersionService.createSnapshot(problem.getId(), "新增题目", "SYSTEM");
         logger.info("题目添加成功：id={}, problemNo={}", problem.getId(), problem.getProblemNo());
     }
 
@@ -232,12 +244,16 @@ public class OJProblemServiceImpl implements OJProblemService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateProblem(OJProblem problem) {
         logger.info("更新题目：{}", problem.getId());
 
         // === null 兜底 ===
         if (problem.getTags() == null) {
             problem.setTags("");
+        }
+        if (problem.getCompanies() == null) {
+            problem.setCompanies("");
         }
         if (problem.getDescription() == null) {
             problem.setDescription("");
@@ -251,14 +267,20 @@ public class OJProblemServiceImpl implements OJProblemService {
 
         problem.setUpdatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
         problemMapper.updateProblem(problem);
+        problemVersionService.createSnapshot(problem.getId(), "编辑题目", "SYSTEM");
 
         logger.info("题目更新成功：{}", problem.getId());
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean updateStatus(String id, String status) {
         logger.info("更新题目状态：id={}, status={}", id, status);
-        int rows = problemMapper.updateStatus(Long.valueOf(id), status);
+        Long problemId = Long.valueOf(id);
+        int rows = problemMapper.updateStatus(problemId, status);
+        if (rows > 0) {
+            problemVersionService.createSnapshot(problemId, "更新题目状态为 " + status, "SYSTEM");
+        }
         logger.info("题目状态更新{}：id={}", rows > 0 ? "成功" : "失败（题号不存在）", id);
         return rows > 0;
     }
