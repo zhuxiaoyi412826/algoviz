@@ -82,4 +82,17 @@
     <select id="findByUserIdAndProblemId" resultMap="SubmissionResultMap">
         SELECT * FROM submission WHERE user_id = #{userId} AND problem_id = #{problemId}
     </select>
+
+    <select id="countNormalAcceptedExcept" resultType="int">
+        SELECT COUNT(*)
+        FROM submission s
+        WHERE s.user_id = #{userId}
+          AND s.problem_id = #{problemId}
+          AND s.status IN ('AC', 'Accepted')
+          AND s.submission_id != #{submissionId}
+          AND NOT EXISTS (
+              SELECT 1 FROM algorithm_exam_submission es
+              WHERE es.submission_id = s.submission_id
+          )
+    </select>
 </mapper>

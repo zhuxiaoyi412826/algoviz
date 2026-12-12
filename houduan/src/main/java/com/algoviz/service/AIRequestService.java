@@ -24,6 +24,9 @@ public class AIRequestService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private AiUsageRecorder aiUsageRecorder;
+
     public HttpURLConnection createChatCompletion(AIConfigService.EffectiveConfig config,
                                                   List<ChatRequest.Message> messages,
                                                   boolean stream,
@@ -46,6 +49,10 @@ public class AIRequestService {
         request.put("model", config.getModel());
         request.put("messages", messages);
         request.put("stream", stream);
+        if (stream) {
+            // 流式响应默认不返回 usage，需显式开启，用于后台统计 Token 消耗
+            request.put("stream_options", Map.of("include_usage", true));
+        }
         request.put("max_tokens", maxTokensOverride != null ? maxTokensOverride : config.getMaxTokens());
         request.put("temperature", config.getTemperature());
         if (jsonResponse) {
@@ -68,7 +75,9 @@ public class AIRequestService {
             try (OutputStream os = connection.getOutputStream()) {
                 os.write(requestBody);
             }
-            return connection;
+            // 包装连接：响应读取完成后自动解析 usage 并记录到 ai_call_log
+            return new AiUsageRecordingConnection(connection, aiUsageRecorder,
+                    AiUsageContext.captureFromRequest(), config.getModel());
         } catch (IOException | RuntimeException e) {
             if (connection != null) {
                 connection.disconnect();

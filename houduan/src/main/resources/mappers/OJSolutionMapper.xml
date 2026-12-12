@@ -29,6 +29,10 @@
         <result column="status" property="status"/>
         <result column="created_at" property="createdAt"/>
         <result column="updated_at" property="updatedAt"/>
+        <result column="dislike_count" property="dislikeCount"/>
+        <result column="vote" property="vote"/>
+        <result column="incentive_awarded" property="incentiveAwarded"/>
+        <result column="reward_coin_amount" property="rewardCoinAmount"/>
     </resultMap>
 
     <sql id="cols">
@@ -41,15 +45,49 @@
     <!-- 用户侧：已发布题解列表（排除 DELETED/HIDDEN/blocked）—— 只返回列表小字段，不拉取 MEDIUMTEXT 大字段 -->
     <select id="selectPublishedBrief" resultMap="SolutionMap">
         SELECT
-            id, problem_id, problem_title, user_id, username, avatar,
-            title, format, complexity, code_lang,
-            like_count, view_count, comment_count, is_passed, is_featured,
-            audit_status, risk_level, status, created_at, updated_at
-        FROM oj_solution
-        WHERE problem_id = #{problemId}
-          AND status = 'PUBLISHED'
-          AND audit_status != 'blocked'
-        ORDER BY is_featured DESC, like_count DESC, created_at DESC
+            s.id, s.problem_id, s.problem_title, s.user_id, s.username, s.avatar,
+            s.title, s.format, s.complexity, s.code_lang,
+            s.like_count, s.view_count, s.comment_count, s.is_passed, s.is_featured,
+            s.audit_status, s.risk_level, s.status, s.created_at, s.updated_at,
+            (SELECT COUNT(*) FROM oj_solution_like d
+             WHERE d.target_type = 'SOLUTION_DISLIKE' AND d.target_id = s.id) AS dislike_count,
+            (SELECT CASE v.target_type
+                        WHEN 'SOLUTION' THEN 'LIKE'
+                        WHEN 'SOLUTION_DISLIKE' THEN 'DISLIKE'
+                    END
+             FROM oj_solution_like v
+             WHERE v.user_id = #{currentUserId} AND v.target_id = s.id
+               AND v.target_type IN ('SOLUTION', 'SOLUTION_DISLIKE')
+             ORDER BY v.id DESC LIMIT 1) AS vote
+        FROM oj_solution s
+        JOIN oj_problem p ON p.problem_no COLLATE utf8mb4_unicode_ci = CAST(s.problem_id AS CHAR) COLLATE utf8mb4_unicode_ci
+        WHERE s.problem_id = #{problemId}
+          AND s.status = 'PUBLISHED'
+          AND COALESCE(s.audit_status, 'none') IN ('none', 'logonly', 'passed')
+        <if test="tag != null and tag != ''">
+          AND FIND_IN_SET(#{tag}, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.tags,
+              '[', ''), ']', ''), '"', ''), '，', ','), ', ', ',')) &gt; 0
+        </if>
+        <if test="language != null and language != ''">
+          AND s.code_lang = #{language}
+        </if>
+        <if test="sort == 'featured'">
+          AND s.is_featured = 1
+        </if>
+        <choose>
+            <when test="sort == 'new'">
+                ORDER BY s.created_at DESC, s.id DESC
+            </when>
+            <when test="sort == 'featured'">
+                ORDER BY s.is_featured DESC, s.created_at DESC, s.id DESC
+            </when>
+            <otherwise>
+                ORDER BY s.is_featured DESC,
+                         (COALESCE(s.like_count, 0) - COALESCE(dislike_count, 0)) DESC,
+                         s.like_count DESC, s.view_count DESC,
+                         s.comment_count DESC, s.created_at DESC, s.id DESC
+            </otherwise>
+        </choose>
         LIMIT #{offset}, #{limit}
     </select>
 
@@ -57,33 +95,60 @@
         SELECT <include refid="cols"/> FROM oj_solution
         WHERE problem_id = #{problemId}
           AND status = 'PUBLISHED'
-          AND audit_status != 'blocked'
+          AND COALESCE(audit_status, 'none') IN ('none', 'logonly', 'passed')
         ORDER BY is_featured DESC, like_count DESC, created_at DESC
         LIMIT #{offset}, #{limit}
     </select>
 
     <select id="countPublished" resultType="int">
-        SELECT COUNT(*) FROM oj_solution
-        WHERE problem_id = #{problemId}
-          AND status = 'PUBLISHED'
-          AND audit_status != 'blocked'
+        SELECT COUNT(*)
+        FROM oj_solution s
+        JOIN oj_problem p ON p.problem_no COLLATE utf8mb4_unicode_ci = CAST(s.problem_id AS CHAR) COLLATE utf8mb4_unicode_ci
+        WHERE s.problem_id = #{problemId}
+          AND s.status = 'PUBLISHED'
+          AND COALESCE(s.audit_status, 'none') IN ('none', 'logonly', 'passed')
+        <if test="tag != null and tag != ''">
+          AND FIND_IN_SET(#{tag}, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.tags,
+              '[', ''), ']', ''), '"', ''), '，', ','), ', ', ',')) &gt; 0
+        </if>
+        <if test="language != null and language != ''">
+          AND s.code_lang = #{language}
+        </if>
+        <if test="sort == 'featured'">
+          AND s.is_featured = 1
+        </if>
+    </select>
+
+    <select id="selectPublishedLanguages" resultType="string">
+        SELECT DISTINCT s.code_lang
+        FROM oj_solution s
+        WHERE s.problem_id = #{problemId}
+          AND s.status = 'PUBLISHED'
+          AND COALESCE(s.audit_status, 'none') IN ('none', 'logonly', 'passed')
+          AND s.code_lang IS NOT NULL
+          AND TRIM(s.code_lang) != ''
+        ORDER BY s.code_lang
     </select>
 
     <!-- 后台：全量分页 -->
     <select id="selectByPage" resultMap="SolutionMap">
-        SELECT <include refid="cols"/> FROM oj_solution
+        SELECT s.*,
+               EXISTS(SELECT 1 FROM oj_solution_incentive i WHERE i.solution_id = s.id) AS incentive_awarded,
+               COALESCE((SELECT i.coin_amount FROM oj_solution_incentive i
+                         WHERE i.solution_id = s.id LIMIT 1), 0) AS reward_coin_amount
+        FROM oj_solution s
         <where>
             <if test="keyword != null and keyword != ''">
-                AND (title LIKE CONCAT('%', #{keyword}, '%')
-                     OR problem_title LIKE CONCAT('%', #{keyword}, '%')
-                     OR username LIKE CONCAT('%', #{keyword}, '%'))
+                AND (s.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR s.problem_title LIKE CONCAT('%', #{keyword}, '%')
+                     OR s.username LIKE CONCAT('%', #{keyword}, '%'))
             </if>
             <if test="auditStatus != null and auditStatus != ''">
-                AND audit_status = #{auditStatus}
+                AND s.audit_status = #{auditStatus}
             </if>
-            AND status != 'DELETED'
+            AND s.status != 'DELETED'
         </where>
-        ORDER BY created_at DESC
+        ORDER BY s.created_at DESC
         LIMIT #{offset}, #{limit}
     </select>
 
@@ -105,6 +170,16 @@
     <select id="selectById" resultMap="SolutionMap">
         SELECT <include refid="cols"/> FROM oj_solution WHERE id = #{id}
     </select>
+
+    <select id="selectByIdForUpdate" resultMap="SolutionMap">
+        SELECT <include refid="cols"/> FROM oj_solution WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <update id="updateFeatured">
+        UPDATE oj_solution
+        SET is_featured = #{featured}, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
 
     <select id="selectByUserAndProblem" resultMap="SolutionMap">
         SELECT <include refid="cols"/> FROM oj_solution
@@ -159,7 +234,9 @@
     </update>
 
     <update id="incrementLikeCount">
-        UPDATE oj_solution SET like_count = like_count + #{delta} WHERE id = #{id}
+        UPDATE oj_solution
+        SET like_count = GREATEST(COALESCE(like_count, 0) + #{delta}, 0)
+        WHERE id = #{id}
     </update>
 
     <update id="incrementCommentCount">

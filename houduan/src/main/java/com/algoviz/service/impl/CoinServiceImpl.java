@@ -1,5 +1,6 @@
 package com.algoviz.service.impl;
 
+import com.algoviz.commerce.service.CoinAccountService;
 import com.algoviz.common.exception.BusinessException;
 import com.algoviz.entity.CoinProduct;
 import com.algoviz.entity.CoinPurchase;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class CoinServiceImpl implements CoinService {
@@ -27,6 +29,9 @@ public class CoinServiceImpl implements CoinService {
 
     @Autowired
     private UserMapper userMapper;
+
+    @Autowired
+    private CoinAccountService coinAccountService;
 
     @Override
     public List<CoinProduct> getActiveProducts() {
@@ -73,9 +78,11 @@ public class CoinServiceImpl implements CoinService {
             return result;
         }
 
-        // 4. 原子扣币：余额判断与扣减在同一条 SQL 内完成，并发购买不会丢失更新/扣成负数
-        int deducted = userMapper.deductCoins(userId.intValue(), price);
-        if (deducted == 0) {
+        // 4. 统一金币账户扣减并记录流水，余额判断与扣减保持原子性
+        try {
+            coinAccountService.deduct(userId, "PRODUCT_PURCHASE", UUID.randomUUID().toString(), price,
+                    "购买商品《" + product.getProductName() + "》");
+        } catch (IllegalStateException e) {
             result.put("success", false);
             result.put("message", "硬币余额不足或账户状态异常，请刷新余额后重试");
             result.put("currentCoins", currentCoins);

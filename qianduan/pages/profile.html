@@ -674,7 +674,7 @@
                 <a href="../pages/algorithms.html" class="nav-link">算法演示</a>
                 <a href="../pages/oj-list.html" class="nav-link">在线OJ</a>
                 <a href="../pages/interview-list.html" class="nav-link">面试题目</a>
-                <a href="../pages/exam.html" class="nav-link">模拟考试</a>
+                <a href="../pages/learning.html" class="nav-link">学习</a>
                 <a href="../pages/products.html" class="nav-link">商品</a>
                 <a href="../pages/ai.html" class="nav-link ai-link">
                     <span>✨</span> AI助手
@@ -1344,6 +1344,18 @@
                                 </a>
                             </li>
                             <li class="profile-menu-item">
+                                <a href="#vip" class="profile-menu-link" data-section="vip">
+                                    <span class="profile-menu-icon">VIP</span>
+                                    <span>会员与权益</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
+                                <a href="#benefits" class="profile-menu-link" data-section="benefits">
+                                    <span class="profile-menu-icon">券</span>
+                                    <span>优惠券与发票</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
                                 <a href="#orders" class="profile-menu-link" data-section="orders">
                                     <span class="profile-menu-icon">📋</span>
                                     <span>我的订单</span>
@@ -1352,13 +1364,13 @@
                             <li class="profile-menu-item">
                                 <a href="#coins" class="profile-menu-link" data-section="coins">
                                     <span class="profile-menu-icon">🪙</span>
-                                    <span>硬币余额</span>
+                                    <span>金币余额</span>
                                 </a>
                             </li>
                             <li class="profile-menu-item">
                                 <a href="#coin-logs" class="profile-menu-link" data-section="coin-logs">
                                     <span class="profile-menu-icon">📊</span>
-                                    <span>硬币消耗记录</span>
+                                    <span>金币流水</span>
                                 </a>
                             </li>
                             <li class="profile-menu-item">
@@ -1390,6 +1402,12 @@
                                     <span class="profile-menu-icon">🔔</span>
                                     <span>消息中心</span>
                                     <span id="messageUnreadBadge" style="display:none; margin-left:auto; background:#ef4444; color:#fff; font-size:0.7rem; border-radius:10px; padding:1px 7px;">0</span>
+                                </a>
+                            </li>
+                            <li class="profile-menu-item">
+                                <a href="#feed" class="profile-menu-link" data-section="feed">
+                                    <span class="profile-menu-icon">动</span>
+                                    <span>关注动态</span>
                                 </a>
                             </li>
                             <li class="profile-menu-item">
@@ -1466,7 +1484,7 @@
                                         <span id="profileSaveMsg" style="font-size:0.9rem; display:none;"></span>
                                     </div>
                                     <div class="profile-info-item">
-                                        <span class="profile-info-label">硬币余额：</span>
+                                        <span class="profile-info-label">金币余额：</span>
                                         <span class="profile-info-value" id="profileCoins">0</span>
                                         <span class="profile-info-value" style="color:#999; font-size:0.8rem;">（不可修改）</span>
                                     </div>
@@ -1587,10 +1605,12 @@
                         
                         <!-- 我的订单 -->
                         <div id="orders-section" class="profile-section-content" style="display: none;">
-                            <h2>我的订单</h2>
-                            <div class="profile-card">
-                                <p>暂无订单记录</p>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                                <h2 style="margin:0;">我的订单</h2>
+                                <button type="button" class="commerce-btn" id="commerceOrdersRefresh">刷新订单</button>
                             </div>
+                            <p style="color:var(--text-secondary);">人民币金额按元显示，金币为整数。发票仅可针对已履约、未退款的人民币订单申请一次。</p>
+                            <div id="commerceOrders" aria-live="polite"><div class="profile-card">正在加载订单...</div></div>
                         </div>
                         
                         <!-- 产品/服务 -->
@@ -1603,10 +1623,12 @@
                         
                         <!-- VIP会员 -->
                         <div id="vip-section" class="profile-section-content" style="display: none;">
-                            <h2>VIP会员</h2>
-                            <div class="profile-card">
-                                <p>您当前不是VIP会员</p>
-                            </div>
+                            <h2>会员与权益</h2>
+                            <div id="commerceMembership" aria-live="polite"><div class="profile-card">正在加载会员信息...</div></div>
+                            <h3>我的永久权益</h3>
+                            <div id="commerceEntitlements" aria-live="polite"><div class="profile-card">正在加载权益...</div></div>
+                            <h3>会员开通记录</h3>
+                            <div id="commerceMembershipRecords"></div>
                         </div>
                         
                         <!-- 一对一答疑 -->
@@ -1617,12 +1639,27 @@
                             </div>
                         </div>
                         
-                        <!-- 福利/赠品 -->
+                        <!-- 优惠券与发票 -->
                         <div id="benefits-section" class="profile-section-content" style="display: none;">
-                            <h2>福利/赠品</h2>
-                            <div class="profile-card">
-                                <p>暂无福利或赠品</p>
+                            <h2>优惠券与发票</h2>
+                            <h3>我的优惠券</h3>
+                            <div id="commerceCoupons" aria-live="polite"><div class="profile-card">正在加载优惠券...</div></div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                                <h3 style="margin:0;">发票记录</h3><a class="commerce-btn" href="products.html">前往领券中心</a>
                             </div>
+                            <div id="commerceInvoices" aria-live="polite"><div class="profile-card">正在加载发票...</div></div>
+                            <form class="profile-card" id="commerceInvoiceForm" style="display:none;">
+                                <h3>申请发票</h3>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+                                    <label>订单号<input class="form-input" id="invoiceOrderId" name="orderId" readonly required></label>
+                                    <label>发票类型<select class="form-input" id="invoiceType"><option value="PERSONAL">个人</option><option value="ENTERPRISE">企业</option></select></label>
+                                    <label>发票抬头<input class="form-input" id="invoiceTitle" minlength="2" maxlength="200" required></label>
+                                    <label id="invoiceTaxRow" style="display:none;">企业税号<input class="form-input" id="invoiceTaxNo" maxlength="20" pattern="[A-Z0-9]{15,20}"></label>
+                                    <label>接收邮箱<input class="form-input" id="invoiceEmail" type="email" required></label>
+                                </div>
+                                <div style="display:flex;gap:10px;margin-top:14px;"><button type="submit" class="commerce-btn primary" id="invoiceSubmitBtn">提交申请</button><button type="button" class="commerce-btn" id="invoiceCancelBtn">取消</button></div>
+                                <div id="invoiceFormMessage" role="status" style="margin-top:10px;"></div>
+                            </form>
                         </div>
                         
                         <!-- QQ交流群 -->
@@ -1642,36 +1679,36 @@
                             </div>
                         </div>
                         
-                        <!-- 硬币余额 -->
+                        <!-- 金币余额 -->
                         <div id="coins-section" class="profile-section-content" style="display: none;">
-                            <h2>🪙 硬币余额</h2>
+                            <h2>金币余额</h2>
                             <div class="profile-card" style="background:linear-gradient(135deg,#f59e0b,#f97316);color:white;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
                                     <div>
-                                        <div style="font-size:0.9rem;opacity:0.9;">当前硬币余额</div>
+                                        <div style="font-size:0.9rem;opacity:0.9;">当前金币余额</div>
                                         <div style="font-size:2.5rem;font-weight:700;" id="userCoinBalance">--</div>
                                     </div>
                                     <div style="text-align:right;">
-                                        <div style="font-size:0.9rem;opacity:0.9;">累计消耗</div>
-                                        <div style="font-size:1.5rem;font-weight:600;" id="userCoinSpent">--</div>
+                                        <div style="font-size:0.9rem;opacity:0.9;">累计获得 / 消耗</div>
+                                        <div style="font-size:1.25rem;font-weight:600;"><span id="userCoinEarned">--</span> / <span id="userCoinSpent">--</span></div>
                                     </div>
                                 </div>
                             </div>
                             <div class="profile-card">
-                                <p style="color:var(--text-secondary);font-size:0.9rem;">
-                                    💡 每位用户初始拥有 1000 硬币，可在
-                                    <a href="products.html" style="color:#f59e0b;">商品中心</a>
-                                    使用硬币购买学习资料。
-                                </p>
+                                <div id="commerceCoinRules" style="color:var(--text-secondary);font-size:0.9rem;line-height:1.8;">金币可用于解锁会员、会员题目和学习题单，也可打赏优质题解。</div>
+                                <a href="products.html" style="color:#d97706;">前往商品中心</a>
                             </div>
                         </div>
 
-                        <!-- 硬币消耗记录 -->
+                        <!-- 金币流水 -->
                         <div id="coin-logs-section" class="profile-section-content" style="display: none;">
-                            <h2>📊 硬币消耗记录</h2>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><h2 style="margin:0;">金币流水</h2><button type="button" class="commerce-btn" id="commerceCoinsRefresh">刷新流水</button></div>
                             <div class="profile-card">
                                 <div id="coinPurchaseList" style="display:flex;flex-direction:column;gap:0.75rem;">
                                     <p style="color:var(--text-secondary);">加载中...</p>
+                                </div>
+                                <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px;">
+                                    <button type="button" class="commerce-btn" id="coinLedgerPrev">上一页</button><span id="coinLedgerPage">第 1 页</span><button type="button" class="commerce-btn" id="coinLedgerNext">下一页</button>
                                 </div>
                             </div>
                         </div>
@@ -1831,6 +1868,22 @@
                             <div id="messageList" class="profile-card"><div class="growth-empty">加载中...</div></div>
                         </div>
 
+                        <!-- 关注动态 -->
+                        <div id="feed-section" class="profile-section-content" style="display: none;">
+                            <div class="growth-header">
+                                <div>
+                                    <h2>关注动态</h2>
+                                    <p>查看关注作者发布的新题解和首次 AC 记录。</p>
+                                </div>
+                                <div class="growth-actions">
+                                    <button type="button" class="growth-btn" id="feedRefreshBtn">刷新</button>
+                                </div>
+                            </div>
+                            <div id="feedMessage" class="growth-message" role="status"></div>
+                            <div id="feedList" class="profile-card"><div class="growth-empty">进入关注动态后加载</div></div>
+                            <div id="feedPager" class="growth-actions" style="justify-content:center;margin-top:1rem;"></div>
+                        </div>
+
                         <!-- 错题本 -->
                         <div id="wrong-book-section" class="profile-section-content" style="display: none;">
                             <div class="growth-header">
@@ -1927,6 +1980,20 @@
                                     <button type="button" class="growth-btn primary" id="reportWeeklyBtn">生成 AI 周报</button>
                                 </div>
                             </div>
+                            <article class="profile-card" id="publicFollowCard" style="display:none;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+                                    <div>
+                                        <h3 id="publicFollowName" style="margin:0 0 0.35rem;">用户主页</h3>
+                                        <div class="growth-muted">关注后可及时查看新题解与首次 AC 动态</div>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+                                        <span>粉丝 <strong id="publicFollowerCount">--</strong></span>
+                                        <span>关注 <strong id="publicFollowingCount">--</strong></span>
+                                        <button type="button" class="growth-btn primary" id="publicFollowBtn">关注</button>
+                                    </div>
+                                </div>
+                                <div id="publicFollowMessage" class="growth-message" role="status"></div>
+                            </article>
                             <div id="reportMessage" class="growth-message" role="status"></div>
                             <div class="growth-stat-grid">
                                 <div class="growth-stat"><div class="growth-stat-label">通过题目</div><div class="growth-stat-value" id="reportSolved">--</div></div>
@@ -2268,7 +2335,7 @@
                 });
             });
 
-            loadCoinData();
+            if (!window.Commerce) loadCoinData();
             
             // 头像选择
             const avatarOptions = document.querySelectorAll('.avatar-option');
@@ -2424,7 +2491,12 @@
             leaderboardType: 'solved',
             leaderboardRange: 'all',
             reportLoaded: false,
-            reportData: null
+            reportData: null,
+            feedLoaded: false,
+            feedLoading: false,
+            feedPage: 1,
+            feedPageSize: 10,
+            feedTotal: 0
         };
         var planStatusLabels = { DRAFT: '草稿', ACTIVE: '进行中', COMPLETED: '已完成', ARCHIVED: '已归档' };
         var difficultyLabels = { easy: '简单', medium: '中等', hard: '困难', EASY: '简单', MEDIUM: '中等', HARD: '困难' };
@@ -2460,6 +2532,26 @@
                 throw new Error(result.message || (response.status === 401 ? '请先登录后再操作' : '请求失败（' + response.status + '）'));
             }
             return result.data;
+        }
+        // 关注与动态接口仅使用 HttpSession，不发送可伪造的本地用户 ID。
+        async function communityRequest(path, options) {
+            options = options || {};
+            var response = await fetch(apiBase() + path, {
+                method: options.method || 'GET',
+                credentials: 'include',
+                headers: options.body ? { 'Content-Type': 'application/json' } : {},
+                body: options.body ? JSON.stringify(options.body) : undefined
+            });
+            var result = await response.json().catch(function () { return {}; });
+            if (response.status === 401 || Number(result.code) === 401) {
+                var loginError = new Error('请先登录后再操作');
+                loginError.loginRequired = true;
+                throw loginError;
+            }
+            if (!response.ok || result.success === false) {
+                throw new Error(result.message || '请求失败（' + response.status + '）');
+            }
+            return result.data || {};
         }
         function today() {
             var date = new Date();
@@ -3285,6 +3377,7 @@
             el('reportVisitors').textContent = (Number(visits.visitors) || 0) + ' 人';
             renderProgress(report.progress);
             el('reportSubtitle').textContent = (report.nickname || report.username || '该用户') + ' 的学习数据：提交热力图、难度分布、标签雷达与 AI 复盘周报。';
+            el('publicFollowName').textContent = (report.nickname || report.username || '用户') + ' 的主页';
             renderHeatmap(report.heatmap);
             renderDifficulty(report.difficulty);
             renderRadar(report.tags);
@@ -3350,6 +3443,136 @@
             }
         }
 
+        function feedProblemNumber(item) {
+            var problem = item.problem || {};
+            return item.problemNo || item.problem_no || item.problemId || problem.problemNo || problem.problem_no || problem.id || '';
+        }
+
+        function renderFeedItem(item) {
+            var type = String(item.type || item.feedType || item.eventType || '').toUpperCase();
+            var solution = item.solution || {};
+            var isSolutionEvent = type.indexOf('SOLUTION') !== -1;
+            var solutionId = item.solutionId || solution.id || (isSolutionEvent ? item.targetId : '') || '';
+            var isSolution = isSolutionEvent || !!solutionId;
+            var user = item.user || item.author || {};
+            var actor = item.actorName || item.nickname || item.username || item.authorName || user.nickname || user.username || '关注用户';
+            var problemNumber = feedProblemNumber(item);
+            var title = isSolution
+                ? (item.solutionTitle || solution.title || item.title || item.problemTitle || problem.title || '新题解')
+                : (item.problemTitle || problem.title || item.title || '题目');
+            var href = 'oj-list.html';
+            if (isSolution && solutionId && problemNumber) {
+                href = 'oj.html?id=' + encodeURIComponent(problemNumber) + '&solutionId=' + encodeURIComponent(solutionId);
+            } else if (problemNumber) {
+                href = 'oj.html?id=' + encodeURIComponent(problemNumber);
+            }
+            var time = String(item.createdAt || item.time || item.created_at || '').replace('T', ' ').slice(0, 16);
+            return '<a href="' + escapeHtml(href) + '" style="display:block;padding:0.9rem 0;border-bottom:1px solid var(--border-color);color:inherit;text-decoration:none;">'
+                + '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;"><div><strong>' + escapeHtml(actor) + '</strong> <span class="growth-muted">' + (isSolution ? '发布了新题解' : '首次通过题目') + '</span></div>'
+                + '<span class="growth-muted" style="white-space:nowrap;">' + escapeHtml(time) + '</span></div>'
+                + '<div style="margin-top:0.45rem;color:#667eea;font-weight:600;">' + escapeHtml(title) + '</div>'
+                + (problemNumber ? '<div class="growth-muted" style="margin-top:0.25rem;">题目 #' + escapeHtml(problemNumber) + '</div>' : '')
+                + '</a>';
+        }
+
+        function renderFeedPager() {
+            var totalPages = Math.ceil(state.feedTotal / state.feedPageSize);
+            var pager = el('feedPager');
+            if (totalPages <= 1) {
+                pager.innerHTML = '';
+                return;
+            }
+            pager.innerHTML = '<button type="button" class="growth-btn small" data-feed-page="' + (state.feedPage - 1) + '"' + (state.feedPage <= 1 ? ' disabled' : '') + '>上一页</button>'
+                + '<span class="growth-muted" style="align-self:center;">第 ' + state.feedPage + ' / ' + totalPages + ' 页，共 ' + state.feedTotal + ' 条</span>'
+                + '<button type="button" class="growth-btn small" data-feed-page="' + (state.feedPage + 1) + '"' + (state.feedPage >= totalPages ? ' disabled' : '') + '>下一页</button>';
+        }
+
+        async function loadFeed(page) {
+            if (state.feedLoading) return;
+            state.feedLoading = true;
+            state.feedPage = Math.max(1, Number(page) || 1);
+            el('feedList').innerHTML = '<div class="growth-empty">正在加载关注动态...</div>';
+            el('feedMessage').style.display = 'none';
+            try {
+                var data = await communityRequest('/api/feed?page=' + state.feedPage + '&pageSize=' + state.feedPageSize);
+                var list = data.list || [];
+                state.feedTotal = Number(data.total) || 0;
+                var totalPages = Math.ceil(state.feedTotal / state.feedPageSize);
+                if (state.feedTotal > 0 && state.feedPage > totalPages) {
+                    state.feedLoading = false;
+                    await loadFeed(totalPages);
+                    return;
+                }
+                state.feedLoaded = true;
+                el('feedList').innerHTML = list.length
+                    ? list.map(renderFeedItem).join('')
+                    : '<div class="growth-empty" style="padding:2rem 0;">暂无关注动态，去题解详情关注感兴趣的作者吧。</div>';
+                renderFeedPager();
+            } catch (error) {
+                state.feedLoaded = false;
+                el('feedList').innerHTML = '<div class="growth-empty">' + escapeHtml(error.message) + '</div>';
+                el('feedPager').innerHTML = '';
+                el('feedMessage').textContent = error.message;
+                el('feedMessage').style.display = 'block';
+                el('feedMessage').classList.add('error');
+            } finally {
+                state.feedLoading = false;
+            }
+        }
+
+        function renderPublicFollow(data) {
+            data = data || {};
+            var button = el('publicFollowBtn');
+            if (data.following != null) {
+                var following = !!data.following;
+                button.dataset.following = String(following);
+                button.textContent = following ? '取消关注' : '关注';
+                button.classList.toggle('primary', !following);
+            }
+            if (data.followerCount != null) el('publicFollowerCount').textContent = Number(data.followerCount) || 0;
+            if (data.followingCount != null) el('publicFollowingCount').textContent = Number(data.followingCount) || 0;
+        }
+
+        async function loadPublicFollow(uid) {
+            var button = el('publicFollowBtn');
+            button.disabled = true;
+            try {
+                var data = await communityRequest('/api/follows/' + encodeURIComponent(uid));
+                renderPublicFollow(data);
+                el('publicFollowMessage').style.display = 'none';
+            } catch (error) {
+                el('publicFollowMessage').textContent = '关注统计暂时无法加载';
+                el('publicFollowMessage').style.display = 'block';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function setupPublicFollow(uid) {
+            el('publicFollowCard').style.display = 'block';
+            var button = el('publicFollowBtn');
+            try {
+                var user = JSON.parse(localStorage.getItem('userInfo') || '{}');
+                if (String(user.id || user.userId || '') === String(uid)) button.style.display = 'none';
+            } catch (e) { /* 本地信息只控制自己主页的按钮显示 */ }
+            button.onclick = async function () {
+                var following = button.dataset.following === 'true';
+                button.disabled = true;
+                try {
+                    var data = await communityRequest('/api/follows/' + encodeURIComponent(uid), { method: following ? 'DELETE' : 'PUT' });
+                    renderPublicFollow(data);
+                    el('publicFollowMessage').style.display = 'none';
+                } catch (error) {
+                    el('publicFollowMessage').textContent = error.message;
+                    el('publicFollowMessage').style.display = 'block';
+                    window.alert(error.message);
+                } finally {
+                    button.disabled = false;
+                }
+            };
+            loadPublicFollow(uid);
+        }
+
         function setupPublicReportView(uid) {
             var sidebar = document.querySelector('.profile-sidebar');
             if (sidebar) sidebar.style.display = 'none';
@@ -3359,6 +3582,7 @@
             el('learning-report-section').style.display = 'block';
             el('reportWeeklyBtn').style.display = 'none';
             el('reportShareBtn').style.display = 'none';
+            setupPublicFollow(uid);
             loadLearningReport(uid);
         }
 
@@ -3377,6 +3601,12 @@
                 } catch (error) { /* 提示由列表兜底 */ }
             });
             el('wrongBookRefreshBtn').addEventListener('click', loadWrongBook);
+            el('feedRefreshBtn').addEventListener('click', function () { loadFeed(state.feedPage); });
+            el('feedPager').addEventListener('click', function (event) {
+                var button = event.target.closest('[data-feed-page]');
+                if (!button || button.disabled) return;
+                loadFeed(Number(button.dataset.feedPage));
+            });
             el('leaderboardRefreshBtn').addEventListener('click', loadLeaderboard);
             el('leaderboardTypeTabs').addEventListener('click', function (event) {
                 var button = event.target.closest('[data-lb-type]');
@@ -3452,6 +3682,7 @@
                     if (link.dataset.section === 'growth' && !state.growthLoaded) loadGrowth();
                     if (link.dataset.section === 'problem-lists' && !state.listsLoaded) loadProblemLists();
                     if (link.dataset.section === 'notification' && !state.messageLoaded) loadMessages();
+                    if (link.dataset.section === 'feed' && !state.feedLoaded) loadFeed(1);
                     if (link.dataset.section === 'wrong-book' && !state.wrongBookLoaded) loadWrongBook();
                     if (link.dataset.section === 'leaderboard' && !state.leaderboardLoaded) loadLeaderboard();
                     if (link.dataset.section === 'learning-report' && !state.reportLoaded) loadLearningReport();
@@ -3469,6 +3700,8 @@
         else init();
     })();
     </script>
+    <script src="../js/commerce.js"></script>
+    <script src="../js/profile-commerce.js"></script>
     <!-- 密码框「查看密码」开关（自动作用于本页所有 input[type=password]） -->
     <script src="../js/password-toggle.js" defer></script>
 </body>

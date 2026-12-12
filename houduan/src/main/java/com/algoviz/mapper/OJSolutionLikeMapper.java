@@ -16,4 +16,8 @@ public interface OJSolutionLikeMapper {
     int deleteByUserAndTarget(@Param("userId") Long userId,
                               @Param("targetType") String targetType,
                               @Param("targetId") Long targetId);
+
+    int countByTarget(@Param("targetType") String targetType, @Param("targetId") Long targetId);
+
+    String selectVote(@Param("userId") Long userId, @Param("targetId") Long targetId);
 }

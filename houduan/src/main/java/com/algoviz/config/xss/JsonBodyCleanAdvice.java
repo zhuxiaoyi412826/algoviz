@@ -130,7 +130,7 @@ public class JsonBodyCleanAdvice extends RequestBodyAdviceAdapter {
             for (Map.Entry<Object, Object> e : entries) {
                 Object v = e.getValue();
                 if (v instanceof String s) {
-                    m.put(e.getKey(), cleanString(s));
+                    m.put(e.getKey(), isRawCodeField(String.valueOf(e.getKey())) ? s : cleanString(s));
                 } else {
                     cleanObject(v, visited);
                 }
@@ -150,6 +150,8 @@ public class JsonBodyCleanAdvice extends RequestBodyAdviceAdapter {
                 Object val = f.get(obj);
                 if (val == null) continue;
                 if (val instanceof String s) {
+                    // 源码不能经过 HTML 清洗，否则 Java/C++ 泛型会被当作标签删除
+                    if (isRawCodeField(f.getName())) continue;
                     // 区分字段类型：description/solution/content 等富文本字段用 relaxed 白名单
                     // 其余字符串（name/title/tag/username 等）用最严格 Safelist.none 清洗
                     String cleaned = isRichTextField(f.getName()) ? cleanRich(s) : cleanText(s);
@@ -161,6 +163,10 @@ public class JsonBodyCleanAdvice extends RequestBodyAdviceAdapter {
                 // 不可访问字段跳过
             }
         }
+    }
+
+    private static boolean isRawCodeField(String name) {
+        return "code".equals(name);
     }
 
     /** 自定义 DTO 字段名命中以下关键字视为富文本 → 用宽松白名单（保留 h1/code/table 等标签） */

@@ -12,7 +12,7 @@
  *        - 版权信息（copyright）
  *        - ICP 备案号（自动跳转 beian.miit.gov.cn）
  *        - GitHub 链接（有链接才显示 GitHub 图标入口）
- *        - 更新日志 / 建议我 两个入口（始终保留）
+ *        - 更新日志 / 建议我 / 公告入口（公告组件已加载时显示）
  *   3) API 失败时保留原 footer 硬编码内容，不会空白
  */
 (function () {
@@ -278,14 +278,18 @@
 
     var changelogHtml = '<a href="' + root + 'pages/changelog.html" class="footer-link">更新日志</a>'
     var suggestionHtml = '<a href="' + root + 'pages/suggestion.html" class="footer-link">建议我</a>'
+    var announcementHtml = typeof window.openAnnouncementPanel === 'function'
+      ? '<a href="javascript:void(0)" id="footer-announcement" class="footer-link" onclick="openAnnouncementPanel()">📢 公告</a>'
+      : ''
 
-    // 组合：copyright 之后按 ICP / GitHub / 更新日志 / 建议我 的顺序，中间竖线分隔
+    // 组合：copyright 之后按 ICP / GitHub / 更新日志 / 建议我 / 公告 的顺序，中间竖线分隔
     var items = [
       '<span>' + copyright + '</span>',
       icpHtml,
       githubHtml,
       changelogHtml,
-      suggestionHtml
+      suggestionHtml,
+      announcementHtml
     ].filter(function (x) { return x && x.length > 0 })
 
     var bottomHtml = items.join('\n                    <span class="footer-divider">|</span>\n                    ')

@@ -38,6 +38,15 @@
         .exam-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
         .exam-head h1 { font-size: 24px; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
         .exam-sub { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+        .exam-back {
+            display: inline-flex; align-items: center; gap: 6px;
+            margin-bottom: 10px; padding: 5px 12px;
+            border: 1px solid var(--border); border-radius: 8px;
+            background: var(--bg-card); color: var(--text-secondary);
+            font-size: 13px; text-decoration: none;
+            transition: color .18s ease, border-color .18s ease;
+        }
+        .exam-back:hover { color: #667eea; border-color: #667eea; }
         .btn-primary {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: #fff; border: none; border-radius: 10px; padding: 10px 18px;
@@ -230,6 +239,46 @@
             font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; color: var(--text-primary);
             background: rgba(16,185,129,.08); border-radius: 8px; padding: 12px 14px;
         }
+
+        /* 算法竞赛 */
+        .exam-type-tabs { display: flex; gap: 10px; margin-bottom: 14px; }
+        .exam-type-btn {
+            flex: 1; max-width: 240px; padding: 12px 18px; border-radius: 12px; cursor: pointer;
+            border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary);
+            font-size: 14px; font-weight: 600; text-align: left; transition: all .18s;
+        }
+        .exam-type-btn small { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 400; }
+        .exam-type-btn.active { border-color: #667eea; color: #667eea; background: rgba(102,126,234,.1); }
+        .dot.judging { background: #60a5fa; }
+        .dot.failed { background: #ef4444; }
+        .status-pill.judging { color: #3b82f6; background: rgba(59,130,246,.14); }
+        .status-pill.failed { color: #ef4444; background: rgba(239,68,68,.13); }
+        .code-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 0 8px; }
+        .code-toolbar-left, .code-toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .code-language { padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); color: var(--text-primary); }
+        .code-editor {
+            width: 100%; min-height: 390px; resize: vertical; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--bg-dark); color: var(--text-primary); padding: 16px; outline: none;
+            font: 13.5px/1.7 'Fira Code', monospace; tab-size: 4; white-space: pre; overflow: auto;
+        }
+        .code-editor:focus { border-color: #667eea; }
+        .sample-input { width: 100%; min-height: 72px; resize: vertical; margin-top: 8px; font-family: 'Fira Code', monospace; }
+        .judge-result { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--bg-card-hover); }
+        .judge-result.empty { color: var(--text-secondary); font-size: 12.5px; }
+        .judge-status { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+        .judge-status.ac { color: #10b981; }
+        .judge-status.failed { color: #ef4444; }
+        .judge-status.judging { color: #3b82f6; }
+        .judge-detail { max-height: 180px; overflow: auto; white-space: pre-wrap; font: 12px/1.6 'Fira Code', monospace; color: var(--text-secondary); }
+        .submission-history { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+        .submission-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 7px 0; font-size: 12px; color: var(--text-secondary); }
+        .submission-row + .submission-row { border-top: 1px dashed var(--border); }
+        .record-code { max-height: 260px; overflow: auto; padding: 12px; border-radius: 8px; background: var(--bg-dark); color: var(--text-primary); white-space: pre-wrap; font: 12px/1.6 'Fira Code', monospace; }
+        @media (max-width: 600px) {
+            .exam-type-tabs { flex-direction: column; }
+            .exam-type-btn { max-width: none; }
+            .code-editor { min-height: 320px; }
+        }
     </style>
 </head>
 <body onload="initTheme()">
@@ -246,7 +295,7 @@
                 <a href="../pages/algorithms.html" class="nav-link">算法演示</a>
                 <a href="../pages/oj-list.html" class="nav-link">在线OJ</a>
                 <a href="../pages/interview-list.html" class="nav-link">面试题目</a>
-                <a href="../pages/exam.html" class="nav-link active">模拟考试</a>
+                <a href="../pages/learning.html" class="nav-link active">学习</a>
                 <a href="../pages/products.html" class="nav-link">商品</a>
                 <a href="../pages/ai.html" class="nav-link ai-link">
                     <span>✨</span> AI助手
@@ -303,13 +352,20 @@
     <div class="exam-wrap">
         <div class="exam-head">
             <div>
+                <a href="../pages/learning.html" class="exam-back">← 返回学习中心</a>
                 <h1>📝 模拟考试</h1>
-                <div class="exam-sub">AI 只从现有面试题库抽题，按知识点分组并重排出题顺序，不会额外编造题目</div>
+                <div class="exam-sub" id="examSubtitle">面试题交卷后对照答案自评；算法竞赛支持 Java 在线编程与逐题判题</div>
             </div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <div id="examHeadActions" style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn-ghost" id="randomGenerateBtn" style="display:none;">随机组卷</button>
                 <button class="btn-primary" id="aiGenerateBtn">✨ AI 智能组卷</button>
                 <button class="btn-ghost" id="refreshBtn">刷新</button>
             </div>
+        </div>
+
+        <div class="exam-type-tabs" id="examTypeTabs">
+            <button class="exam-type-btn active" data-mode="INTERVIEW">面试题考试<small>文字作答 · 交卷后自评</small></button>
+            <button class="exam-type-btn" data-mode="ALGORITHM">算法竞赛<small>Java 在线编程 · OJ 逐题判题</small></button>
         </div>
 
         <div class="exam-tabs">
@@ -350,7 +406,7 @@
             <div id="catalogView">
                 <div class="catalog-head">
                     <div class="catalog-title">答题卡</div>
-                    <div class="catalog-legend">
+                    <div class="catalog-legend" id="catalogLegend">
                         <span class="legend-item"><i class="dot unread"></i>未作答</span>
                         <span class="legend-item"><i class="dot answered"></i>已作答</span>
                         <span class="legend-item"><i class="dot flagged"></i>已标记</span>
@@ -387,8 +443,8 @@
     <!-- AI 组卷弹窗 -->
     <div class="modal-mask" id="aiModal">
         <div class="modal">
-            <div class="modal-title">AI 智能组卷</div>
-            <div class="modal-sub">题目全部来自现有面试题库，AI 仅负责选题顺序与知识点分组</div>
+            <div class="modal-title" id="generateModalTitle">AI 智能组卷</div>
+            <div class="modal-sub" id="generateModalSub">题目全部来自现有面试题库，AI 仅负责选题顺序与知识点分组</div>
 
             <div class="form-row">
                 <label class="form-label">试卷标题（可留空，AI 会生成）</label>
@@ -440,9 +496,15 @@
                 <div class="kp-box" id="kpBox"></div>
             </div>
 
-            <div class="form-row">
-                <label class="form-label">考试时长（分钟）</label>
-                <input class="form-input" id="aiTimeLimit" type="number" min="5" max="300" value="60" style="max-width:160px;">
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div>
+                    <label class="form-label">考试时长（分钟）</label>
+                    <input class="form-input" id="aiTimeLimit" type="number" min="5" max="300" value="60">
+                </div>
+                <div>
+                    <label class="form-label">试卷总分</label>
+                    <input class="form-input" id="aiTotalScore" type="number" min="1" max="1000" value="100">
+                </div>
             </div>
 
             <div class="loading-tip" id="aiLoading">AI 正在从题库抽题并分组，长卷可能需要 1 分钟左右，请稍候…</div>
@@ -470,18 +532,48 @@
     const API_BASE = 'http://localhost/api';
 
     const ExamState = {
+        mode: 'INTERVIEW',
+        generationType: 'AI',
         papers: [],
         categories: [],
         record: null,          // 当前考试记录
         paper: null,           // 当前试卷
         answers: {},
+        codeAnswers: {},
+        submissions: [],
+        pollers: new Map(),
         timerId: null,
         startAt: 0,
         remaining: 0,
+        deadlineEpoch: 0,
         submitting: false,
         kpSelected: new Set(),
         kpKeyword: ''
     };
+
+    function isAlgorithm() {
+        return ExamState.mode === 'ALGORITHM';
+    }
+
+    function examApiPrefix() {
+        return isAlgorithm() ? '/algorithm-exam' : '/exam';
+    }
+
+    function questionId(q) {
+        return isAlgorithm() ? q.problemId : q.questionId;
+    }
+
+    function sourceText(source) {
+        return source === 'AI' ? 'AI 组卷' : (source === 'RANDOM' ? '随机组卷' : '自定义');
+    }
+
+    function submissionStatusText(status) {
+        const map = {
+            PENDING: '判题中', AC: '已通过', WA: '答案错误', CE: '编译错误',
+            RE: '运行错误', TLE: '运行超时', Accepted: '已通过'
+        };
+        return map[status] || status || '未通过';
+    }
 
     function getCurrentUser() {
         try {
@@ -538,23 +630,25 @@
         const grid = document.getElementById('paperGrid');
         const empty = document.getElementById('paperEmpty');
         grid.innerHTML = '<div class="empty-box">加载中…</div>';
+        empty.style.display = 'none';
         try {
-            const res = await api('/exam/papers');
-            ExamState.papers = (res.data && res.data.list) || [];
+            const res = await api(examApiPrefix() + '/papers');
+            ExamState.papers = Array.isArray(res.data) ? res.data : ((res.data && res.data.list) || []);
         } catch (e) {
             ExamState.papers = [];
             grid.innerHTML = '<div class="empty-box">' + (e.needLogin
                 ? '请先 <a href="login.html">登录</a> 后查看试卷'
                 : esc(e.message)) + '</div>';
-            empty.style.display = 'none';
             return;
         }
         if (!ExamState.papers.length) {
             grid.innerHTML = '';
+            empty.textContent = isAlgorithm()
+                ? '暂无算法竞赛，可点击右上角「AI 智能组卷」或「随机组卷」生成'
+                : '暂无可用试卷，点击右上角「AI 智能组卷」生成一套吧';
             empty.style.display = 'block';
             return;
         }
-        empty.style.display = 'none';
         grid.innerHTML = ExamState.papers.map(p => {
             const kps = (p.knowledgePoints || '').split(',').filter(Boolean).slice(0, 4)
                 .map(k => '<span class="chip gray">' + esc(k) + '</span>').join('');
@@ -563,7 +657,7 @@
                 '<div class="paper-title">' + esc(p.title) + '</div>' +
                 '<div class="paper-desc">' + esc(p.description || '') + '</div>' +
                 '<div class="paper-meta">' +
-                    '<span class="chip">' + (p.source === 'AI' ? 'AI 组卷' : '自定义') + '</span>' +
+                    '<span class="chip">' + sourceText(p.source) + '</span>' +
                     '<span class="chip gray">' + (p.questionCount || 0) + ' 题</span>' +
                     '<span class="chip gray">' + (p.totalScore || 100) + ' 分</span>' +
                     '<span class="chip gray">' + (p.timeLimitMinutes || 60) + ' 分钟</span>' +
@@ -571,7 +665,7 @@
                     kps +
                 '</div>' +
                 '<div class="paper-actions">' +
-                    '<button class="btn-primary" data-start="' + p.id + '">开始考试</button>' +
+                    '<button class="btn-primary" data-start="' + p.id + '">' + (isAlgorithm() ? '开始 / 继续竞赛' : '开始考试') + '</button>' +
                     '<button class="btn-ghost" data-preview="' + p.id + '">查看题目</button>' +
                 '</div>' +
             '</div>';
@@ -587,7 +681,7 @@
 
     async function previewPaper(paperId) {
         try {
-            const res = await api('/exam/papers/' + paperId);
+            const res = await api(examApiPrefix() + '/papers/' + paperId);
             const paper = res.data;
             const modal = document.getElementById('recordModal');
             document.getElementById('recordModalTitle').textContent = paper.title;
@@ -612,22 +706,33 @@
     async function startExam(paperId) {
         if (!getCurrentUser()) { location.href = 'login.html'; return; }
         try {
-            const res = await api('/exam/papers/' + paperId + '/start', { method: 'POST' });
-            const data = res.data;
-            ExamState.record = { id: data.recordId, answeredCount: 0, totalCount: (data.paper.questions || []).length };
+            const res = await api(examApiPrefix() + '/papers/' + paperId + '/start', { method: 'POST' });
+            const data = res.data || {};
+            ExamState.record = data.record || {
+                id: data.recordId,
+                answeredCount: 0,
+                totalCount: ((data.paper && data.paper.questions) || []).length
+            };
             ExamState.paper = data.paper;
             ExamState.answers = {};
-            enterPlayer(data.paper);
+            ExamState.codeAnswers = {};
+            ExamState.submissions = data.submissions || [];
+            ExamState.deadlineEpoch = isAlgorithm()
+                ? Date.now() + Math.max(0, Number(data.remainingSeconds) || 0) * 1000
+                : 0;
+            enterPlayer(data.paper, data.remainingSeconds);
         } catch (e) {
             if (e.needLogin) { location.href = 'login.html'; return; }
             alert(e.message);
         }
     }
 
-    function enterPlayer(paper) {
+    function enterPlayer(paper, remainingSeconds) {
         document.getElementById('papersPanel').style.display = 'none';
         document.getElementById('recordsPanel').style.display = 'none';
         document.querySelector('.exam-tabs').style.display = 'none';
+        document.getElementById('examTypeTabs').style.display = 'none';
+        document.getElementById('examHeadActions').style.display = 'none';
         document.getElementById('examPlayer').style.display = 'block';
 
         const questions = paper.questions || [];
@@ -641,11 +746,28 @@
         document.getElementById('playerMeta').textContent =
             '考生：' + ((currentUser && (currentUser.nickname || currentUser.username)) || '未登录') +
             ' · 共 ' + questions.length + ' 题 · 总分 ' + totalScore + ' 分 · 时限 ' + (paper.timeLimitMinutes || 60) + ' 分钟';
+        document.getElementById('catalogLegend').innerHTML = isAlgorithm()
+            ? '<span class="legend-item"><i class="dot unread"></i>未提交</span>' +
+              '<span class="legend-item"><i class="dot judging"></i>判题中</span>' +
+              '<span class="legend-item"><i class="dot failed"></i>未通过</span>' +
+              '<span class="legend-item"><i class="dot answered"></i>已通过</span>' +
+              '<span class="legend-item"><i class="dot flagged"></i>已标记</span>'
+            : '<span class="legend-item"><i class="dot unread"></i>未作答</span>' +
+              '<span class="legend-item"><i class="dot answered"></i>已作答</span>' +
+              '<span class="legend-item"><i class="dot flagged"></i>已标记</span>' +
+              '<span class="legend-item">点击任意一行进入作答</span>';
 
-        // 计时
         const limitMinutes = paper.timeLimitMinutes || 60;
-        ExamState.remaining = limitMinutes * 60;
+        ExamState.remaining = isAlgorithm()
+            ? Math.max(0, Number(remainingSeconds) || 0)
+            : limitMinutes * 60;
+        if (isAlgorithm() && !ExamState.deadlineEpoch) {
+            ExamState.deadlineEpoch = Date.now() + ExamState.remaining * 1000;
+        }
         const restored = restoreExamDraft();
+        document.getElementById('draftTip').textContent = isAlgorithm()
+            ? '已恢复本场考试的代码草稿和标记；倒计时以服务器为准'
+            : '已恢复上次未提交的作答草稿（含剩余时间），可直接继续作答';
         document.getElementById('draftTip').style.display = restored ? 'block' : 'none';
 
         showCatalog();
@@ -654,8 +776,9 @@
         tickTimer();
         clearInterval(ExamState.timerId);
         ExamState.timerId = setInterval(tickTimer, 1000);
-
+        if (isAlgorithm()) resumePendingPolling();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        updatePlayerStat();
     }
 
     // ==================== 答题卡目录 / 单题作答 ====================
@@ -667,6 +790,22 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function problemSubmissions(qid) {
+        return (ExamState.submissions || [])
+            .filter(s => String(s.problemId) === String(qid))
+            .sort((a, b) => String(b.submitTime || '').localeCompare(String(a.submitTime || '')));
+    }
+
+    function algorithmProblemState(qid) {
+        const rows = problemSubmissions(qid);
+        if (rows.some(s => s.status === 'AC' || s.status === 'Accepted')) {
+            return { key: 'answered', text: '已通过' };
+        }
+        if (rows.some(s => s.status === 'PENDING')) return { key: 'judging', text: '判题中' };
+        if (rows.length) return { key: 'failed', text: submissionStatusText(rows[0].status) };
+        return { key: 'unread', text: '未提交' };
+    }
+
     function renderCatalog() {
         const questions = ExamState.questions || [];
         const table = document.getElementById('catalogTable');
@@ -675,22 +814,30 @@
             return;
         }
         table.innerHTML = questions.map((q, i) => {
-            const flagged = ExamState.flags.has(q.questionId);
-            const answered = !!ExamState.answers[q.questionId];
-            const status = flagged
-                ? '<span class="status-pill flagged">已标记</span>'
-                : (answered ? '<span class="status-pill answered">已作答</span>' : '<span class="status-pill unread">未作答</span>');
+            const qid = questionId(q);
+            const flagged = ExamState.flags.has(qid);
+            let status;
+            if (isAlgorithm()) {
+                const state = algorithmProblemState(qid);
+                status = '<span class="status-pill ' + state.key + '">' + state.text + '</span>' +
+                    (flagged ? ' <span class="status-pill flagged">已标记</span>' : '');
+            } else {
+                const answered = !!ExamState.answers[qid];
+                status = flagged
+                    ? '<span class="status-pill flagged">已标记</span>'
+                    : (answered ? '<span class="status-pill answered">已作答</span>' : '<span class="status-pill unread">未作答</span>');
+            }
             return '<div class="catalog-row" data-index="' + i + '">' +
                 '<div class="catalog-no">' + (i + 1) + '</div>' +
                 '<div>' +
                     '<div class="catalog-q-title">' + esc(q.title || ('第 ' + (i + 1) + ' 题')) + '</div>' +
-                    '<div class="catalog-q-meta">' + esc(q.groupName || '综合') + '</div>' +
+                    '<div class="catalog-q-meta">' + esc(q.groupName || q.tags || '综合') + '</div>' +
                 '</div>' +
                 '<div class="catalog-score">' + (Number(q.score) || 0) + ' 分</div>' +
                 '<div class="catalog-diff">' + difficultyChip(q.difficulty) + '</div>' +
                 '<div class="catalog-status">' + status + '</div>' +
                 '<div class="catalog-op">' +
-                    '<button class="link-btn" data-open="' + i + '">作答</button>' +
+                    '<button class="link-btn" data-open="' + i + '">' + (isAlgorithm() ? '编程' : '作答') + '</button>' +
                     '<button class="link-btn flag' + (flagged ? ' on' : '') + '" data-flag="' + i + '">' + (flagged ? '取消标记' : '标记') + '</button>' +
                 '</div>' +
             '</div>';
@@ -702,26 +849,31 @@
         if (index < 0 || index >= questions.length) return;
         ExamState.index = index;
         const q = questions[index];
-        const answer = ExamState.answers[q.questionId] || '';
-        document.getElementById('questionCard').innerHTML =
-            '<div class="q-card">' +
-                '<div class="q-head">' +
-                    '<div class="q-title"><span class="q-index">' + (index + 1) + '.</span>' + esc(q.title || ('第 ' + (index + 1) + ' 题')) + '</div>' +
-                    '<div>' + difficultyChip(q.difficulty) + '<span class="chip gray">' + (Number(q.score) || 0) + ' 分</span></div>' +
-                '</div>' +
-                (q.groupName ? '<div class="catalog-q-meta" style="margin-bottom:8px;">分组：' + esc(q.groupName) + '</div>' : '') +
-                '<div class="q-desc">' + esc(q.description || '暂无描述') + '</div>' +
-                '<textarea class="q-answer" data-qid="' + q.questionId + '" placeholder="在这里写下你的作答要点…">' + esc(answer) + '</textarea>' +
-            '</div>';
+        if (isAlgorithm()) {
+            openAlgorithmQuestion(q, index);
+        } else {
+            const qid = questionId(q);
+            const answer = ExamState.answers[qid] || '';
+            document.getElementById('questionCard').innerHTML =
+                '<div class="q-card">' +
+                    '<div class="q-head">' +
+                        '<div class="q-title"><span class="q-index">' + (index + 1) + '.</span>' + esc(q.title || ('第 ' + (index + 1) + ' 题')) + '</div>' +
+                        '<div>' + difficultyChip(q.difficulty) + '<span class="chip gray">' + (Number(q.score) || 0) + ' 分</span></div>' +
+                    '</div>' +
+                    (q.groupName ? '<div class="catalog-q-meta" style="margin-bottom:8px;">分组：' + esc(q.groupName) + '</div>' : '') +
+                    '<div class="q-desc">' + esc(q.description || '暂无描述') + '</div>' +
+                    '<textarea class="q-answer" data-qid="' + qid + '" placeholder="在这里写下你的作答要点…">' + esc(answer) + '</textarea>' +
+                '</div>';
 
-        const area = document.querySelector('#questionCard .q-answer');
-        area.addEventListener('input', () => {
-            const qid = area.dataset.qid;
-            if (area.value.trim()) ExamState.answers[qid] = area.value;
-            else delete ExamState.answers[qid];
-            updatePlayerStat();
-            saveExamDraft();
-        });
+            const area = document.querySelector('#questionCard .q-answer');
+            area.addEventListener('input', () => {
+                const qid = area.dataset.qid;
+                if (area.value.trim()) ExamState.answers[qid] = area.value;
+                else delete ExamState.answers[qid];
+                updatePlayerStat();
+                saveExamDraft();
+            });
+        }
 
         document.getElementById('answerProgress').textContent = '第 ' + (index + 1) + ' 题 / 共 ' + questions.length + ' 题';
         document.getElementById('prevQuestionBtn').disabled = index <= 0;
@@ -730,6 +882,231 @@
         document.getElementById('catalogView').style.display = 'none';
         document.getElementById('answerView').style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function algorithmCode(q) {
+        const qid = questionId(q);
+        if (Object.prototype.hasOwnProperty.call(ExamState.codeAnswers, qid)) {
+            return ExamState.codeAnswers[qid];
+        }
+        const latest = problemSubmissions(qid)[0];
+        if (latest && latest.code) return latest.code;
+        return q.template || 'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        \n    }\n}';
+    }
+
+    function openAlgorithmQuestion(q, index) {
+        const qid = questionId(q);
+        const state = algorithmProblemState(qid);
+        document.getElementById('questionCard').innerHTML =
+            '<div class="q-card">' +
+                '<div class="q-head">' +
+                    '<div class="q-title"><span class="q-index">' + (index + 1) + '.</span>' + esc(q.title || ('第 ' + (index + 1) + ' 题')) + '</div>' +
+                    '<div>' + difficultyChip(q.difficulty) + '<span class="chip gray">' + (Number(q.score) || 0) + ' 分</span></div>' +
+                '</div>' +
+                '<div class="paper-meta" style="margin-bottom:10px;">' +
+                    '<span id="algorithmQuestionState" class="status-pill ' + state.key + '">' + state.text + '</span>' +
+                    (q.problemNo ? '<span class="chip gray">' + esc(q.problemNo) + '</span>' : '') +
+                    (q.groupName ? '<span class="chip gray">' + esc(q.groupName) + '</span>' : '') +
+                '</div>' +
+                '<div class="q-desc" style="max-height:none;">' + esc(q.description || '暂无描述') + '</div>' +
+                '<div class="code-toolbar">' +
+                    '<div class="code-toolbar-left"><span class="answer-label" style="margin:0;">编程语言</span>' +
+                        '<select class="code-language" id="algorithmLanguage"><option value="java">Java（Main 类）</option></select>' +
+                    '</div>' +
+                    '<div class="code-toolbar-right">' +
+                        '<button class="btn-ghost" id="resetCodeBtn">重置模板</button>' +
+                        '<button class="btn-ghost" id="runCodeBtn" data-code-action>运行样例</button>' +
+                        '<button class="btn-primary" id="submitCodeBtn" data-code-action>提交判题</button>' +
+                    '</div>' +
+                '</div>' +
+                '<textarea class="code-editor" id="algorithmCode" spellcheck="false">' + esc(algorithmCode(q)) + '</textarea>' +
+                '<div class="answer-label">自定义样例输入（留空时使用题目首个测试用例）</div>' +
+                '<textarea class="form-input sample-input" id="algorithmSampleInput" spellcheck="false" placeholder="输入运行样例，正式提交仍会执行全部测试用例"></textarea>' +
+                '<div class="judge-result empty" id="judgeResult">尚未运行或提交</div>' +
+                '<div class="submission-history" id="submissionHistory"></div>' +
+            '</div>';
+
+        const area = document.getElementById('algorithmCode');
+        area.addEventListener('input', () => {
+            ExamState.codeAnswers[qid] = area.value;
+            saveExamDraft();
+        });
+        area.addEventListener('keydown', e => {
+            if (e.key !== 'Tab') return;
+            e.preventDefault();
+            const start = area.selectionStart;
+            const end = area.selectionEnd;
+            area.value = area.value.slice(0, start) + '    ' + area.value.slice(end);
+            area.selectionStart = area.selectionEnd = start + 4;
+            ExamState.codeAnswers[qid] = area.value;
+            saveExamDraft();
+        });
+        document.getElementById('resetCodeBtn').addEventListener('click', () => {
+            if (!confirm('确定重置为题目模板？当前未提交的代码草稿会被覆盖。')) return;
+            area.value = q.template || '';
+            ExamState.codeAnswers[qid] = area.value;
+            saveExamDraft();
+        });
+        document.getElementById('runCodeBtn').addEventListener('click', () => runAlgorithmCode(q));
+        document.getElementById('submitCodeBtn').addEventListener('click', () => submitAlgorithmCode(q));
+        renderAlgorithmPanels(qid);
+    }
+
+    function algorithmJudgeResultHtml(s) {
+        if (!s) return '<div class="judge-result empty" id="judgeResult">尚未运行或提交</div>';
+        const accepted = s.status === 'AC' || s.status === 'Accepted';
+        const pending = s.status === 'PENDING';
+        const cls = accepted ? 'ac' : (pending ? 'judging' : 'failed');
+        const detail = s.errorMessage || s.judgeLog || s.compileError || s.error || s.output || '';
+        return '<div class="judge-status ' + cls + '">' + submissionStatusText(s.status) + '</div>' +
+            '<div class="player-meta">提交编号：' + esc(s.submissionId || '-') +
+            (s.runtime !== null && s.runtime !== undefined ? ' · 用时 ' + s.runtime + ' ms' : '') +
+            (s.memory !== null && s.memory !== undefined ? ' · 内存 ' + s.memory + ' KB' : '') + '</div>' +
+            (detail ? '<div class="judge-detail">' + esc(detail) + '</div>' : '');
+    }
+
+    function submissionHistoryHtml(qid) {
+        const rows = problemSubmissions(qid).slice(0, 8);
+        if (!rows.length) return '<div class="answer-label">本场提交记录</div><div class="player-meta">暂无提交</div>';
+        return '<div class="answer-label">本场提交记录（仅统计本场考试）</div>' + rows.map(s => {
+            const state = algorithmProblemState(qid);
+            const cls = s.status === 'PENDING' ? 'judging' : ((s.status === 'AC' || s.status === 'Accepted') ? 'answered' : 'failed');
+            return '<div class="submission-row">' +
+                '<span class="status-pill ' + cls + '">' + submissionStatusText(s.status) + '</span>' +
+                '<span>' + esc((s.submitTime || '').replace('T', ' ').slice(0, 19)) + '</span>' +
+                '<span>' + esc(String(s.language || 'java').toUpperCase()) + '</span>' +
+                (s.runtime !== null && s.runtime !== undefined ? '<span>' + s.runtime + ' ms</span>' : '') +
+                (state.key === 'answered' ? '<span>本题已得分</span>' : '') +
+            '</div>';
+        }).join('');
+    }
+
+    function renderAlgorithmPanels(qid) {
+        const result = document.getElementById('judgeResult');
+        const history = document.getElementById('submissionHistory');
+        const current = (ExamState.questions || [])[ExamState.index];
+        if (!current || String(questionId(current)) !== String(qid)) return;
+        const latest = problemSubmissions(qid)[0];
+        if (result) {
+            result.className = 'judge-result' + (latest ? '' : ' empty');
+            if (latest) result.innerHTML = algorithmJudgeResultHtml(latest);
+            else result.textContent = '尚未运行或提交';
+        }
+        if (history) history.innerHTML = submissionHistoryHtml(qid);
+        const stateElement = document.getElementById('algorithmQuestionState');
+        if (stateElement) {
+            const state = algorithmProblemState(qid);
+            stateElement.className = 'status-pill ' + state.key;
+            stateElement.textContent = state.text;
+        }
+    }
+
+    function setCodeButtonsDisabled(disabled) {
+        document.querySelectorAll('[data-code-action]').forEach(btn => { btn.disabled = disabled; });
+    }
+
+    async function runAlgorithmCode(q) {
+        const qid = questionId(q);
+        const code = document.getElementById('algorithmCode').value;
+        const input = document.getElementById('algorithmSampleInput').value;
+        if (!code.trim()) { alert('请先编写代码'); return; }
+        ExamState.codeAnswers[qid] = code;
+        saveExamDraft();
+        setCodeButtonsDisabled(true);
+        const result = document.getElementById('judgeResult');
+        result.className = 'judge-result';
+        result.innerHTML = '<div class="judge-status judging">正在运行样例…</div>';
+        try {
+            const res = await api('/algorithm-exam/records/' + ExamState.record.id + '/run', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ problemId: qid, code: code, input: input })
+            });
+            const run = res.data || {};
+            const failed = run.status && run.status !== 'SUCCESS' && run.status !== 'AC';
+            result.innerHTML = '<div class="judge-status ' + (failed ? 'failed' : 'ac') + '">' +
+                (failed ? submissionStatusText(run.status) : '运行完成') + '</div>' +
+                (run.runtime !== null && run.runtime !== undefined ? '<div class="player-meta">用时 ' + run.runtime + ' ms</div>' : '') +
+                '<div class="answer-label">标准输出</div><div class="judge-detail">' + esc(run.output || '（无输出）') + '</div>' +
+                (run.error || run.compileError ? '<div class="answer-label">错误信息</div><div class="judge-detail">' + esc(run.compileError || run.error) + '</div>' : '');
+        } catch (e) {
+            result.className = 'judge-result';
+            result.innerHTML = '<div class="judge-status failed">运行失败</div><div class="judge-detail">' + esc(e.message) + '</div>';
+        } finally {
+            setCodeButtonsDisabled(false);
+        }
+    }
+
+    async function submitAlgorithmCode(q) {
+        const qid = questionId(q);
+        const code = document.getElementById('algorithmCode').value;
+        if (!code.trim()) { alert('请先编写代码'); return; }
+        ExamState.codeAnswers[qid] = code;
+        saveExamDraft();
+        setCodeButtonsDisabled(true);
+        try {
+            const res = await api('/algorithm-exam/records/' + ExamState.record.id + '/submissions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ problemId: qid, code: code, language: 'java' })
+            });
+            const data = res.data || {};
+            const submission = {
+                submissionId: data.submissionId,
+                problemId: qid,
+                problemTitle: q.title,
+                code: code,
+                language: 'java',
+                status: data.status || 'PENDING',
+                submitTime: new Date().toISOString()
+            };
+            ExamState.submissions.push(submission);
+            renderCatalog();
+            updatePlayerStat();
+            renderAlgorithmPanels(qid);
+            scheduleAlgorithmPoll(submission.submissionId);
+        } catch (e) {
+            alert(e.message);
+        } finally {
+            setCodeButtonsDisabled(false);
+        }
+    }
+
+    function scheduleAlgorithmPoll(submissionId) {
+        if (!submissionId || ExamState.pollers.has(submissionId)) return;
+        const timer = setTimeout(() => pollAlgorithmSubmission(submissionId), 900);
+        ExamState.pollers.set(submissionId, timer);
+    }
+
+    async function pollAlgorithmSubmission(submissionId) {
+        ExamState.pollers.delete(submissionId);
+        if (!ExamState.record || !isAlgorithm()) return;
+        try {
+            const res = await api('/algorithm-exam/records/' + ExamState.record.id + '/submissions/' + submissionId);
+            const remote = (res.data && res.data.submission) || {};
+            const local = ExamState.submissions.find(s => s.submissionId === submissionId);
+            if (local) Object.assign(local, remote);
+            const qid = local ? local.problemId : remote.problemId;
+            renderCatalog();
+            updatePlayerStat();
+            if (remote.status === 'PENDING') scheduleAlgorithmPoll(submissionId);
+            else renderAlgorithmPanels(qid);
+        } catch (e) {
+            if (ExamState.record && isAlgorithm()) {
+                const timer = setTimeout(() => pollAlgorithmSubmission(submissionId), 2500);
+                ExamState.pollers.set(submissionId, timer);
+            }
+        }
+    }
+
+    function resumePendingPolling() {
+        (ExamState.submissions || []).filter(s => s.status === 'PENDING')
+            .forEach(s => scheduleAlgorithmPoll(s.submissionId));
+    }
+
+    function stopAlgorithmPolling() {
+        ExamState.pollers.forEach(timer => clearTimeout(timer));
+        ExamState.pollers.clear();
     }
 
     function toggleFlag(qid) {
@@ -746,12 +1123,15 @@
         const q = (ExamState.questions || [])[ExamState.index];
         const btn = document.getElementById('flagQuestionBtn');
         if (!q || !btn) return;
-        const flagged = ExamState.flags.has(q.questionId);
+        const flagged = ExamState.flags.has(questionId(q));
         btn.textContent = flagged ? '取消标记' : '标记本题';
         btn.style.color = flagged ? '#f59e0b' : '';
     }
 
     function tickTimer() {
+        if (isAlgorithm() && ExamState.deadlineEpoch) {
+            ExamState.remaining = Math.max(0, Math.ceil((ExamState.deadlineEpoch - Date.now()) / 1000));
+        }
         const left = Math.max(ExamState.remaining, 0);
         const mm = String(Math.floor(left / 60)).padStart(2, '0');
         const ss = String(left % 60).padStart(2, '0');
@@ -760,17 +1140,21 @@
         el.classList.toggle('warn', left <= 300);
         if (left <= 0) {
             clearInterval(ExamState.timerId);
-            alert('考试时间已到，系统将自动提交');
-            submitExam(true);
+            if (!ExamState.submitting) {
+                alert('考试时间已到，系统将自动交卷并结算已有提交');
+                submitExam(true);
+            }
             return;
         }
-        ExamState.remaining--;
+        if (!isAlgorithm()) ExamState.remaining--;
         if (ExamState.remaining % 10 === 0) saveExamDraft();
     }
 
     // ==================== 作答草稿（按试卷保存，24 小时内有效） ====================
     function examDraftKey() {
-        return 'algoviz-exam-draft-' + ((ExamState.paper && ExamState.paper.id) || 'unknown');
+        const paperId = (ExamState.paper && ExamState.paper.id) || 'unknown';
+        const recordSuffix = isAlgorithm() && ExamState.record ? '-' + ExamState.record.id : '';
+        return 'algoviz-exam-draft-' + ExamState.mode + '-' + paperId + recordSuffix;
     }
 
     function saveExamDraft() {
@@ -778,6 +1162,7 @@
         try {
             localStorage.setItem(examDraftKey(), JSON.stringify({
                 answers: ExamState.answers,
+                codeAnswers: ExamState.codeAnswers,
                 flags: Array.from(ExamState.flags || []),
                 remaining: ExamState.remaining,
                 savedAt: Date.now()
@@ -804,14 +1189,14 @@
             const answers = draft.answers || {};
             Object.keys(answers).forEach(qid => {
                 ExamState.answers[qid] = answers[qid];
-                const area = document.querySelector('.q-answer[data-qid="' + qid + '"]');
-                if (area) area.value = answers[qid];
             });
-            ExamState.flags = new Set(draft.flags || []);
+            ExamState.codeAnswers = draft.codeAnswers || {};
+            const validIds = new Set((ExamState.questions || []).map(q => String(questionId(q))));
+            ExamState.flags = new Set((draft.flags || []).filter(id => validIds.has(String(id))));
             const remaining = Number(draft.remaining);
-            if (remaining > 0) ExamState.remaining = remaining;
+            if (!isAlgorithm() && remaining > 0) ExamState.remaining = remaining;
             updatePlayerStat();
-            return Object.keys(answers).length > 0;
+            return Object.keys(answers).length > 0 || Object.keys(ExamState.codeAnswers).length > 0 || ExamState.flags.size > 0;
         } catch (e) {
             return false;
         }
@@ -820,55 +1205,82 @@
     function updatePlayerStat() {
         const questions = ExamState.questions || [];
         const total = questions.length;
-        const answered = questions.filter(q => !!ExamState.answers[q.questionId]).length;
-        document.getElementById('playerStat').textContent = '已答 ' + answered + ' / ' + total;
+        let completed;
+        if (isAlgorithm()) {
+            completed = questions.filter(q => algorithmProblemState(questionId(q)).key === 'answered').length;
+            const score = questions.reduce((sum, q) =>
+                sum + (algorithmProblemState(questionId(q)).key === 'answered' ? (Number(q.score) || 0) : 0), 0);
+            document.getElementById('playerStat').textContent = '已通过 ' + completed + ' / ' + total + ' · 当前 ' + score + ' 分';
+        } else {
+            completed = questions.filter(q => !!ExamState.answers[questionId(q)]).length;
+            document.getElementById('playerStat').textContent = '已答 ' + completed + ' / ' + total;
+        }
         document.getElementById('playerFlagStat').textContent = '已标记 ' + (ExamState.flags ? ExamState.flags.size : 0);
         const bar = document.getElementById('playerProgress');
-        if (bar) bar.style.width = (total ? Math.round(answered * 100 / total) : 0) + '%';
+        if (bar) bar.style.width = (total ? Math.round(completed * 100 / total) : 0) + '%';
     }
 
     function exitPlayer() {
         if (!confirm('退出后本次考试记录会保留在「我的考试记录」中（未提交），作答草稿也会保留 24 小时，确定退出？')) return;
         saveExamDraft();
         clearInterval(ExamState.timerId);
+        stopAlgorithmPolling();
         document.getElementById('examPlayer').style.display = 'none';
         document.getElementById('draftTip').style.display = 'none';
         document.querySelector('.exam-tabs').style.display = 'flex';
+        document.getElementById('examTypeTabs').style.display = 'flex';
+        document.getElementById('examHeadActions').style.display = 'flex';
         document.getElementById('papersPanel').style.display = 'block';
+        document.getElementById('recordsPanel').style.display = 'none';
         loadPapers();
     }
 
     async function submitExam(autoSubmit) {
         if (!ExamState.record || ExamState.submitting) return;
         const questions = ExamState.questions || [];
-        const answered = questions.filter(q => !!ExamState.answers[q.questionId]).length;
         const total = questions.length;
+        const algorithm = isAlgorithm();
+        const answered = algorithm
+            ? questions.filter(q => algorithmProblemState(questionId(q)).key === 'answered').length
+            : questions.filter(q => !!ExamState.answers[questionId(q)]).length;
         if (!autoSubmit) {
-            const unanswered = Math.max(0, total - answered);
-            const message = unanswered > 0
-                ? '已作答 ' + answered + ' / ' + total + ' 题，还有 ' + unanswered + ' 题未作答，确定提交试卷？'
-                : '已作答 ' + answered + ' / ' + total + ' 题，确定提交试卷？';
+            let message;
+            if (algorithm) {
+                const submitted = questions.filter(q => problemSubmissions(questionId(q)).length > 0).length;
+                const pending = (ExamState.submissions || []).filter(s => s.status === 'PENDING').length;
+                message = '已通过 ' + answered + ' / ' + total + ' 题，已提交 ' + submitted + ' 题。' +
+                    (pending ? '仍有 ' + pending + ' 次提交正在判题，交卷后系统会自动重算成绩。' : '') + '确定交卷？';
+            } else {
+                const unanswered = Math.max(0, total - answered);
+                message = unanswered > 0
+                    ? '已作答 ' + answered + ' / ' + total + ' 题，还有 ' + unanswered + ' 题未作答，确定提交试卷？'
+                    : '已作答 ' + answered + ' / ' + total + ' 题，确定提交试卷？';
+            }
             if (!confirm(message)) return;
         }
         ExamState.submitting = true;
         try {
             const duration = Math.max(0, Math.floor((Date.now() - ExamState.startAt) / 1000));
-            await api('/exam/records/' + ExamState.record.id + '/submit', {
+            await api(examApiPrefix() + '/records/' + ExamState.record.id + '/submit', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ answers: ExamState.answers, durationSeconds: duration })
+                body: JSON.stringify(algorithm ? {} : { answers: ExamState.answers, durationSeconds: duration })
             });
             clearInterval(ExamState.timerId);
+            stopAlgorithmPolling();
             clearExamDraft();
             document.getElementById('examPlayer').style.display = 'none';
             document.getElementById('draftTip').style.display = 'none';
             document.querySelector('.exam-tabs').style.display = 'flex';
-            switchTab('records');
+            document.getElementById('examTypeTabs').style.display = 'flex';
+            document.getElementById('examHeadActions').style.display = 'flex';
             const recordId = ExamState.record.id;
             ExamState.record = null;
             ExamState.paper = null;
             ExamState.answers = {};
-            loadRecords();
+            ExamState.codeAnswers = {};
+            ExamState.submissions = [];
+            switchTab('records');
             setTimeout(() => openRecord(recordId), 400);
         } catch (e) {
             if (e.needLogin) { location.href = 'login.html'; return; }
@@ -883,77 +1295,112 @@
         const list = document.getElementById('recordList');
         const empty = document.getElementById('recordEmpty');
         list.innerHTML = '<div class="empty-box">加载中…</div>';
+        empty.style.display = 'none';
         try {
-            const res = await api('/exam/records/mine');
+            const res = await api(examApiPrefix() + '/records/mine');
             const rows = (res.data && res.data.list) || [];
             if (!rows.length) {
                 list.innerHTML = '';
                 empty.style.display = 'block';
                 return;
             }
-            empty.style.display = 'none';
             list.innerHTML = rows.map(r => {
                 const statusChip = r.status === 'SUBMITTED'
                     ? '<span class="chip green">已提交</span>'
                     : '<span class="chip orange">进行中</span>';
                 const used = r.durationSeconds ? Math.floor(r.durationSeconds / 60) + ' 分钟' : '-';
+                const progress = isAlgorithm()
+                    ? '<span>已通过：' + (r.acceptedCount || 0) + ' / ' + (r.totalCount || 0) + '</span>' +
+                      '<span>成绩：' + (r.score || 0) + ' 分</span>'
+                    : '<span>已答：' + (r.answeredCount || 0) + ' / ' + (r.totalCount || 0) + '</span>';
                 return '<div class="record-row">' +
                     '<div class="record-main">' +
                         '<div class="record-title">' + esc(r.paperTitle || '试卷 #' + r.paperId) + ' ' + statusChip + '</div>' +
                         '<div class="record-meta">' +
-                            '<span>开始：' + esc((r.startedAt || '').replace('T', ' ')) + '</span>' +
-                            '<span>已答：' + (r.answeredCount || 0) + ' / ' + (r.totalCount || 0) + '</span>' +
+                            '<span>开始：' + esc((r.startedAt || '').replace('T', ' ')) + '</span>' + progress +
                             '<span>用时：' + used + '</span>' +
                             (r.submittedAt ? '<span>提交：' + esc(r.submittedAt.replace('T', ' ')) + '</span>' : '') +
                         '</div>' +
                     '</div>' +
-                    '<button class="btn-ghost" data-record="' + r.id + '">查看详情</button>' +
+                    '<div class="paper-actions">' +
+                        (isAlgorithm() && r.status === 'ONGOING' ? '<button class="btn-primary" data-resume="' + r.paperId + '">继续竞赛</button>' : '') +
+                        '<button class="btn-ghost" data-record="' + r.id + '">查看详情</button>' +
+                    '</div>' +
                 '</div>';
             }).join('');
             list.querySelectorAll('[data-record]').forEach(btn => {
                 btn.addEventListener('click', () => openRecord(Number(btn.dataset.record)));
             });
+            list.querySelectorAll('[data-resume]').forEach(btn => {
+                btn.addEventListener('click', () => startExam(Number(btn.dataset.resume)));
+            });
         } catch (e) {
             list.innerHTML = '<div class="empty-box">' + (e.needLogin
                 ? '请先 <a href="login.html">登录</a> 后查看考试记录'
                 : esc(e.message)) + '</div>';
-            empty.style.display = 'none';
         }
     }
 
     async function openRecord(recordId) {
         try {
-            const res = await api('/exam/records/' + recordId);
+            const res = await api(examApiPrefix() + '/records/' + recordId);
             const data = res.data || {};
             const record = data.record || {};
             const paper = data.paper || {};
             const answers = data.answers || {};
+            const submissions = data.submissions || [];
             const questions = paper.questions || [];
 
             document.getElementById('recordModalTitle').textContent = record.paperTitle || paper.title || '考试详情';
             const duration = record.durationSeconds ? Math.floor(record.durationSeconds / 60) + ' 分钟' : '-';
-            document.getElementById('recordModalSub').textContent =
-                '状态：' + (record.status === 'SUBMITTED' ? '已提交' : '进行中') +
-                ' · 已答 ' + (record.answeredCount || 0) + ' / ' + (record.totalCount || 0) +
-                ' · 用时 ' + duration;
+            document.getElementById('recordModalSub').textContent = isAlgorithm()
+                ? '状态：' + (record.status === 'SUBMITTED' ? '已交卷' : '进行中') +
+                  ' · 成绩 ' + (record.score || 0) + ' 分 · 已通过 ' + (record.acceptedCount || 0) + ' / ' + (record.totalCount || questions.length) +
+                  ' · 用时 ' + duration
+                : '状态：' + (record.status === 'SUBMITTED' ? '已提交' : '进行中') +
+                  ' · 已答 ' + (record.answeredCount || 0) + ' / ' + (record.totalCount || 0) +
+                  ' · 用时 ' + duration;
 
-            document.getElementById('recordModalBody').innerHTML = questions.map((q, i) => {
-                const mine = answers[String(q.questionId)];
-                const hasSolution = q.solution !== null && q.solution !== undefined && q.solution !== '';
-                return '<div class="answer-block">' +
-                    '<div class="q-title"><span class="q-index">' + (i + 1) + '.</span>' + esc(q.title) + '</div>' +
-                    '<div class="paper-meta" style="margin:8px 0;">' + difficultyChip(q.difficulty) +
-                        '<span class="chip gray">' + esc(q.category || '综合') + '</span>' +
-                        '<span class="chip gray">' + (q.score || 0) + ' 分</span></div>' +
-                    '<div class="answer-label">我的作答</div>' +
-                    (mine
-                        ? '<div class="answer-text">' + esc(mine) + '</div>'
-                        : '<div class="answer-text empty">未作答</div>') +
-                    (hasSolution
-                        ? '<div class="answer-label">参考答案</div><div class="solution-text">' + esc(q.solution) + '</div>'
-                        : '<div class="answer-label">参考答案</div><div class="answer-text empty">提交后可查看参考答案</div>') +
-                '</div>';
-            }).join('');
+            if (isAlgorithm()) {
+                document.getElementById('recordModalBody').innerHTML = questions.map((q, i) => {
+                    const qid = questionId(q);
+                    const rows = submissions.filter(s => String(s.problemId) === String(qid))
+                        .sort((a, b) => String(b.submitTime || '').localeCompare(String(a.submitTime || '')));
+                    const accepted = rows.some(s => s.status === 'AC' || s.status === 'Accepted');
+                    const latest = rows[0];
+                    const stateText = accepted ? '已通过' : (latest ? submissionStatusText(latest.status) : '未提交');
+                    return '<div class="answer-block">' +
+                        '<div class="q-title"><span class="q-index">' + (i + 1) + '.</span>' + esc(q.title) + '</div>' +
+                        '<div class="paper-meta" style="margin:8px 0;">' + difficultyChip(q.difficulty) +
+                            '<span class="status-pill ' + (accepted ? 'answered' : (latest && latest.status === 'PENDING' ? 'judging' : (latest ? 'failed' : 'unread'))) + '">' + stateText + '</span>' +
+                            '<span class="chip gray">本题得分 ' + (accepted ? (q.score || 0) : 0) + ' / ' + (q.score || 0) + '</span>' +
+                            '<span class="chip gray">提交 ' + rows.length + ' 次</span></div>' +
+                        (latest
+                            ? '<div class="answer-label">最近提交代码（' + esc(submissionStatusText(latest.status)) + '）</div>' +
+                              '<div class="record-code">' + esc(latest.code || '暂无代码') + '</div>' +
+                              (latest.errorMessage || latest.judgeLog ? '<div class="answer-label">判题信息</div><div class="judge-detail">' + esc(latest.errorMessage || latest.judgeLog) + '</div>' : '')
+                            : '<div class="answer-text empty">本场未提交代码</div>') +
+                    '</div>';
+                }).join('');
+            } else {
+                document.getElementById('recordModalBody').innerHTML = questions.map((q, i) => {
+                    const mine = answers[String(questionId(q))];
+                    const hasSolution = q.solution !== null && q.solution !== undefined && q.solution !== '';
+                    return '<div class="answer-block">' +
+                        '<div class="q-title"><span class="q-index">' + (i + 1) + '.</span>' + esc(q.title) + '</div>' +
+                        '<div class="paper-meta" style="margin:8px 0;">' + difficultyChip(q.difficulty) +
+                            '<span class="chip gray">' + esc(q.category || '综合') + '</span>' +
+                            '<span class="chip gray">' + (q.score || 0) + ' 分</span></div>' +
+                        '<div class="answer-label">我的作答</div>' +
+                        (mine
+                            ? '<div class="answer-text">' + esc(mine) + '</div>'
+                            : '<div class="answer-text empty">未作答</div>') +
+                        (hasSolution
+                            ? '<div class="answer-label">参考答案</div><div class="solution-text">' + esc(q.solution) + '</div>'
+                            : '<div class="answer-label">参考答案</div><div class="answer-text empty">提交后可查看参考答案</div>') +
+                    '</div>';
+                }).join('');
+            }
 
             document.getElementById('recordModal').classList.add('show');
         } catch (e) {
@@ -963,18 +1410,30 @@
     }
 
     // ==================== AI 组卷 ====================
+    function openGenerateModal(type) {
+        if (!getCurrentUser()) { location.href = 'login.html'; return; }
+        ExamState.generationType = type;
+        const algorithm = isAlgorithm();
+        const random = type === 'RANDOM';
+        document.getElementById('generateModalTitle').textContent = random ? '随机算法竞赛组卷' : (algorithm ? 'AI 算法竞赛组卷' : 'AI 智能组卷');
+        document.getElementById('generateModalSub').textContent = algorithm
+            ? '题目全部来自现有 OJ 题库，仅包含有测试用例的上线题目；' + (random ? '随机抽题，不调用 AI' : 'AI 仅负责排序与分组')
+            : '题目全部来自现有面试题库，AI 仅负责选题顺序与知识点分组';
+        document.getElementById('aiConfirmBtn').textContent = random ? '随机生成' : '开始生成';
+        document.getElementById('aiLoading').textContent = random ? '正在从 OJ 题库随机抽题…' : 'AI 正在从题库抽题并分组，长卷可能需要 1 分钟左右，请稍候…';
+        document.getElementById('aiModal').classList.add('show');
+    }
+
     function bindAiModal() {
-        document.getElementById('aiGenerateBtn').addEventListener('click', () => {
-            if (!getCurrentUser()) { location.href = 'login.html'; return; }
-            document.getElementById('aiModal').classList.add('show');
-        });
+        document.getElementById('aiGenerateBtn').addEventListener('click', () => openGenerateModal('AI'));
+        document.getElementById('randomGenerateBtn').addEventListener('click', () => openGenerateModal('RANDOM'));
         document.getElementById('aiCancelBtn').addEventListener('click', () => {
             document.getElementById('aiModal').classList.remove('show');
         });
 
-        document.querySelectorAll('#aiModal .chip-btn').forEach(btn => {
+        document.querySelectorAll('#aiModal .chip-btn[data-count]').forEach(btn => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('#aiModal .chip-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('#aiModal .chip-btn[data-count]').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 const count = btn.dataset.count;
                 const countInput = document.getElementById('aiCount');
@@ -1044,7 +1503,8 @@
 
     async function loadCategories() {
         try {
-            const resp = await fetch(API_BASE + '/interview/user/categories', { credentials: 'include' });
+            const path = isAlgorithm() ? '/algorithm-exam/tags' : '/interview/user/categories';
+            const resp = await fetch(API_BASE + path, { credentials: 'include', headers: authHeaders() });
             const data = await resp.json();
             ExamState.categories = (data && data.data) || [];
         } catch (e) {
@@ -1090,17 +1550,21 @@
         const medium = Number(document.getElementById('aiMedium').value) || 0;
         const hard = Number(document.getElementById('aiHard').value) || 0;
         const timeLimitMinutes = Number(document.getElementById('aiTimeLimit').value) || 60;
+        const totalScore = Number(document.getElementById('aiTotalScore').value) || 100;
         const knowledgePoints = Array.from(ExamState.kpSelected);
         if (easy + medium + hard <= 0) { alert('请至少设置一道题目'); return; }
 
+        const random = isAlgorithm() && ExamState.generationType === 'RANDOM';
+        const path = isAlgorithm()
+            ? '/algorithm-exam/generate/' + (random ? 'random' : 'ai')
+            : '/exam/ai/generate';
         const btn = document.getElementById('aiConfirmBtn');
         const loading = document.getElementById('aiLoading');
         btn.disabled = true;
         btn.textContent = '生成中…';
         loading.style.display = 'block';
-        loading.textContent = 'AI 正在从题库抽题并分组，长卷可能需要 1 分钟左右，请稍候…';
         try {
-            const res = await api('/exam/ai/generate', {
+            const res = await api(path, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -1109,6 +1573,7 @@
                     mediumCount: medium,
                     hardCount: hard,
                     count: easy + medium + hard,
+                    totalScore: totalScore,
                     timeLimitMinutes: timeLimitMinutes,
                     knowledgePoints: knowledgePoints
                 })
@@ -1116,7 +1581,7 @@
             document.getElementById('aiModal').classList.remove('show');
             const paper = res.data;
             await loadPapers();
-            if (paper && paper.id && confirm('试卷《' + paper.title + '》已生成，共 ' + paper.questionCount + ' 题，现在开始考试？')) {
+            if (paper && paper.id && confirm('试卷《' + paper.title + '》已生成，共 ' + paper.questionCount + ' 题，现在开始' + (isAlgorithm() ? '竞赛' : '考试') + '？')) {
                 startExam(paper.id);
             }
         } catch (e) {
@@ -1124,20 +1589,59 @@
             alert(e.message);
         } finally {
             btn.disabled = false;
-            btn.textContent = '开始生成';
+            btn.textContent = random ? '随机生成' : '开始生成';
             loading.style.display = 'none';
         }
     }
 
     // ==================== 交互 ====================
+    function switchExamMode(mode) {
+        if (mode === ExamState.mode) return;
+        ExamState.mode = mode;
+        ExamState.kpSelected.clear();
+        ExamState.kpKeyword = '';
+        document.getElementById('kpSearch').value = '';
+        document.querySelectorAll('.exam-type-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === mode));
+        document.getElementById('randomGenerateBtn').style.display = isAlgorithm() ? '' : 'none';
+        document.getElementById('aiGenerateBtn').textContent = isAlgorithm() ? '✨ AI 算法组卷' : '✨ AI 智能组卷';
+        document.getElementById('examSubtitle').textContent = isAlgorithm()
+            ? '算法竞赛仅使用现有 OJ 上线题目，支持 Java 样例运行、逐题判题与 AC 计分'
+            : '面试题交卷后对照答案自评；AI 只从现有面试题库抽题，不会额外编造题目';
+        document.getElementById('aiTitle').placeholder = isAlgorithm() ? '例如：本周算法周赛' : '例如：Java 后端一面模拟卷';
+
+        const chips = document.querySelectorAll('#aiModal .chip-btn[data-count]');
+        const values = isAlgorithm() ? [4, 6] : [10, 30];
+        chips.forEach((btn, index) => {
+            btn.classList.toggle('active', index === 1);
+            if (index < 2) {
+                btn.dataset.count = String(values[index]);
+                btn.textContent = values[index] + (isAlgorithm() ? ' 道算法题' : ' 道面试题');
+            }
+        });
+        const defaultCount = values[1];
+        const countInput = document.getElementById('aiCount');
+        countInput.value = defaultCount;
+        countInput.disabled = true;
+        applyDefaultRatio(defaultCount);
+        document.getElementById('aiModal').classList.remove('show');
+        loadCategories();
+        const recordsVisible = document.getElementById('recordsPanel').style.display !== 'none';
+        if (recordsVisible) loadRecords();
+        else loadPapers();
+    }
+
     function switchTab(tab) {
         document.querySelectorAll('.exam-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
         document.getElementById('papersPanel').style.display = tab === 'papers' ? 'block' : 'none';
         document.getElementById('recordsPanel').style.display = tab === 'records' ? 'block' : 'none';
         if (tab === 'records') loadRecords();
+        else loadPapers();
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.exam-type-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchExamMode(btn.dataset.mode));
+        });
         document.querySelectorAll('.exam-tab').forEach(t => {
             t.addEventListener('click', () => switchTab(t.dataset.tab));
         });
@@ -1156,7 +1660,7 @@
             if (flagBtn) {
                 e.stopPropagation();
                 const item = (ExamState.questions || [])[Number(flagBtn.dataset.flag)];
-                if (item) toggleFlag(item.questionId);
+                if (item) toggleFlag(questionId(item));
                 return;
             }
             const row = e.target.closest('[data-index]');
@@ -1168,7 +1672,7 @@
         document.getElementById('nextQuestionBtn').addEventListener('click', () => openQuestion(ExamState.index + 1));
         document.getElementById('flagQuestionBtn').addEventListener('click', () => {
             const q = (ExamState.questions || [])[ExamState.index];
-            if (q) toggleFlag(q.questionId);
+            if (q) toggleFlag(questionId(q));
         });
         document.getElementById('recordCloseBtn').addEventListener('click', () => {
             document.getElementById('recordModal').classList.remove('show');
@@ -1176,6 +1680,10 @@
         document.querySelectorAll('.modal-mask').forEach(mask => {
             mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('show'); });
         });
+
+        // 学习中心「模拟面试」跳转过来时直接切到算法竞赛
+        const modeParam = new URLSearchParams(location.search).get('mode');
+        if (modeParam && modeParam.toUpperCase() === 'ALGORITHM') switchExamMode('ALGORITHM');
 
         bindAiModal();
         refreshRatio();

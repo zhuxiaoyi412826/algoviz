@@ -553,9 +553,9 @@ export const PARTIAL_MENUS: Record<string, string[]> = {
   'ORDER_ANALYST_SUB:statistics': ['/statistics/dashboard', '/statistics/oj-analysis'],
 
   // 订单财务 partial
-  'ORDER_ADMIN:order': ['/order/list', '/order/coin-dashboard', '/order/coin-purchase'],
+  'ORDER_ADMIN:order': ['/order/list', '/order/commerce', '/order/coin-dashboard', '/order/coin-purchase'],
   'COIN_ADMIN:order': ['/order/coin-dashboard', '/order/coin-purchase'],
-  'FINANCE_ADMIN:order': ['/order/list'],
+  'FINANCE_ADMIN:order': ['/order/list', '/order/commerce'],
 
   // 金币商品已迁移到 商品管理 → 金币商品（GraphQL）；硬币管理员可看金币商品子页
   'COIN_ADMIN:product': ['/product/coin'],

@@ -58,8 +58,12 @@ const fullMenuList: MenuItem[] = [
       { path: '/content/problem', name: 'Problem', meta: { title: 'OJ题目管理' }, menuGroup: 'content' },
       { path: '/content/problem-reports', name: 'ProblemReports', meta: { title: '题目举报纠错' }, menuGroup: 'content' },
       { path: '/content/daily-problem', name: 'DailyProblem', meta: { title: '每日一题管理' }, menuGroup: 'content' },
+      { path: '/content/learning-course', name: 'LearningCourseManage', meta: { title: '专栏课程管理' }, menuGroup: 'content' },
+      { path: '/content/learning-path', name: 'LearningPathManage', meta: { title: '学习计划管理' }, menuGroup: 'content' },
+      { path: '/content/learning-video', name: 'LearningVideoManage', meta: { title: '视频课程管理' }, menuGroup: 'content' },
       { path: '/content/message-broadcast', name: 'MessageBroadcast', meta: { title: '站内公告群发' }, menuGroup: 'content' },
       { path: '/content/exam-manage', name: 'ExamManage', meta: { title: '考试管理' }, menuGroup: 'content' },
+      { path: '/content/algorithm-exam-manage', name: 'AlgorithmExamManage', meta: { title: '算法竞赛管理' }, menuGroup: 'content' },
       { path: '/content/interview-problem', name: 'InterviewProblem', meta: { title: '面试题目管理' }, menuGroup: 'content' },
       { path: '/content/testcase', name: 'TestCase', meta: { title: '测试用例管理' }, menuGroup: 'content' },
       { path: '/content/judge-config', name: 'JudgeConfig', meta: { title: '判题规则配置' }, menuGroup: 'content' },
@@ -89,6 +93,7 @@ const fullMenuList: MenuItem[] = [
     menuGroup: 'user',
     children: [
       { path: '/user/list', name: 'UserList', meta: { title: '用户列表' }, menuGroup: 'user' },
+      { path: '/user/ai-usage', name: 'AiUsage', meta: { title: 'AI用量统计' }, menuGroup: 'user' },
       { path: '/user/ban-appeal', name: 'BanAppeal', meta: { title: '封禁申诉' }, menuGroup: 'user' },
       { path: '/user/login-record', name: 'UserLoginRecord', meta: { title: '登录记录' }, menuGroup: 'user' },
       { path: '/user/behavior', name: 'UserBehavior', meta: { title: '行为数据' }, menuGroup: 'user' }
@@ -125,6 +130,7 @@ const fullMenuList: MenuItem[] = [
     menuGroup: 'order',
     children: [
       { path: '/order/list', name: 'OrderList', meta: { title: '订单列表' }, menuGroup: 'order' },
+      { path: '/order/commerce', name: 'CommerceManage', meta: { title: '商业管理' }, menuGroup: 'order' },
       { path: '/order/coin-dashboard', name: 'CoinDashboard', meta: { title: '硬币收入看板' }, menuGroup: 'order' },
       { path: '/order/coin-purchase', name: 'CoinPurchase', meta: { title: '硬币购买记录' }, menuGroup: 'order' }
     ]

@@ -56,13 +56,13 @@ public interface OJProblemMapper {
         @Param("status") String status
     );
     
-    @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, companies, description, template, status, submission_count, accepted_count, ac_rate, created_at, updated_at) " +
-            "VALUES (#{problemNo}, #{title}, #{difficulty}, #{tags}, COALESCE(#{companies}, ''), #{description}, #{template}, #{status}, COALESCE(#{submissionCount}, 0), COALESCE(#{acceptedCount}, 0), COALESCE(#{acRate}, 0), #{createdAt}, #{updatedAt})")
+    @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, companies, description, template, status, is_vip, price_cash, price_coin, submission_count, accepted_count, ac_rate, created_at, updated_at) " +
+            "VALUES (#{problemNo}, #{title}, #{difficulty}, #{tags}, COALESCE(#{companies}, ''), #{description}, #{template}, #{status}, COALESCE(#{isVip}, 0), COALESCE(#{priceCash}, 0), COALESCE(#{priceCoin}, 0), COALESCE(#{submissionCount}, 0), COALESCE(#{acceptedCount}, 0), COALESCE(#{acRate}, 0), #{createdAt}, #{updatedAt})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     void insertProblem(OJProblem problem);
 
     @Update("UPDATE oj_problem SET problem_no=#{problemNo}, title=#{title}, difficulty=#{difficulty}, tags=#{tags}, companies=#{companies}, description=#{description}, " +
-            "template=#{template}, status=#{status}, updated_at=#{updatedAt} WHERE id=#{id}")
+            "template=#{template}, status=#{status}, is_vip=COALESCE(#{isVip}, 0), price_cash=COALESCE(#{priceCash}, 0), price_coin=COALESCE(#{priceCoin}, 0), updated_at=#{updatedAt} WHERE id=#{id}")
     void updateProblem(OJProblem problem);
 
     @Update("UPDATE oj_problem SET status=#{status}, updated_at=NOW() WHERE id=#{id}")
@@ -83,8 +83,8 @@ public interface OJProblemMapper {
     int countByDifficulty(String difficulty);
     
     // 原有方法保持兼容
-    @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, companies, description, template, status, submission_count, accepted_count, ac_rate, created_at, updated_at) " +
-            "VALUES (#{problemNo}, #{title}, #{difficulty}, #{tags}, COALESCE(#{companies}, ''), #{description}, #{template}, #{status}, COALESCE(#{submissionCount}, 0), COALESCE(#{acceptedCount}, 0), COALESCE(#{acRate}, 0), NOW(), NOW())")
+    @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, companies, description, template, status, is_vip, price_cash, price_coin, submission_count, accepted_count, ac_rate, created_at, updated_at) " +
+            "VALUES (#{problemNo}, #{title}, #{difficulty}, #{tags}, COALESCE(#{companies}, ''), #{description}, #{template}, #{status}, COALESCE(#{isVip}, 0), COALESCE(#{priceCash}, 0), COALESCE(#{priceCoin}, 0), COALESCE(#{submissionCount}, 0), COALESCE(#{acceptedCount}, 0), COALESCE(#{acRate}, 0), NOW(), NOW())")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(OJProblem problem);
 
@@ -108,7 +108,7 @@ public interface OJProblemMapper {
     Long getMaxNumericProblemNo();
 
     @Update("UPDATE oj_problem SET title=#{title}, difficulty=#{difficulty}, tags=#{tags}, companies=COALESCE(#{companies}, companies), description=#{description}, template=#{template}, " +
-            "status=#{status}, updated_at=NOW() WHERE id=#{id}")
+            "status=#{status}, is_vip=COALESCE(#{isVip}, is_vip), price_cash=COALESCE(#{priceCash}, price_cash), price_coin=COALESCE(#{priceCoin}, price_coin), updated_at=NOW() WHERE id=#{id}")
     int update(OJProblem problem);
 
     @Delete("DELETE FROM oj_problem WHERE id=#{id}")

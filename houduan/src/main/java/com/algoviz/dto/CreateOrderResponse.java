@@ -19,6 +19,8 @@ public class CreateOrderResponse {
     private String productName;
     @Schema(description = "金额")
     private int amount;
+    @Schema(description = "是否开启开发模拟支付")
+    private boolean mockPaymentEnabled;
     
     public static CreateOrderResponse success(String orderId, String qrCodeText, 
                                                String productName, int amount) {
@@ -92,5 +94,13 @@ public class CreateOrderResponse {
     
     public void setAmount(int amount) {
         this.amount = amount;
+    }
+
+    public boolean isMockPaymentEnabled() {
+        return mockPaymentEnabled;
+    }
+
+    public void setMockPaymentEnabled(boolean mockPaymentEnabled) {
+        this.mockPaymentEnabled = mockPaymentEnabled;
     }
 }

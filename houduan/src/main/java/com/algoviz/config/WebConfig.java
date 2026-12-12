@@ -86,8 +86,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/system/**",
                         "/api/content",
                         "/api/content/**",
-                        "/api/payment",
-                        "/api/payment/**",
+                        "/api/payment/products",
+                        "/api/payment/products/**",
+                        "/api/payment/callback",
+                        "/api/payment/refund-callback",
                         "/api/orders",
                         "/api/orders/**",
                         "/api/coin/admin",
@@ -99,9 +101,12 @@ public class WebConfig implements WebMvcConfigurer {
                         // OJ 题目管理（后台管理接口，使用独立 Bearer Token 鉴权）
                         "/api/problems",
                         "/api/problems/**",
-                        // OJ 用户题解（前端用 X-User-Id header 传身份，不走 Cookie/Session）
+                        // OJ 用户题解（公开读取；写接口在 Controller 内从 Session 校验身份）
                         "/api/solutions",
                         "/api/solutions/**",
+                        // 关注状态支持匿名查询；关注/取消关注在 Controller 内校验 Session
+                        "/api/follows",
+                        "/api/follows/**",
                         // 向量检索服务（管理端 Bearer Token 鉴权，用户端公开搜索）
                         "/api/vector",
                         "/api/vector/**",

@@ -805,7 +805,7 @@
                     url += '&keyword=' + encodeURIComponent(tagVal);
                 }
 
-                const response = await fetch(url, { signal: controller.signal });
+                const response = await fetch(url, { signal: controller.signal, credentials: 'include' });
                 clearTimeout(timeoutId);
 
                 if (!response.ok) {
@@ -831,6 +831,9 @@
                         }
                         return {
                             id: problemId,
+                            databaseId: problem.id,
+                            locked: problem.locked === true || problem.locked === 1 || problem.locked === '1' || problem.locked === 'true',
+                            isVip: problem.isVip === true || problem.isVip === 1 || problem.isVip === '1' || problem.isVip === 'true',
                             title: problem.title || '未命名题目',
                             difficulty: problem.difficulty || 'easy',
                             tags: problem.tags ? problem.tags.split(',').map(function(tag) { return tag.trim(); }).filter(function(t) { return t; }) : [],
@@ -967,6 +970,8 @@
                     '<tr onclick="goToProblem(' + problem.id + ')">' +
                         '<td class="oj-problem-no">' + problem.id + '</td>' +
                         '<td class="oj-problem-name">' + escapeHtml(problem.title) +
+                            (problem.isVip ? ' <span class="oj-tag" style="color:#d97706;border-color:#d97706;">VIP会员题</span>' : '') +
+                            (problem.locked ? ' <span class="oj-tag">待解锁</span>' : '') +
                             (problem.score ? ' <span class="oj-tag oj-score-tag">相似度 ' + Math.round(problem.score * 100) + '%</span>' : '') +
                         '</td>' +
                         '<td><span class="oj-difficulty-badge ' + diff.class + '">' + diff.label + '</span></td>' +
@@ -1177,6 +1182,9 @@
                         }
                         return {
                             id: problemId,
+                            databaseId: problem.id,
+                            locked: problem.locked === true || problem.locked === 1 || problem.locked === '1' || problem.locked === 'true',
+                            isVip: problem.isVip === true || problem.isVip === 1 || problem.isVip === '1' || problem.isVip === 'true',
                             title: problem.title || '未命名题目',
                             difficulty: problem.difficulty || 'easy',
                             tags: problem.tags ? problem.tags.split(',').map(function(tag) { return tag.trim(); }).filter(function(t) { return t; }) : [],
@@ -1230,6 +1238,11 @@
         // ========== 持久化恢复：静默塞筛选值到 DOM，然后按恢复页码发请求 ==========
         (async function ojRestoreStateBeforeLoad() {
             var saved = ojLoadState();
+            // 学习中心「企业真题」跳转：通过 URL 参数直达该企业题目
+            var urlCompany = new URLSearchParams(location.search).get('company');
+            if (urlCompany) {
+                saved = Object.assign({}, saved || {}, { company: urlCompany.trim(), page: 1 });
+            }
             var selectedCompany = saved && typeof saved.company === 'string' ? saved.company : '';
             await loadCompanyFilter(selectedCompany);
             if (!saved || typeof saved !== 'object') {

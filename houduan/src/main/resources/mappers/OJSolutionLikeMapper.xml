@@ -28,4 +28,20 @@
         WHERE user_id = #{userId} AND target_type = #{targetType} AND target_id = #{targetId}
     </delete>
 
+    <select id="countByTarget" resultType="int">
+        SELECT COUNT(*) FROM oj_solution_like
+        WHERE target_type = #{targetType} AND target_id = #{targetId}
+    </select>
+
+    <select id="selectVote" resultType="string">
+        SELECT CASE target_type
+                   WHEN 'SOLUTION' THEN 'LIKE'
+                   WHEN 'SOLUTION_DISLIKE' THEN 'DISLIKE'
+               END
+        FROM oj_solution_like
+        WHERE user_id = #{userId} AND target_id = #{targetId}
+          AND target_type IN ('SOLUTION', 'SOLUTION_DISLIKE')
+        ORDER BY id DESC LIMIT 1
+    </select>
+
 </mapper>

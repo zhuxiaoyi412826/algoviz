@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学习中心 - AlgoViz</title>
+    <link rel="icon" type="image/png" href="../images/tubiao.png">
+    <link rel="stylesheet" href="../styles/main.css">
+    <script src="../js/main.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        .nav-avatar {
+            font-size: 1rem;
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            line-height: 24px;
+            text-align: center;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            transition: all 0.2s ease;
+        }
+        .nav-avatar:hover { transform: scale(1.1); }
+        .visit-counter {
+            margin-right: 1rem;
+            padding: 0.5rem 1rem;
+            background: var(--hover-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .learning-page { padding: 92px 0 48px; }
+        .learning-hero {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            background: linear-gradient(135deg, rgba(102,126,234,.14) 0%, rgba(118,75,162,.1) 100%);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.4rem 1.8rem;
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .learning-hero::after {
+            content: '';
+            position: absolute;
+            right: -80px; top: -80px;
+            width: 200px; height: 200px;
+            background: radial-gradient(circle, rgba(102,126,234,.22), transparent 70%);
+            pointer-events: none;
+        }
+        .hero-main { flex: 1 1 320px; min-width: 0; }
+        .learning-hero h1 { font-size: 1.6rem; margin: 0 0 .35rem; }
+        .learning-hero p { color: var(--text-secondary); font-size: .9rem; line-height: 1.6; margin: 0; }
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(84px, 1fr));
+            gap: .5rem;
+            flex: 1 1 420px;
+        }
+        .overview-card {
+            border-left: 1px solid var(--border);
+            padding: .1rem 0 .1rem .9rem;
+        }
+        .overview-card:first-child { border-left: none; padding-left: 0; }
+        .overview-card .ov-label { font-size: .74rem; color: var(--text-secondary); margin-bottom: .2rem; white-space: nowrap; }
+        .overview-card .ov-value { font-size: 1.4rem; font-weight: 700; line-height: 1.25; }
+        .overview-card .ov-value small { font-size: .8rem; font-weight: 500; color: var(--text-secondary); }
+
+        .learning-nav {
+            position: sticky; top: 78px; z-index: 30;
+            display: flex; gap: .45rem; flex-wrap: wrap;
+            padding: .55rem 0; margin-bottom: 1.6rem;
+            background: var(--bg-body, transparent);
+            backdrop-filter: blur(6px);
+        }
+        .learning-nav a {
+            padding: .45rem 1rem; border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            font-size: .875rem; text-decoration: none;
+            transition: all .18s ease;
+        }
+        .learning-nav a:hover, .learning-nav a.active {
+            border-color: transparent; color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+        .learning-nav a:hover { opacity: .95; }
+
+        .section { margin-bottom: 2rem; scroll-margin-top: 138px; }
+        #section-paths { --accent: #6366f1; }
+        #section-courses { --accent: #8b5cf6; }
+        #section-videos { --accent: #06b6d4; }
+        #section-exam { --accent: #f59e0b; }
+        #section-mock { --accent: #ec4899; }
+        #section-companies { --accent: #10b981; }
+        .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; flex-wrap: wrap; }
+        .section-head h2 { font-size: 1.22rem; margin: 0; display: flex; align-items: center; gap: .45rem; }
+        .section-head .desc { color: var(--text-secondary); font-size: .82rem; margin-top: .25rem; }
+        .filter-row { display: flex; gap: .5rem; flex-wrap: wrap; }
+        .filter-chip {
+            padding: .35rem .9rem; border-radius: 999px; cursor: pointer;
+            border: 1px solid var(--border); background: var(--bg-card);
+            color: var(--text-secondary); font-size: .82rem;
+        }
+        .filter-chip.active { border-color: var(--primary); color: var(--primary); background: rgba(102,126,234,.1); }
+
+        .card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+        .learn-card {
+            position: relative;
+            overflow: hidden;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.15rem 1.15rem 1rem;
+            display: flex; flex-direction: column; gap: .55rem;
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        }
+        .section .learn-card::before {
+            content: '';
+            position: absolute; left: 0; right: 0; top: 0; height: 3px;
+            background: linear-gradient(90deg, var(--accent, var(--primary)), transparent 85%);
+            opacity: .85;
+        }
+        .learn-card:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(0,0,0,.1); border-color: var(--accent, var(--primary)); }
+        .learn-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+        .learn-card h3 { font-size: 1rem; margin: 0; line-height: 1.45; }
+        .badge {
+            display: inline-block; padding: .15rem .55rem; border-radius: 999px;
+            font-size: .72rem; font-weight: 600; white-space: nowrap;
+            border: 1px solid transparent;
+        }
+        .badge-beginner { color: #10b981; background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.3); }
+        .badge-intermediate { color: #3b82f6; background: rgba(59,130,246,.12); border-color: rgba(59,130,246,.3); }
+        .badge-advanced { color: #f59e0b; background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.32); }
+        .badge-free { color: #10b981; background: rgba(16,185,129,.12); }
+        .badge-paid { color: #ef4444; background: rgba(239,68,68,.12); }
+        .badge-muted { color: var(--text-secondary); background: var(--hover-bg); }
+        .learn-card .sub {
+            color: var(--text-secondary); font-size: .82rem; line-height: 1.6;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .learn-card .meta { display: flex; gap: .4rem; flex-wrap: wrap; color: var(--text-secondary); font-size: .74rem; }
+        .learn-card .meta > span:not(.badge) {
+            background: var(--hover-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: .12rem .5rem;
+        }
+        .progress-track { height: 5px; border-radius: 999px; background: var(--hover-bg); overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent, var(--primary)), var(--secondary)); }
+        .progress-line { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .74rem; color: var(--text-secondary); }
+        .learn-card-foot {
+            display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+            margin-top: auto; padding-top: .7rem; border-top: 1px dashed var(--border);
+        }
+        .learn-card-foot .tagline {
+            font-size: .74rem; color: var(--text-secondary);
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .btn-sm {
+            padding: .42rem .95rem; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--bg-card); color: var(--text-primary); font-size: .82rem; cursor: pointer;
+            transition: all .18s ease;
+        }
+        .btn-sm:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-sm.primary { background: linear-gradient(135deg, var(--primary), var(--secondary)); border-color: transparent; color: #fff; }
+        .btn-sm.primary:hover { opacity: .92; color: #fff; }
+        .btn-sm:disabled { opacity: .55; cursor: not-allowed; }
+
+        .mock-panel { display: grid; grid-template-columns: 1.05fr 1fr; gap: 1.2rem; }
+        .panel {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 1.3rem;
+        }
+        .form-row { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: .9rem; }
+        .form-field { flex: 1; min-width: 150px; }
+        .form-field label { display: block; font-size: .8rem; color: var(--text-secondary); margin-bottom: .35rem; }
+        .form-field select, .form-field input {
+            width: 100%; padding: .5rem .7rem; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary);
+        }
+        .mock-note { font-size: .78rem; color: var(--text-secondary); line-height: 1.6; margin-top: .5rem; }
+        .record-item {
+            border: 1px solid var(--border); border-radius: 12px;
+            padding: .8rem .9rem; margin-bottom: .6rem; background: var(--bg-card);
+        }
+        .record-item .rec-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+        .record-item .rec-title { font-weight: 600; font-size: .9rem; }
+        .record-item .rec-meta { color: var(--text-secondary); font-size: .76rem; margin-top: .3rem; }
+        .review-box {
+            margin-top: .8rem; border: 1px dashed var(--border); border-radius: 12px;
+            padding: .9rem 1rem; font-size: .87rem; line-height: 1.8;
+            background: var(--hover-bg); white-space: pre-wrap;
+        }
+        .review-box h1, .review-box h2, .review-box h3 { margin: .8rem 0 .4rem; }
+        .review-box pre { background: var(--bg-dark); padding: .8rem; border-radius: 8px; overflow: auto; }
+        .review-box code { font-family: 'Fira Code', monospace; font-size: .82rem; }
+
+        .company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; }
+        .company-card {
+            display: flex; flex-direction: column; gap: .3rem;
+            padding: .85rem .95rem; border-radius: 12px; text-decoration: none;
+            border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary);
+            transition: all .18s ease;
+        }
+        .company-card:hover { border-color: var(--accent, var(--primary)); transform: translateY(-2px); }
+        .company-card strong { font-size: .95rem; }
+        .company-card span { color: var(--text-secondary); font-size: .78rem; }
+
+        .empty-box {
+            padding: 1.8rem; text-align: center; color: var(--text-secondary);
+            border: 1px dashed var(--border); border-radius: 14px; font-size: .86rem;
+        }
+        .empty-box .empty-title { color: var(--text-primary); font-weight: 600; margin-bottom: .25rem; }
+        .empty-box .btn-sm { margin-top: .8rem; }
+        .skeleton { color: var(--text-secondary); font-size: .85rem; padding: 1rem 0; }
+
+        .modal-mask {
+            position: fixed; inset: 0; z-index: 1200; display: none;
+            align-items: center; justify-content: center;
+            background: rgba(8,10,20,.62); backdrop-filter: blur(3px);
+            padding: 80px 1rem 40px;
+        }
+        .modal-mask.show { display: flex; }
+        .modal-box {
+            width: min(880px, 100%); max-height: 82vh; overflow: auto;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 18px; padding: 1.6rem; position: relative;
+        }
+        .modal-box h2 { font-size: 1.3rem; margin-bottom: .4rem; }
+        .modal-sub { color: var(--text-secondary); font-size: .85rem; margin-bottom: 1rem; }
+        .modal-close {
+            position: absolute; top: .9rem; right: 1rem;
+            border: none; background: transparent; color: var(--text-secondary);
+            font-size: 1.4rem; cursor: pointer; line-height: 1;
+        }
+        .problem-row {
+            display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+            padding: .65rem .8rem; border-radius: 10px; border: 1px solid var(--border);
+            margin-bottom: .5rem; background: var(--bg-card);
+        }
+        .problem-row:hover { border-color: var(--primary); }
+        .problem-row a { color: var(--text-primary); text-decoration: none; font-size: .88rem; }
+        .problem-row a:hover { color: var(--primary); }
+        .stage-title { font-size: .82rem; color: var(--text-secondary); margin: 1rem 0 .5rem; font-weight: 600; }
+        .chapter-row {
+            display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+            padding: .75rem .9rem; border: 1px solid var(--border); border-radius: 10px;
+            margin-bottom: .5rem; cursor: pointer;
+        }
+        .chapter-row:hover { border-color: var(--primary); }
+        .chapter-row.locked { opacity: .65; cursor: not-allowed; }
+        .chapter-content { font-size: .9rem; line-height: 1.85; }
+        .chapter-content h1, .chapter-content h2, .chapter-content h3 { margin: 1.1rem 0 .5rem; }
+        .chapter-content pre { background: var(--bg-dark); padding: .9rem; border-radius: 10px; overflow: auto; margin: .8rem 0; }
+        .chapter-content code { font-family: 'Fira Code', monospace; font-size: .84rem; }
+        .chapter-content blockquote { border-left: 3px solid var(--primary); padding-left: .9rem; color: var(--text-secondary); margin: .8rem 0; }
+        .toast {
+            position: fixed; left: 50%; top: 92px; transform: translateX(-50%);
+            z-index: 1400; padding: .6rem 1.1rem; border-radius: 999px;
+            background: rgba(16,24,40,.9); color: #fff; font-size: .85rem;
+            opacity: 0; transition: opacity .2s ease; pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+
+        @media (max-width: 980px) {
+            .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .learning-hero { flex-direction: column; align-items: stretch; gap: 1rem; padding: 1.2rem 1.3rem; }
+            .overview-grid { flex: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .mock-panel { grid-template-columns: 1fr; }
+            .company-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 620px) {
+            .card-grid, .company-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .learning-hero h1 { font-size: 1.4rem; }
+            .learning-page { padding-top: 84px; padding-bottom: 36px; }
+            .learning-nav { top: 68px; }
+        }
+    </style>
+</head>
+<body onload="initTheme()">
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-container">
+            <a href="../index.html" class="nav-logo">
+                <span class="nav-logo-icon">📊</span>
+                <span class="text-gradient">AlgoVize</span>
+            </a>
+            <div class="nav-links">
+                <a href="../index.html" class="nav-link">首页</a>
+                <a href="../pages/datastructures.html" class="nav-link">数据结构</a>
+                <a href="../pages/algorithms.html" class="nav-link">算法演示</a>
+                <a href="../pages/oj-list.html" class="nav-link">在线OJ</a>
+                <a href="../pages/interview-list.html" class="nav-link">面试题目</a>
+                <a href="../pages/learning.html" class="nav-link active">学习</a>
+                <a href="../pages/products.html" class="nav-link">商品</a>
+                <a href="../pages/ai.html" class="nav-link ai-link">
+                    <span>✨</span> AI助手
+                </a>
+            </div>
+            <div class="nav-actions">
+                <div class="visit-counter">访问量: <span id="visitCount">0</span></div>
+                <button id="themeToggle" class="theme-switch" aria-label="切换主题">
+                    <div class="theme-switch-handle">
+                        <span class="theme-icon">☀️</span>
+                    </div>
+                </button>
+                <a href="javascript:void(0)" class="nav-link" id="profileLink">
+                    <span class="nav-avatar" id="navAvatar">👤</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <script>
+    (function() {
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('algoviz-theme', theme);
+            var btn = document.getElementById('themeToggle');
+            if (btn) {
+                var icon = btn.querySelector('.theme-icon');
+                if (icon) { icon.textContent = theme === 'dark' ? '🌙' : '☀️'; }
+            }
+            document.body.style.background = theme === 'dark' ? '#0f0f23' : '#f5f7fa';
+        }
+        function toggleTheme() {
+            var current = document.documentElement.getAttribute('data-theme') || 'light';
+            setTheme(current === 'dark' ? 'light' : 'dark');
+        }
+        function updateVisitCount() {
+            var count = localStorage.getItem('visitCount') || 0;
+            var hasVisited = localStorage.getItem('hasVisitedUnique');
+            if (!hasVisited) {
+                count = parseInt(count) + 1;
+                localStorage.setItem('visitCount', count);
+                localStorage.setItem('hasVisitedUnique', 'true');
+            }
+            var el = document.getElementById('visitCount');
+            if (el) { el.textContent = count; }
+        }
+        function checkLoginStatus() {
+            var isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            var navAvatar = document.getElementById('navAvatar');
+            var profileLink = document.getElementById('profileLink');
+            if (isLoggedIn) {
+                navAvatar.textContent = localStorage.getItem('userAvatar') || '👤';
+                profileLink.href = 'profile.html';
+            } else {
+                navAvatar.textContent = '👨';
+                profileLink.href = 'login.html';
+            }
+        }
+        window.toggleTheme = toggleTheme;
+        setTheme(localStorage.getItem('algoviz-theme') || 'light');
+        var btn = document.getElementById('themeToggle');
+        if (btn) { btn.addEventListener('click', toggleTheme); }
+        checkLoginStatus();
+        updateVisitCount();
+    })();
+    </script>
+
+    <main class="learning-page">
+        <div class="container">
+            <section class="learning-hero">
+                <div class="hero-main">
+                    <h1>📚 学习中心</h1>
+                    <p>学习计划 · 专栏 · 视频 · 模拟考试 · 企业真题，按一条路径从入门走到进阶。</p>
+                </div>
+                <div class="overview-grid" id="overviewGrid">
+                    <div class="overview-card">
+                        <div class="ov-label">已加入计划</div>
+                        <div class="ov-value" id="ovPaths">--</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="ov-label">计划完成题目</div>
+                        <div class="ov-value" id="ovSolved">--</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="ov-label">连续打卡</div>
+                        <div class="ov-value" id="ovCheckin">--</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="ov-label">当前等级</div>
+                        <div class="ov-value" id="ovLevel">--</div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="learning-nav" id="learningNav">
+                <a href="#section-paths" class="active">系统化学习计划</a>
+                <a href="#section-courses">LeetBook 专栏</a>
+                <a href="#section-videos">视频课程</a>
+                <a href="#section-exam">模拟考试</a>
+                <a href="#section-mock">模拟面试</a>
+                <a href="#section-companies">企业真题</a>
+            </div>
+
+            <!-- 学习计划 -->
+            <section class="section" id="section-paths">
+                <div class="section-head">
+                    <div>
+                        <h2>🗺️ 系统化学习计划</h2>
+                        <div class="desc">入门 → 进阶的题单序列，加入后自动追踪每道题的完成情况</div>
+                    </div>
+                    <div class="filter-row" id="pathFilters">
+                        <button class="filter-chip active" data-level="">全部</button>
+                        <button class="filter-chip" data-level="BEGINNER">入门</button>
+                        <button class="filter-chip" data-level="INTERMEDIATE">进阶</button>
+                        <button class="filter-chip" data-level="ADVANCED">高阶</button>
+                    </div>
+                </div>
+                <div class="card-grid" id="pathGrid">
+                    <div class="skeleton">正在加载学习计划…</div>
+                </div>
+            </section>
+
+            <!-- LeetBook 专栏 -->
+            <section class="section" id="section-courses">
+                <div class="section-head">
+                    <div>
+                        <h2>📖 LeetBook 专栏</h2>
+                        <div class="desc">免费 / 付费图文专栏，订阅后可阅读全部章节</div>
+                    </div>
+                </div>
+                <div class="card-grid" id="courseGrid">
+                    <div class="skeleton">正在加载专栏…</div>
+                </div>
+            </section>
+
+            <!-- 视频课程 -->
+            <section class="section" id="section-videos">
+                <div class="section-head">
+                    <div>
+                        <h2>🎬 视频课程</h2>
+                        <div class="desc">平台讲解与专题拆解，边看边练</div>
+                    </div>
+                </div>
+                <div class="card-grid" id="videoGrid">
+                    <div class="skeleton">正在加载视频课程…</div>
+                </div>
+            </section>
+
+            <!-- 模拟考试 -->
+            <section class="section" id="section-exam">
+                <div class="section-head">
+                    <div>
+                        <h2>📝 模拟考试</h2>
+                        <div class="desc">按真实考试节奏限时作答，检验阶段性学习成果</div>
+                    </div>
+                </div>
+                <div class="card-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+                    <div class="learn-card">
+                        <div class="learn-card-head">
+                            <h3>面试模拟考试</h3>
+                            <span class="badge badge-intermediate">面试题</span>
+                        </div>
+                        <div class="sub">限时作答面试真题，交卷后对照参考答案自评，快速检验知识覆盖与表达思路。</div>
+                        <div class="learn-card-foot">
+                            <a class="btn-sm primary" href="exam.html">进入面试考试</a>
+                        </div>
+                    </div>
+                    <div class="learn-card">
+                        <div class="learn-card-head">
+                            <h3>算法竞赛考试</h3>
+                            <span class="badge badge-advanced">在线判题</span>
+                        </div>
+                        <div class="sub">限时完成算法题，支持在线判题、提交历史与断线续考，贴近真实竞赛环境。</div>
+                        <div class="learn-card-foot">
+                            <a class="btn-sm primary" href="exam.html?mode=ALGORITHM">进入算法考试</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 模拟面试 -->
+            <section class="section" id="section-mock">
+                <div class="section-head">
+                    <div>
+                        <h2>🎤 模拟面试</h2>
+                        <div class="desc">随机抽题 + 限时作答 + AI 面试官复盘</div>
+                    </div>
+                </div>
+                <div class="mock-panel">
+                    <div class="panel">
+                        <div class="form-row">
+                            <div class="form-field">
+                                <label>题目数量</label>
+                                <select id="mockCount">
+                                    <option value="1">1 题（快速热身）</option>
+                                    <option value="2" selected>2 题（常规一面）</option>
+                                    <option value="3">3 题（完整面试）</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label>面试时长</label>
+                                <select id="mockDuration">
+                                    <option value="30">30 分钟</option>
+                                    <option value="45" selected>45 分钟</option>
+                                    <option value="60">60 分钟</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-field">
+                                <label>难度分布</label>
+                                <select id="mockDifficulty">
+                                    <option value="easy" selected>以简单题为主</option>
+                                    <option value="mixed">简单 + 中等</option>
+                                    <option value="hard">以中等题为主</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn-sm primary" id="startMockBtn" style="width:100%;padding:.6rem;">生成模拟面试并开始</button>
+                        <div class="mock-note">系统会从现有 OJ 题库随机抽题生成一份仅自己可见的试卷，交卷后可在右侧生成 AI 面试复盘。</div>
+                    </div>
+                    <div class="panel">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem;">
+                            <strong style="font-size:.95rem;">最近模拟面试记录</strong>
+                            <button class="btn-sm" id="refreshRecordsBtn">刷新</button>
+                        </div>
+                        <div id="mockRecords"><div class="skeleton">登录后可查看记录</div></div>
+                        <div class="review-box" id="reviewBox" style="display:none;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 企业真题 -->
+            <section class="section" id="section-companies">
+                <div class="section-head">
+                    <div>
+                        <h2>🏢 企业真题专区</h2>
+                        <div class="desc">按公司筛选高频真题，点击直达对应题库</div>
+                    </div>
+                </div>
+                <div class="company-grid" id="companyGrid">
+                    <div class="skeleton">正在加载企业分类…</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div class="modal-mask" id="modalMask">
+        <div class="modal-box">
+            <button class="modal-close" id="modalClose">×</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-slogan">AlgoVize - 数据结构与算法可视化学习平台 · 让学习变得更有趣</div>
+                <div class="footer-bottom-row">
+                    <span>AlgoVize © 2026</span>
+                    <span class="footer-divider">|</span>
+                    <span class="footer-icp">ICP备案：<a href="https://beian.miit.gov.cn/" target="_blank">豫ICP备12345678号</a></span>
+                    <span class="footer-divider">|</span>
+                    <a href="https://github.com/zhuxiaoyi412826/AlgoVize" target="_blank" class="footer-github" title="查看 GitHub 源码">
+                        <svg height="16" aria-hidden="true" viewBox="0 0 16 16" version="1.1" width="16" fill="currentColor">
+                            <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path>
+                        </svg>
+                        GitHub
+                    </a>
+                    <span class="footer-divider">|</span>
+                    <a href="../pages/changelog.html" class="footer-link">更新日志</a>
+                    <span class="footer-divider">|</span>
+                    <a href="../pages/suggestion.html" class="footer-link">建议我</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <script src="../js/site-footer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <script src="../js/commerce.js"></script>
+    <script src="../js/learning.js"></script>
+</body>
+</html>

@@ -82,6 +82,10 @@ public interface SubmissionMapper {
      */
     List<Submission> findByUserIdAndProblemId(@Param("userId") Long userId, @Param("problemId") Long problemId);
 
+    int countNormalAcceptedExcept(@Param("userId") Long userId,
+                                  @Param("problemId") Long problemId,
+                                  @Param("submissionId") String submissionId);
+
     @Select("SELECT COUNT(*) FROM submission WHERE problem_id = #{problemId} AND status = 'AC'")
     int countACByProblemId(@Param("problemId") Long problemId);
 

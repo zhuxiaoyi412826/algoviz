@@ -18,6 +18,10 @@ public interface OrderMapper {
      * 根据订单ID获取订单
      */
     Order getOrderById(@Param("orderId") String orderId);
+
+    Order getOrderByIdForUpdate(@Param("orderId") String orderId);
+
+    int closePendingOrder(@Param("orderId") String orderId);
     
     /**
      * 根据用户ID获取订单列表

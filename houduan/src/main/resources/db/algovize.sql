@@ -2106,6 +2106,74 @@ CREATE TABLE IF NOT EXISTS `exam_record` (
     KEY `idx_exam_record_paper` (`paper_id`, `started_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='考试记录';
 
+-- ==================== 独立算法考试 ====================
+
+CREATE TABLE IF NOT EXISTS `algorithm_exam_paper` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `title` VARCHAR(200) NOT NULL,
+    `description` VARCHAR(500) DEFAULT NULL,
+    `source` VARCHAR(20) NOT NULL DEFAULT 'MANUAL' COMMENT 'MANUAL/RANDOM/AI',
+    `visibility` VARCHAR(20) NOT NULL DEFAULT 'PUBLIC' COMMENT 'PUBLIC/PRIVATE',
+    `question_count` INT NOT NULL DEFAULT 0,
+    `total_score` INT NOT NULL DEFAULT 100,
+    `difficulty_ratio` VARCHAR(100) DEFAULT NULL COMMENT '简单/中等/困难题数',
+    `knowledge_points` VARCHAR(500) DEFAULT NULL COMMENT '知识点，逗号分隔',
+    `time_limit_minutes` INT NOT NULL DEFAULT 60,
+    `status` VARCHAR(20) NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/PUBLISHED/ARCHIVED',
+    `created_by` BIGINT DEFAULT NULL,
+    `created_by_name` VARCHAR(64) DEFAULT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_algorithm_exam_paper_status` (`status`, `visibility`, `created_at`),
+    KEY `idx_algorithm_exam_paper_creator` (`created_by`, `created_at`),
+    KEY `idx_algorithm_exam_paper_source` (`source`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='独立算法考试试卷';
+
+CREATE TABLE IF NOT EXISTS `algorithm_exam_question` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `paper_id` BIGINT NOT NULL,
+    `problem_id` BIGINT NOT NULL,
+    `sort_order` INT NOT NULL DEFAULT 0,
+    `score` INT NOT NULL,
+    `group_name` VARCHAR(50) DEFAULT NULL COMMENT 'AI 分组/分类名',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_algorithm_exam_paper_problem` (`paper_id`, `problem_id`),
+    KEY `idx_algorithm_exam_question_paper` (`paper_id`, `sort_order`),
+    KEY `idx_algorithm_exam_question_problem` (`problem_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='独立算法考试试卷题目';
+
+CREATE TABLE IF NOT EXISTS `algorithm_exam_record` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `paper_id` BIGINT NOT NULL,
+    `user_id` BIGINT NOT NULL,
+    `status` VARCHAR(20) NOT NULL DEFAULT 'ONGOING' COMMENT 'ONGOING/SUBMITTED',
+    `score` INT NOT NULL DEFAULT 0,
+    `accepted_count` INT NOT NULL DEFAULT 0,
+    `total_count` INT NOT NULL DEFAULT 0,
+    `duration_seconds` INT NOT NULL DEFAULT 0,
+    `started_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `deadline_at` DATETIME NOT NULL,
+    `submitted_at` DATETIME DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_algorithm_exam_record_user` (`user_id`, `started_at`),
+    KEY `idx_algorithm_exam_record_paper` (`paper_id`, `started_at`),
+    KEY `idx_algorithm_exam_record_ongoing` (`paper_id`, `user_id`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='独立算法考试记录';
+
+CREATE TABLE IF NOT EXISTS `algorithm_exam_submission` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `record_id` BIGINT NOT NULL,
+    `problem_id` BIGINT NOT NULL,
+    `submission_id` VARCHAR(50) NOT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_algorithm_exam_submission_id` (`submission_id`),
+    KEY `idx_algorithm_exam_submission_record` (`record_id`, `created_at`),
+    KEY `idx_algorithm_exam_submission_record_problem` (`record_id`, `problem_id`),
+    KEY `idx_algorithm_exam_submission_problem` (`problem_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='算法考试记录与OJ提交关联';
+
 -- ==================== 个人中心：经验值与等级体系 ====================
 
 CREATE TABLE IF NOT EXISTS `user_exp` (
@@ -2139,4 +2207,62 @@ CREATE TABLE IF NOT EXISTS `user_profile_visit` (
     UNIQUE KEY `uk_user_profile_visit` (`user_id`, `visitor_id`, `visit_date`),
     KEY `idx_user_profile_visit_user` (`user_id`, `visit_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='个人主页访问记录';
+
+-- ==================== 社区：关注、动态、题解举报与精选激励 ====================
+
+CREATE TABLE IF NOT EXISTS `user_follow` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `follower_id` BIGINT NOT NULL COMMENT '关注者用户ID',
+    `following_id` BIGINT NOT NULL COMMENT '被关注者用户ID',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_user_follow_pair` (`follower_id`, `following_id`),
+    KEY `idx_user_follow_following` (`following_id`, `created_at`),
+    KEY `idx_user_follow_follower` (`follower_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户关注关系';
+
+CREATE TABLE IF NOT EXISTS `user_feed` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `actor_id` BIGINT NOT NULL COMMENT '动态产生者用户ID',
+    `actor_name` VARCHAR(100) DEFAULT NULL,
+    `actor_avatar` VARCHAR(500) DEFAULT NULL,
+    `event_type` VARCHAR(40) NOT NULL COMMENT 'SOLUTION_PUBLISHED/PROBLEM_FIRST_AC',
+    `target_id` BIGINT NOT NULL COMMENT '题解ID或题目ID',
+    `title` VARCHAR(200) NOT NULL,
+    `problem_id` BIGINT DEFAULT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_user_feed_event` (`actor_id`, `event_type`, `target_id`),
+    KEY `idx_user_feed_actor_created` (`actor_id`, `created_at`),
+    KEY `idx_user_feed_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户社区动态';
+
+CREATE TABLE IF NOT EXISTS `oj_solution_report` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `solution_id` BIGINT NOT NULL,
+    `user_id` BIGINT NOT NULL COMMENT '举报人用户ID',
+    `type` VARCHAR(30) NOT NULL COMMENT 'PLAGIARISM/AD/ILLEGAL/ERROR/OTHER',
+    `description` TEXT NOT NULL,
+    `status` VARCHAR(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/RESOLVED/REJECTED',
+    `admin_reply` TEXT,
+    `handled_by` VARCHAR(100) DEFAULT NULL,
+    `handled_at` DATETIME DEFAULT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_solution_report_user` (`solution_id`, `user_id`),
+    KEY `idx_solution_report_status` (`status`, `created_at`),
+    KEY `idx_solution_report_solution` (`solution_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='OJ题解举报';
+
+CREATE TABLE IF NOT EXISTS `oj_solution_incentive` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `solution_id` BIGINT NOT NULL,
+    `user_id` BIGINT NOT NULL COMMENT '奖励获得者用户ID',
+    `coin_amount` INT NOT NULL DEFAULT 100,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_solution_incentive_solution` (`solution_id`),
+    KEY `idx_solution_incentive_user` (`user_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='OJ题解精选激励记录';
 

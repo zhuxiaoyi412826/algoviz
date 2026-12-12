@@ -1,5 +1,6 @@
 package com.algoviz.service;
 
+import com.algoviz.commerce.service.CoinAccountService;
 import com.algoviz.dto.ChatRequest;
 import com.algoviz.dto.GrowthPlanRequest;
 import com.algoviz.entity.*;
@@ -55,6 +56,8 @@ public class GrowthPlanService {
     private TransactionTemplate transactionTemplate;
     @Autowired
     private UserExpService userExpService;
+    @Autowired
+    private CoinAccountService coinAccountService;
 
     @Transactional
     public GrowthPlan createCustomDraft(Long userId, GrowthPlanRequest request) {
@@ -244,6 +247,11 @@ public class GrowthPlanService {
             userExpService.grantCheckinReward(userId, date, streak, makeup);
         } catch (Exception e) {
             log.warn("打卡经验发放失败: userId={}, date={}, message={}", userId, date, e.getMessage());
+        }
+        try {
+            coinAccountService.grantCheckin(userId, date, makeup);
+        } catch (Exception e) {
+            log.warn("打卡金币发放失败: userId={}, date={}, message={}", userId, date, e.getMessage());
         }
     }
 

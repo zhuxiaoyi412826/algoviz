@@ -25,6 +25,15 @@
     <select id="getOrderById" resultMap="OrderResultMap">
         SELECT * FROM orders WHERE order_id = #{orderId}
     </select>
+
+    <select id="getOrderByIdForUpdate" resultMap="OrderResultMap">
+        SELECT * FROM orders WHERE order_id = #{orderId} FOR UPDATE
+    </select>
+
+    <update id="closePendingOrder">
+        UPDATE orders SET status = 'CLOSED', update_time = CURRENT_TIMESTAMP
+        WHERE order_id = #{orderId} AND status = 'PENDING'
+    </update>
     
     <select id="getOrdersByUserId" resultMap="OrderResultMap">
         SELECT * FROM orders WHERE user_id = #{userId} ORDER BY create_time DESC
@@ -57,7 +66,7 @@
             status = 'SUCCESS',
             pay_time = CURRENT_TIMESTAMP,
             update_time = CURRENT_TIMESTAMP
-        WHERE order_id = #{orderId}
+        WHERE order_id = #{orderId} AND status = 'PENDING'
     </update>
     
     <delete id="deleteOrder">

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.algoviz.mapper.UserFeedMapper">
+
+    <resultMap id="FeedMap" type="com.algoviz.entity.UserFeed">
+        <id column="id" property="id"/>
+        <result column="event_type" property="eventType"/>
+        <result column="actor_id" property="actorId"/>
+        <result column="actor_name" property="actorName"/>
+        <result column="actor_avatar" property="actorAvatar"/>
+        <result column="target_id" property="targetId"/>
+        <result column="title" property="title"/>
+        <result column="problem_id" property="problemId"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <insert id="insertIgnore" useGeneratedKeys="true" keyProperty="id">
+        INSERT IGNORE INTO user_feed
+            (actor_id, actor_name, actor_avatar, event_type, target_id, title, problem_id)
+        VALUES
+            (#{actorId}, #{actorName}, #{actorAvatar}, #{eventType}, #{targetId}, #{title}, #{problemId})
+    </insert>
+
+    <sql id="FeedVisibility">
+        FROM user_feed f
+        JOIN user_follow uf ON uf.following_id = f.actor_id AND uf.follower_id = #{userId}
+        LEFT JOIN oj_solution s ON f.event_type = 'SOLUTION_PUBLISHED' AND s.id = f.target_id
+        WHERE (f.event_type != 'SOLUTION_PUBLISHED'
+               OR (s.id IS NOT NULL AND s.status = 'PUBLISHED'
+                   AND COALESCE(s.audit_status, 'none') IN ('none', 'logonly', 'passed')))
+    </sql>
+
+    <select id="findFeed" resultMap="FeedMap">
+        SELECT f.id, f.event_type, f.actor_id, f.actor_name, f.actor_avatar,
+               f.target_id, f.title, f.problem_id, f.created_at
+        <include refid="FeedVisibility"/>
+        ORDER BY f.created_at DESC, f.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countFeed" resultType="int">
+        SELECT COUNT(*)
+        <include refid="FeedVisibility"/>
+    </select>
+</mapper>

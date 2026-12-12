@@ -37,135 +37,194 @@
             font-size: 0.875rem;
             color: var(--text-secondary);
         }
+        .commerce-hero { padding: 2rem; margin-bottom: 1.25rem; border: 1px solid var(--border); border-radius: 18px; background: linear-gradient(135deg, rgba(102,126,234,.16), rgba(118,75,162,.09)); }
+        .commerce-hero h1 { margin: 0 0 .55rem; font-size: clamp(1.6rem, 4vw, 2.25rem); }
+        .commerce-hero p { margin: 0; color: var(--text-secondary); line-height: 1.75; }
+        .commerce-benefits { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .7rem; margin-top: 1.2rem; }
+        .commerce-benefit { padding: .75rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); color: var(--text-secondary); font-size: .86rem; }
+        .membership-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.2rem; margin-bottom: 1.25rem; }
+        .membership-card { position: relative; padding: 1.5rem; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); }
+        .membership-card.recommended { border-color: var(--primary); box-shadow: 0 10px 30px rgba(102,126,234,.16); }
+        .membership-duration { color: var(--primary); font-size: .8rem; font-weight: 700; }
+        .membership-card h3 { margin: .35rem 0 .8rem; font-size: 1.25rem; }
+        .membership-price { font-size: 2rem; font-weight: 700; color: var(--text-primary); }
+        .membership-coin { margin: .35rem 0 1rem; color: #d97706; }
+        .membership-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+        .commerce-panel { padding: 1.25rem; margin-bottom: 1.25rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-card); }
+        .commerce-panel h2 { margin: 0 0 .4rem; font-size: 1.15rem; }
+        .commerce-panel-desc { margin: 0 0 1rem; color: var(--text-secondary); font-size: .86rem; line-height: 1.65; }
+        .commerce-inline-form { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .75rem; align-items: end; }
+        .commerce-field { display: flex; flex-direction: column; gap: .35rem; color: var(--text-secondary); font-size: .82rem; }
+        .commerce-field input, .commerce-field select { width: 100%; box-sizing: border-box; padding: .65rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text-primary); font: inherit; }
+        .available-coupons { display: grid; grid-template-columns: repeat(auto-fill,minmax(230px,1fr)); gap: .75rem; }
+        .available-coupon { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .85rem; border: 1px dashed var(--primary); border-radius: 10px; }
+        .commerce-legacy-title { margin: 2.2rem 0 1.2rem; text-align: center; color: var(--text-secondary); font-size: 1rem; }
+        @media(max-width:800px) { .commerce-benefits { grid-template-columns: repeat(2,minmax(0,1fr)); } .commerce-inline-form { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+        @media(max-width:560px) { .membership-grid { grid-template-columns: 1fr; } .commerce-inline-form { grid-template-columns: 1fr; } .commerce-hero { padding: 1.25rem; } }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
     <style>
-        /* 商品页面样式 */
+        /* 商品页面样式（main 已有 80px 顶部留白，此处仅保留少量间隔） */
         .products-section {
-            padding: 4rem 0;
-        }
-        
-        .section-title {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
-        
-        .section-title h2 {
-            font-size: 2rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-        }
-        
-        .section-title p {
-            color: var(--text-secondary);
-            font-size: 1.1rem;
+            padding: 16px 0 3rem;
         }
         
         .category-tabs {
             display: flex;
             justify-content: center;
-            gap: 1rem;
-            margin-bottom: 3rem;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
         }
         
         .category-tab {
-            padding: 0.75rem 1.5rem;
-            border: 2px solid var(--border);
-            border-radius: 25px;
-            background: var(--card-bg);
-            color: var(--text-primary);
+            padding: 0.5rem 1.2rem;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--bg-card);
+            color: var(--text-secondary);
             cursor: pointer;
             transition: all 0.2s ease;
             font-weight: 500;
+            font-size: 0.9rem;
+            user-select: none;
         }
         
         .category-tab:hover {
             border-color: var(--primary);
             color: var(--primary);
+            transform: translateY(-1px);
         }
         
         .category-tab.active {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 6px 18px rgba(102, 126, 234, 0.3);
         }
         
         .products-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 2rem;
+            grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+            gap: 1.5rem;
             margin-bottom: 3rem;
         }
         
         .product-card {
-            background: var(--card-bg);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-card);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 1.5rem;
-            transition: all 0.3s ease;
+            border-radius: 16px;
+            padding: 1.4rem 1.25rem 1.25rem;
+            overflow: hidden;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
             cursor: pointer;
         }
+        .product-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(120% 75% at 50% -20%, rgba(102, 126, 234, 0.16), transparent 62%);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+        .product-card:hover::before { opacity: 1; }
         
         .product-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: var(--shadow-lg);
         }
         
         .product-icon {
-            width: 72px;
-            height: 72px;
-            margin: 0 auto 1rem;
-            border-radius: 12px;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 0.9rem;
+            border-radius: 18px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 2.5rem;
-            /* 彩色长方形渐变背景 */
-            background: linear-gradient(135deg, #fef3c7, #fde68a);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            font-size: 1.9rem;
+            /* 按商品分类区分图标底色，深浅主题均使用半透明色 */
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.22), rgba(118, 75, 162, 0.16));
+            border: 1px solid rgba(102, 126, 234, 0.28);
+            transition: transform 0.22s ease;
         }
+        .product-card:hover .product-icon { transform: scale(1.06); }
         /* 不同分类的彩色背景 */
         .product-card[data-category="coin"] .product-icon {
-            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(249, 115, 22, 0.15));
+            border-color: rgba(245, 158, 11, 0.35);
+        }
+        .product-card[data-category="notes"] .product-icon {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(37, 99, 235, 0.14));
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        .product-card[data-category="tutorial"] .product-icon {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.13));
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .product-card[data-category="project"] .product-icon {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(124, 58, 237, 0.14));
+            border-color: rgba(168, 85, 247, 0.3);
         }
         
         .product-title {
-            font-size: 1.25rem;
+            font-size: 1.02rem;
             font-weight: 600;
-            margin-bottom: 0.5rem;
+            line-height: 1.5;
+            margin: 0 0 0.5rem;
             text-align: center;
+            color: var(--text-primary);
         }
         
         .product-description {
             color: var(--text-secondary);
-            margin-bottom: 1.5rem;
+            margin: 0 0 0.9rem;
             text-align: center;
-            font-size: 0.9rem;
+            font-size: 0.83rem;
+            line-height: 1.65;
+            flex: 1;
         }
         
         .product-price {
-            font-size: 1.5rem;
+            font-size: 1.45rem;
             font-weight: 700;
+            letter-spacing: -0.01em;
             color: var(--primary);
             text-align: center;
-            margin-bottom: 1.5rem;
+            margin-bottom: 0.9rem;
         }
+        .product-card[data-category="coin"] .product-price { color: #f59e0b; }
         
         .product-button {
             display: block;
             width: 100%;
-            padding: 0.75rem;
-            background: var(--primary);
-            color: white;
+            padding: 0.62rem 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
             border: none;
-            border-radius: 8px;
-            font-weight: 500;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
             cursor: pointer;
-            transition: background 0.2s ease;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
         }
         
         .product-button:hover {
-            background: var(--secondary);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.32);
+            filter: brightness(1.06);
+        }
+        .product-button:active { transform: translateY(0); }
+        .product-card[data-category="coin"] .product-button {
+            background: linear-gradient(135deg, #f59e0b, #f97316);
+        }
+        .product-card[data-category="coin"] .product-button:hover {
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.32);
         }
         
         /* 支付模态框样式 */
@@ -176,19 +235,26 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
+            background-color: rgba(9, 12, 24, 0.62);
+            backdrop-filter: blur(4px);
             z-index: 2000;
             justify-content: center;
             align-items: center;
         }
         
         .modal-content {
-            background: var(--card-bg);
-            border-radius: 12px;
-            padding: 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.6rem;
             width: 90%;
             max-width: 400px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            box-shadow: var(--shadow-lg);
+            animation: modalPop 0.22s ease;
+        }
+        @keyframes modalPop {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to { opacity: 1; transform: none; }
         }
         
         .modal-header {
@@ -207,9 +273,18 @@
         .modal-close {
             background: none;
             border: none;
-            font-size: 1.5rem;
+            width: 32px;
+            height: 32px;
+            line-height: 1;
+            border-radius: 8px;
+            font-size: 1.4rem;
             cursor: pointer;
             color: var(--text-secondary);
+            transition: all 0.18s ease;
+        }
+        .modal-close:hover {
+            background: var(--bg-card-hover);
+            color: var(--text-primary);
         }
         
         .payment-options {
@@ -222,16 +297,17 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 1.5rem;
-            border: 2px solid var(--border);
-            border-radius: 8px;
+            padding: 1.4rem;
+            border: 2px dashed var(--border);
+            border-radius: 14px;
             cursor: pointer;
             transition: all 0.2s ease;
         }
         
         .payment-option:hover {
             border-color: var(--primary);
-            background-color: rgba(102, 126, 234, 0.05);
+            border-style: solid;
+            background-color: rgba(102, 126, 234, 0.07);
         }
         
         .payment-icon {
@@ -242,12 +318,13 @@
         .payment-qr {
             width: 150px;
             height: 150px;
-            background: white;
+            background: #fff;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 1rem 0;
-            border-radius: 8px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
         }
         
         .payment-info h4 {
@@ -260,6 +337,27 @@
             color: var(--text-secondary);
             font-size: 0.875rem;
             text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .products-section { padding: 12px 0 2.5rem; }
+            .category-tabs {
+                justify-content: flex-start;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                padding-bottom: 0.4rem;
+                -webkit-overflow-scrolling: touch;
+            }
+            .category-tab { white-space: nowrap; }
+            .products-grid {
+                grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+                gap: 1rem;
+            }
+            .product-card { padding: 1.1rem 1rem 1rem; border-radius: 14px; }
+            .product-icon { width: 52px; height: 52px; border-radius: 14px; font-size: 1.5rem; }
+            .product-title { font-size: 0.92rem; }
+            .product-description { font-size: 0.78rem; }
+            .product-price { font-size: 1.2rem; }
         }
     </style>
 </head>
@@ -277,7 +375,7 @@
                 <a href="../pages/algorithms.html" class="nav-link">算法演示</a>
                 <a href="../pages/oj-list.html" class="nav-link">在线OJ</a>
                 <a href="../pages/interview-list.html" class="nav-link">面试题目</a>
-                <a href="../pages/exam.html" class="nav-link">模拟考试</a>
+                <a href="../pages/learning.html" class="nav-link">学习</a>
                 <a href="../pages/products.html" class="nav-link active">商品</a>
                 <a href="../pages/ai.html" class="nav-link ai-link">
                     <span>✨</span> AI助手
@@ -375,11 +473,47 @@
         <!-- Products Section -->
         <section class="products-section">
             <div class="container">
-                <div class="section-title">
-                    <h2>商品中心</h2>
-                    <p>选择适合你的学习资料和项目</p>
+                <section class="commerce-hero" aria-labelledby="membershipTitle">
+                    <h1 id="membershipTitle">会员学习通行证</h1>
+                    <p>按月或按年开通，持续使用会员题库、精选题单与学习工具。所有价格以下单时的实时报价为准。</p>
+                    <div class="commerce-benefits">
+                        <div class="commerce-benefit">会员题目：解锁完整描述、运行与提交</div>
+                        <div class="commerce-benefit">会员题单：按阶段系统学习</div>
+                        <div class="commerce-benefit">学习看板：跟踪进度与连续打卡</div>
+                        <div class="commerce-benefit">AI 面试复盘：梳理作答与改进方向</div>
+                        <div class="commerce-benefit">纯净体验：会员期间去广告</div>
+                        <div class="commerce-benefit">灵活购买：人民币、金币与可用优惠券</div>
+                    </div>
+                </section>
+
+                <div class="membership-grid" id="membershipPlans" aria-live="polite">
+                    <div class="commerce-panel" style="grid-column:1/-1;">正在加载会员套餐...</div>
                 </div>
-                
+
+                <section class="commerce-panel" aria-labelledby="groupTitle">
+                    <h2 id="groupTitle">拼团购买</h2>
+                    <p class="commerce-panel-desc">普通促销会在实时报价中自动匹配。当前公开接口不提供活动列表，因此拼团需填写有效的活动 ID；参团也可直接打开好友的分享链接，系统会读取团信息并自动带入参数。</p>
+                    <div class="commerce-inline-form">
+                        <label class="commerce-field">会员套餐<select id="groupPlanSelect"><option value="">请先加载套餐</option></select></label>
+                        <label class="commerce-field">拼团活动 ID<input id="groupPromotionId" type="number" min="1" step="1" placeholder="有效数字 ID"></label>
+                        <label class="commerce-field">已有团 ID（可选）<input id="joinGroupId" type="number" min="1" step="1" placeholder="留空则创建新团"></label>
+                        <button type="button" class="commerce-btn primary" id="groupQuoteBtn">获取拼团报价</button>
+                    </div>
+                    <div id="publicGroupDetail" aria-live="polite"></div>
+                </section>
+
+                <section class="commerce-panel" aria-labelledby="couponTitle">
+                    <h2 id="couponTitle">领券中心</h2>
+                    <p class="commerce-panel-desc">领取后可在购买弹窗中选择优惠券。是否满足使用门槛与最终减免金额，以实时报价为准。</p>
+                    <div class="available-coupons" id="availableCoupons"><span>正在加载可领优惠券...</span></div>
+                    <div class="commerce-inline-form" style="grid-template-columns:minmax(0,1fr) auto;margin-top:1rem;">
+                        <label class="commerce-field">优惠券兑换码<input id="couponClaimCode" maxlength="80" placeholder="输入兑换码"></label>
+                        <button type="button" class="commerce-btn" id="couponClaimBtn">领取兑换码</button>
+                    </div>
+                    <div style="margin-top:1rem;"><a class="commerce-btn" href="profile.html#orders">查看我的订单与发票</a></div>
+                </section>
+
+                <h2 class="commerce-legacy-title">其他学习资料</h2>
                 <!-- Category Tabs -->
                 <div class="category-tabs">
                     <div class="category-tab active" data-category="all">全部</div>
@@ -387,13 +521,6 @@
                     <div class="category-tab" data-category="notes">笔记</div>
                     <div class="category-tab" data-category="tutorial">教程</div>
                     <div class="category-tab" data-category="project">项目</div>
-                </div>
-
-                <!-- 硬币余额展示 -->
-                <div id="coinBalanceBar" style="display:none; text-align:center; margin-bottom:2rem; padding:1rem 2rem; background:linear-gradient(135deg,#f59e0b,#f97316); border-radius:12px; color:white;">
-                    <span style="font-size:1.5rem; font-weight:700;">🪙 我的硬币：<span id="coinBalanceNum">--</span></span>
-                    <span style="margin-left:1rem; opacity:0.9;">累计消耗：<span id="coinSpentNum">--</span> 🪙</span>
-                    <a href="profile.html#coin-logs" style="margin-left:1rem; color:white; text-decoration:underline;">查看记录</a>
                 </div>
                 
                 <!-- Products Grid -->
@@ -472,6 +599,8 @@
     
     
     <!-- Footer -->
+    </main>
+
     <footer class="footer">
         <div class="container">
             <div class="footer-content">
@@ -496,7 +625,6 @@
         </div>
     </footer>
     <script src="../js/site-footer.js" defer></script>
-    </main>
 
     <!-- 支付模态框 -->
     <div class="modal" id="paymentModal">
@@ -516,8 +644,8 @@
                         <canvas id="wechatQR"></canvas>
                     </div>
                     <div class="payment-hint">
-                        <p style="margin-top: 10px; color: #666; font-size: 12px;">
-                            扫码后等待支付完成，或点击进行 <a href="javascript:void(0);" onclick="mockPayment(currentOrderId)" style="color: var(--primary); text-decoration: underline;">模拟支付</a>
+                        <p style="margin-top: 10px; color: var(--text-secondary); font-size: 12px;">
+                            扫码后等待支付完成。<span id="mockPaymentHint" hidden>或点击进行 <a href="javascript:void(0);" onclick="mockPayment(currentOrderId)" style="color: var(--primary); text-decoration: underline;">模拟支付</a></span>
                         </p>
                     </div>
                 </div>
@@ -525,10 +653,13 @@
         </div>
     </div>
 
+    <script src="../js/commerce.js"></script>
+    <script src="../js/products-commerce.js"></script>
     <script>
         let currentProduct = null;
         let currentOrderId = null;
         let pollInterval = null;
+        let mockPaymentAvailable = false;
         
         // 获取API基础URL - 通过CORS代理访问后端
         function getApiBaseUrl() {
@@ -574,6 +705,8 @@
                 
                 if (result.success) {
                     currentOrderId = result.orderId;
+                    mockPaymentAvailable = result.mockPaymentEnabled === true;
+                    document.getElementById('mockPaymentHint').hidden = !mockPaymentAvailable;
                     console.log('订单创建成功，订单ID:', currentOrderId);
                     console.log('二维码内容:', result.qrCodeText);
                     
@@ -632,6 +765,8 @@
             
             currentProduct = null;
             currentOrderId = null;
+            mockPaymentAvailable = false;
+            document.getElementById('mockPaymentHint').hidden = true;
         }
         
         // 显示支付成功弹窗
@@ -735,7 +870,7 @@
         
         // 选择支付方式（微信支付）
         function selectPayment(method) {
-            if (method === 'wechat' && currentOrderId) {
+            if (method === 'wechat' && currentOrderId && mockPaymentAvailable) {
                 // 提供模拟支付按钮
                 if (confirm('是否进行模拟支付？（测试用）')) {
                     mockPayment(currentOrderId);
@@ -745,6 +880,10 @@
         
         // 模拟支付（测试用）
         async function mockPayment(orderId) {
+            if (!mockPaymentAvailable) {
+                alert('模拟支付未开启');
+                return;
+            }
             try {
                 var response = await fetch(getApiBaseUrl() + '/api/payment/order/' + orderId + '/mock-pay', {
                     method: 'POST',
@@ -761,6 +900,8 @@
                     }
                     // 显示支付成功弹窗
                     showPaymentSuccess();
+                } else {
+                    alert(result.message || '模拟支付失败');
                 }
             } catch (error) {
                 console.error('模拟支付失败：', error);
@@ -772,7 +913,6 @@
         document.addEventListener('DOMContentLoaded', function() {
             loadRmbProducts();
             loadCoinProducts();
-            loadCoinBalance();
 
             bindCategoryTabs();
         });
@@ -790,24 +930,12 @@
                             '<div class="product-icon">' + (p.icon || '🪙') + '</div>' +
                             '<h3 class="product-title">' + p.productName + '</h3>' +
                             '<p class="product-description">' + (p.description || '') + '</p>' +
-                            '<div class="product-price" style="color:#f59e0b;">🪙 ' + p.coinPrice + ' 硬币</div>' +
-                            '<button class="product-button" style="background:linear-gradient(135deg,#f59e0b,#f97316);" onclick="purchaseCoinProduct(\'' + p.productId + '\',\'' + p.productName + '\',' + p.coinPrice + ')">硬币购买</button>' +
+                            '<div class="product-price">🪙 ' + p.coinPrice + ' 硬币</div>' +
+                            '<button class="product-button" onclick="purchaseCoinProduct(\'' + p.productId + '\',\'' + p.productName + '\',' + p.coinPrice + ')">硬币购买</button>' +
                             '</div>';
                     }).join('');
                 }
             } catch (e) { console.error('加载硬币商品失败:', e); }
-        }
-
-        async function loadCoinBalance() {
-            try {
-                var resp = await fetch(getApiBaseUrl() + '/api/coin/balance', { credentials: 'include' });
-                var data = await resp.json();
-                if (data.success) {
-                    document.getElementById('coinBalanceBar').style.display = 'block';
-                    document.getElementById('coinBalanceNum').textContent = data.coins;
-                    document.getElementById('coinSpentNum').textContent = data.totalSpent;
-                }
-            } catch (e) { /* 未登录时不显示余额 */ }
         }
 
         async function purchaseCoinProduct(productId, productName, price) {
@@ -822,7 +950,6 @@
                 var data = await resp.json();
                 if (data.success) {
                     showCoinPurchaseSuccess(productName, price, data.coinAfter);
-                    loadCoinBalance();
                 } else {
                     alert(data.message || '购买失败');
                     if (data.message && data.message.indexOf('登录') >= 0) {

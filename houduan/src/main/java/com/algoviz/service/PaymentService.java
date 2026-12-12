@@ -28,13 +28,25 @@ public interface PaymentService {
      */
     QueryOrderResponse queryOrder(String orderId);
     
+    /** 为已创建的订单获取真实微信支付二维码；仅显式开发配置允许模拟二维码。 */
+    String createPaymentCode(String orderId, String description, int amount);
+
+    /** 是否显式开启开发模拟支付。 */
+    boolean isMockPaymentEnabled();
+
     /**
-     * 处理支付回调
+     * 处理支付回调，必须同时传入微信签名请求头。
      */
-    void handlePaymentCallback(String jsonData);
+    void handlePaymentCallback(String jsonData, java.util.Map<String, String> headers);
+
+    /** 验签并解密微信支付/退款回调。 */
+    String decryptCallback(String jsonData, java.util.Map<String, String> headers);
+
+    /** 发起全额退款并返回微信退款单号。 */
+    String refundOrder(String orderId, String refundNo, int refundAmount, int totalAmount, String reason);
     
     /**
-     * 模拟支付（用于测试）
+     * 模拟支付（仅显式开发配置开启）
      */
     void mockPayment(String orderId);
 }

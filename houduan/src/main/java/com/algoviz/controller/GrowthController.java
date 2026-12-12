@@ -6,6 +6,7 @@ import com.algoviz.dto.GrowthPlanRequest;
 import com.algoviz.entity.LearningSetting;
 import com.algoviz.entity.User;
 import com.algoviz.service.AIChatService;
+import com.algoviz.service.AiUsageContext;
 import com.algoviz.service.GrowthPlanService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -157,7 +158,9 @@ public class GrowthController {
                     });
         }
         ChatRequest safeRequest = new ChatRequest(messages);
+        final AiUsageContext.Snapshot usageSnapshot = AiUsageContext.captureFromRequest();
         SSE_EXECUTOR.execute(() -> {
+            AiUsageContext.bind(usageSnapshot);
             HttpURLConnection connection = null;
             try {
                 connection = aiChatService.chat(safeRequest, true);
@@ -196,6 +199,7 @@ public class GrowthController {
                 }
             } finally {
                 if (connection != null) connection.disconnect();
+                AiUsageContext.clear();
             }
         });
         return emitter;

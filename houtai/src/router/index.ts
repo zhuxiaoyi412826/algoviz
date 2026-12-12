@@ -162,6 +162,24 @@ const routes: RouteRecordRaw[] = [
             meta: { title: '每日一题管理' }
           },
           {
+            path: 'learning-course',
+            name: 'LearningCourseManage',
+            component: () => import('@/views/content/LearningCourseManage.vue'),
+            meta: { title: '专栏课程管理' }
+          },
+          {
+            path: 'learning-path',
+            name: 'LearningPathManage',
+            component: () => import('@/views/content/LearningPathManage.vue'),
+            meta: { title: '学习计划管理' }
+          },
+          {
+            path: 'learning-video',
+            name: 'LearningVideoManage',
+            component: () => import('@/views/content/LearningVideoManage.vue'),
+            meta: { title: '视频课程管理' }
+          },
+          {
             path: 'message-broadcast',
             name: 'MessageBroadcast',
             component: () => import('@/views/content/MessageBroadcast.vue'),
@@ -172,6 +190,12 @@ const routes: RouteRecordRaw[] = [
             name: 'ExamManage',
             component: () => import('@/views/content/ExamManage.vue'),
             meta: { title: '考试管理' }
+          },
+          {
+            path: 'algorithm-exam-manage',
+            name: 'AlgorithmExamManage',
+            component: () => import('@/views/content/AlgorithmExamManage.vue'),
+            meta: { title: '算法竞赛管理' }
           },
           {
             path: 'interview-problem',
@@ -270,6 +294,12 @@ const routes: RouteRecordRaw[] = [
             meta: { title: '用户列表' }
           },
           {
+            path: 'ai-usage',
+            name: 'AiUsage',
+            component: () => import('@/views/user/AiUsage.vue'),
+            meta: { title: 'AI用量统计' }
+          },
+          {
             path: 'ban-appeal',
             name: 'BanAppeal',
             component: () => import('@/views/user/BanAppeal.vue'),
@@ -301,6 +331,12 @@ const routes: RouteRecordRaw[] = [
             name: 'OrderList',
             component: () => import('@/views/order/OrderList.vue'),
             meta: { title: '订单列表' }
+          },
+          {
+            path: 'commerce',
+            name: 'CommerceManage',
+            component: () => import('@/views/order/CommerceManage.vue'),
+            meta: { title: '商业管理' }
           },
           {
             path: 'coin-dashboard',

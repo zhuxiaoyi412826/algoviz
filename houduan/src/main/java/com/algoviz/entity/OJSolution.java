@@ -71,4 +71,16 @@ public class OJSolution {
     private transient String maskCode;
     @Schema(description = "当前用户是否已点赞")
     private transient Boolean liked;
+    @Schema(description = "点踩数")
+    private transient Integer dislikeCount;
+    @Schema(description = "当前用户投票 LIKE/DISLIKE/null")
+    private transient String vote;
+    @Schema(description = "作者粉丝数")
+    private transient Integer followerCount;
+    @Schema(description = "当前用户是否关注作者")
+    private transient Boolean following;
+    @Schema(description = "是否已发放精选激励")
+    private transient Boolean incentiveAwarded;
+    @Schema(description = "精选激励金币数")
+    private transient Integer rewardCoinAmount;
 }

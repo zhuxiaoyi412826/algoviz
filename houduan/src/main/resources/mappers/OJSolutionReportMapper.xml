@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.algoviz.mapper.OJSolutionReportMapper">
+
+    <resultMap id="ReportMap" type="com.algoviz.entity.OJSolutionReport">
+        <id column="id" property="id"/>
+        <result column="solution_id" property="solutionId"/>
+        <result column="user_id" property="userId"/>
+        <result column="type" property="type"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="admin_reply" property="adminReply"/>
+        <result column="handled_by" property="handledBy"/>
+        <result column="handled_at" property="handledAt"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="solution_title" property="solutionTitle"/>
+        <result column="problem_id" property="problemId"/>
+        <result column="problem_title" property="problemTitle"/>
+        <result column="reporter_name" property="reporterName"/>
+        <result column="author_id" property="authorId"/>
+        <result column="author_name" property="authorName"/>
+    </resultMap>
+
+    <sql id="ReportFrom">
+        FROM oj_solution_report r
+        LEFT JOIN oj_solution s ON s.id = r.solution_id
+        LEFT JOIN oj_problem p ON p.id = s.problem_id
+        LEFT JOIN user ru ON ru.id = r.user_id
+        LEFT JOIN user au ON au.id = s.user_id
+    </sql>
+
+    <sql id="ReportColumns">
+        r.id, r.solution_id, r.user_id, r.type, r.description, r.status,
+        r.admin_reply, r.handled_by, r.handled_at, r.created_at, r.updated_at,
+        s.title AS solution_title, s.problem_id,
+        COALESCE(p.title, s.problem_title) AS problem_title,
+        ru.username AS reporter_name, s.user_id AS author_id, au.username AS author_name
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO oj_solution_report (solution_id, user_id, type, description, status)
+        VALUES (#{solutionId}, #{userId}, #{type}, #{description}, #{status})
+    </insert>
+
+    <select id="findById" resultMap="ReportMap">
+        SELECT <include refid="ReportColumns"/>
+        <include refid="ReportFrom"/>
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="findByUserAndSolution" resultMap="ReportMap">
+        SELECT <include refid="ReportColumns"/>
+        <include refid="ReportFrom"/>
+        WHERE r.user_id = #{userId} AND r.solution_id = #{solutionId}
+    </select>
+
+    <select id="findByPage" resultMap="ReportMap">
+        SELECT <include refid="ReportColumns"/>
+        <include refid="ReportFrom"/>
+        <where>
+            <if test="status != null and status != ''">AND r.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (r.description LIKE CONCAT('%', #{keyword}, '%')
+                     OR s.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR s.problem_title LIKE CONCAT('%', #{keyword}, '%')
+                     OR p.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR ru.username LIKE CONCAT('%', #{keyword}, '%')
+                     OR au.username LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY CASE WHEN r.status = 'PENDING' THEN 0 ELSE 1 END, r.created_at DESC, r.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countByConditions" resultType="int">
+        SELECT COUNT(*)
+        <include refid="ReportFrom"/>
+        <where>
+            <if test="status != null and status != ''">AND r.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (r.description LIKE CONCAT('%', #{keyword}, '%')
+                     OR s.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR s.problem_title LIKE CONCAT('%', #{keyword}, '%')
+                     OR p.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR ru.username LIKE CONCAT('%', #{keyword}, '%')
+                     OR au.username LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <update id="handle">
+        UPDATE oj_solution_report
+        SET status = #{status}, admin_reply = #{adminReply}, handled_by = #{handledBy},
+            handled_at = NOW(), updated_at = NOW()
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+</mapper>

@@ -1,5 +1,7 @@
 package com.algoviz.controller;
 
+import com.algoviz.commerce.CommerceSession;
+import com.algoviz.commerce.service.EntitlementService;
 import com.algoviz.dto.AIGenerateProblemResponse;
 import com.algoviz.dto.BatchAddProblemsRequest;
 import com.algoviz.dto.BatchAddProblemsResponse;
@@ -17,6 +19,7 @@ import com.algoviz.service.OJProblemService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,6 +74,9 @@ public class OJProblemController {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private EntitlementService entitlementService;
+
     /**
      * 获取题目列表（分页+排序）
      * 默认只返回 ACTIVE 状态的题目
@@ -95,6 +101,12 @@ public class OJProblemController {
         PageResult<OJProblem> pageResult = problemService.getProblemsByPage(
             keyword, difficulty, company, "ACTIVE", sort, sortBy, page, size
         );
+        for (OJProblem problem : pageResult.getList()) {
+            if (problem.getIsVip() != null && problem.getIsVip() == 1) {
+                problem.setDescription(null);
+                problem.setTemplate(null);
+            }
+        }
 
         result.put("success", true);
         result.put("problems", pageResult.getList());
@@ -109,6 +121,7 @@ public class OJProblemController {
     /**
      * 获取所有题目（含禁用状态，用于后台管理）
      */
+    @SaCheckLogin
     @GetMapping("/all")
     @Operation(summary = "获取所有题目(含禁用)", description = "分页获取所有题目，包括已禁用的")
     public Map<String, Object> getAllProblems(
@@ -332,14 +345,20 @@ public class OJProblemController {
 
     @GetMapping("/{id}")
     @Operation(summary = "获取题目详情", description = "根据ID获取题目详细信息")
-    public Map<String, Object> getProblemById(@PathVariable String id) {
+    public Map<String, Object> getProblemById(@PathVariable String id, HttpServletRequest request) {
         logger.info("获取题目详情：{}", id);
         
         Map<String, Object> result = new HashMap<>();
         OJProblem problem = problemService.getProblemById(id);
         
         if (problem != null) {
+            boolean locked = !entitlementService.hasProblemAccess(CommerceSession.userId(request), problem.getId());
+            if (locked) {
+                problem.setDescription(null);
+                problem.setTemplate(null);
+            }
             result.put("success", true);
+            result.put("locked", locked);
             result.put("problem", problem);
         } else {
             result.put("success", false);
@@ -351,14 +370,20 @@ public class OJProblemController {
 
     @GetMapping("/by-no/{problemNo}")
     @Operation(summary = "按题号获取题目", description = "根据题号获取题目详细信息")
-    public Map<String, Object> getProblemByNo(@PathVariable String problemNo) {
+    public Map<String, Object> getProblemByNo(@PathVariable String problemNo, HttpServletRequest request) {
         logger.info("获取题目：{}", problemNo);
         
         Map<String, Object> result = new HashMap<>();
         OJProblem problem = problemService.getProblemByNo(problemNo);
         
         if (problem != null) {
+            boolean locked = !entitlementService.hasProblemAccess(CommerceSession.userId(request), problem.getId());
+            if (locked) {
+                problem.setDescription(null);
+                problem.setTemplate(null);
+            }
             result.put("success", true);
+            result.put("locked", locked);
             result.put("problem", problem);
         } else {
             result.put("success", false);
@@ -407,7 +432,8 @@ public class OJProblemController {
                             row.put("difficulty", p.getDifficulty());
                             row.put("tags", p.getTags());
                             row.put("companies", p.getCompanies());
-                            row.put("description", p.getDescription());
+                            row.put("description", p.getIsVip() != null && p.getIsVip() == 1 ? null : p.getDescription());
+                            row.put("isVip", p.getIsVip());
                             row.put("submissionCount", p.getSubmissionCount());
                             row.put("acceptedCount", p.getAcceptedCount());
                             row.put("acRate", p.getAcRate());

@@ -5,6 +5,7 @@ import com.algoviz.dto.AIGenerateProblemResponse;
 import com.algoviz.dto.ChatRequest;
 import com.algoviz.service.AIChatService;
 import com.algoviz.service.AIProblemService;
+import com.algoviz.service.AiUsageContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
@@ -110,8 +111,11 @@ public class AIChatController {
     @Operation(summary = "AI聊天（流式）", description = "SSE 流式推送 AI 回复，前端可实现打字机效果")
     public SseEmitter chatStream(@RequestBody ChatRequest chatRequest) {
         SseEmitter emitter = new SseEmitter(180_000L);
+        // 子线程无请求上下文，先在此处捕获调用人，供 AI 用量统计使用
+        AiUsageContext.Snapshot usageSnapshot = AiUsageContext.captureFromRequest();
 
         SSE_EXECUTOR.execute(() -> {
+            AiUsageContext.bind(usageSnapshot);
             HttpURLConnection connection = null;
             try {
                 connection = aiChatService.chat(chatRequest, true);
@@ -160,6 +164,7 @@ public class AIChatController {
                 if (connection != null) {
                     connection.disconnect();
                 }
+                AiUsageContext.clear();
             }
         });
 
@@ -184,8 +189,11 @@ public class AIChatController {
     @Operation(summary = "AI生成题目（流式）", description = "SSE 流式推送 AI 生成题目的进度与结果")
     public SseEmitter generateProblemsStream(@RequestBody AIGenerateProblemRequest request) {
         SseEmitter emitter = new SseEmitter(180_000L); // 3 分钟超时
+        // 子线程无请求上下文，先捕获调用人，供 AI 用量统计使用
+        AiUsageContext.Snapshot usageSnapshot = AiUsageContext.captureFromRequest();
 
         SSE_EXECUTOR.execute(() -> {
+            AiUsageContext.bind(usageSnapshot);
             try {
                 emitter.send(SseEmitter.event().name("status").data("{\"stage\":\"start\",\"message\":\"开始生成题目...\"}"));
 
@@ -229,6 +237,8 @@ public class AIChatController {
                     emitter.send(SseEmitter.event().name("error").data("{\"message\":\"" + e.getMessage() + "\"}"));
                 } catch (Exception ignore) {}
                 emitter.completeWithError(e);
+            } finally {
+                AiUsageContext.clear();
             }
         });
 

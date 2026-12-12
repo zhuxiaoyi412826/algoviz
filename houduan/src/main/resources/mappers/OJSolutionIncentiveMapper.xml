@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.algoviz.mapper.OJSolutionIncentiveMapper">
+
+    <resultMap id="IncentiveMap" type="com.algoviz.entity.OJSolutionIncentive">
+        <id column="id" property="id"/>
+        <result column="solution_id" property="solutionId"/>
+        <result column="user_id" property="userId"/>
+        <result column="coin_amount" property="coinAmount"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <insert id="insertIgnore" useGeneratedKeys="true" keyProperty="id">
+        INSERT IGNORE INTO oj_solution_incentive (solution_id, user_id, coin_amount)
+        VALUES (#{solutionId}, #{userId}, #{coinAmount})
+    </insert>
+
+    <select id="findBySolutionId" resultMap="IncentiveMap">
+        SELECT id, solution_id, user_id, coin_amount, created_at
+        FROM oj_solution_incentive WHERE solution_id = #{solutionId}
+    </select>
+</mapper>

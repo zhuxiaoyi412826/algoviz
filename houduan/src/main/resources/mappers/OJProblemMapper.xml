@@ -12,6 +12,9 @@
         <result property="description" column="description"/>
         <result property="template" column="template"/>
         <result property="status" column="status"/>
+        <result property="isVip" column="is_vip"/>
+        <result property="priceCash" column="price_cash"/>
+        <result property="priceCoin" column="price_coin"/>
         <result property="submissionCount" column="submission_count"/>
         <result property="acceptedCount" column="accepted_count"/>
         <result property="acRate" column="ac_rate"/>

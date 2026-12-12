@@ -1,5 +1,7 @@
 package com.algoviz.service.impl;
 
+import com.algoviz.commerce.mapper.CommerceOrderMapper;
+import com.algoviz.commerce.service.PaymentFulfillmentService;
 import com.algoviz.config.WechatPayConfig;
 import com.algoviz.dto.CreateOrderResponse;
 import com.algoviz.dto.QueryOrderResponse;
@@ -19,6 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -26,6 +29,11 @@ import java.nio.charset.StandardCharsets;
 import java.security.PrivateKey;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.security.PublicKey;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.io.InputStream;
 import java.util.stream.Collectors;
 
 @Service
@@ -52,7 +60,17 @@ public class PaymentServiceImpl implements PaymentService {
     @Value("${algoviz.shop.support-contact:}")
     private String supportContact;
 
+    @Value("${algoviz.commerce.mock-payment-enabled:false}")
+    private boolean mockPaymentEnabled;
+
+    @Autowired
+    private CommerceOrderMapper commerceOrderMapper;
+
+    @Autowired
+    private PaymentFulfillmentService paymentFulfillmentService;
+
     private PrivateKey privateKey;
+    private X509Certificate platformCertificate;
 
     /**
      * 初始化时加载私钥
@@ -198,6 +216,29 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    public boolean isMockPaymentEnabled() {
+        return mockPaymentEnabled;
+    }
+
+    @Override
+    public String createPaymentCode(String orderId, String description, int amount) {
+        if (mockPaymentEnabled) {
+            logger.warn("开发模拟支付已开启，订单 {} 使用模拟二维码", orderId);
+            return WechatPayUtil.generateQRCodeText(orderId, description, amount);
+        }
+        if (!isWechatPayConfigValid()) {
+            throw new IllegalStateException("微信支付配置不完整，无法创建真实支付订单");
+        }
+        try {
+            return WechatPayUtil.createNativeOrder(wechatPayConfig.getAppid(), wechatPayConfig.getMchId(),
+                    wechatPayConfig.getCertSerialNo(), getPrivateKey(), wechatPayConfig.getNotifyUrl(),
+                    orderId, description, amount);
+        } catch (Exception e) {
+            throw new IllegalStateException("创建微信支付订单失败：" + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public CreateOrderResponse createOrder(String productId, Long userId) {
         logger.info("========== 创建订单开始 ==========");
         logger.info("商品ID：{}，用户ID：{}", productId, userId);
@@ -231,53 +272,12 @@ public class PaymentServiceImpl implements PaymentService {
         orderMapper.insertOrder(order);
         logger.info("订单已保存到数据库");
 
-        String qrCodeText;
+        String qrCodeText = createPaymentCode(orderId, product.getProductName(), product.getPrice());
 
-        // 检查是否可以使用真实微信支付
-        if (isWechatPayConfigValid()) {
-            logger.info("微信支付配置有效，尝试调用微信支付Native API");
-            logger.info("请求参数：");
-            logger.info("  - 商户号(mchId): {}", wechatPayConfig.getMchId());
-            logger.info("  - 证书序列号(serialNo): {}", wechatPayConfig.getCertSerialNo());
-            logger.info("  - 回调地址(notifyUrl): {}", wechatPayConfig.getNotifyUrl());
-            logger.info("  - 订单号(outTradeNo): {}", orderId);
-            logger.info("  - 商品描述(description): {}", product.getProductName());
-            logger.info("  - 金额(amount): {}分", product.getPrice());
-            
-            try {
-                // 使用真实微信支付Native支付
-                qrCodeText = WechatPayUtil.createNativeOrder(
-                        wechatPayConfig.getAppid(),
-                        wechatPayConfig.getMchId(),
-                        wechatPayConfig.getCertSerialNo(),
-                        getPrivateKey(),
-                        wechatPayConfig.getNotifyUrl(),
-                        orderId,
-                        product.getProductName(),
-                        product.getPrice() // 金额单位：分
-                );
-                logger.info("微信支付Native API调用成功");
-                logger.info("返回的二维码内容(code_url): {}", qrCodeText);
-                logger.info("二维码类型: {}", qrCodeText.startsWith("weixin://") ? "微信支付链接" : "未知类型");
-            } catch (Exception e) {
-                logger.error("调用微信支付Native API失败，降级使用模拟支付");
-                logger.error("错误信息: {}", e.getMessage());
-                logger.error("错误堆栈:", e);
-                // 降级使用模拟支付
-                qrCodeText = WechatPayUtil.generateQRCodeText(
-                        productId, product.getProductName(), product.getPrice());
-                logger.info("已降级到模拟支付，生成的模拟二维码: {}", qrCodeText);
-            }
-        } else {
-            logger.warn("微信支付配置无效，使用模拟支付");
-            // 使用模拟支付
-            qrCodeText = WechatPayUtil.generateQRCodeText(
-                    productId, product.getProductName(), product.getPrice());
-            logger.info("生成模拟二维码: {}", qrCodeText);
-        }
-
-        return CreateOrderResponse.success(orderId, qrCodeText,
+        CreateOrderResponse response = CreateOrderResponse.success(orderId, qrCodeText,
                 product.getProductName(), product.getPrice());
+        response.setMockPaymentEnabled(mockPaymentEnabled);
+        return response;
     }
 
     @Override
@@ -295,71 +295,128 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
-    public void handlePaymentCallback(String jsonData) {
-        logger.info("收到支付回调：{}", jsonData);
-
+    @Transactional
+    public void handlePaymentCallback(String jsonData, Map<String, String> headers) {
+        verifyCallbackSignature(jsonData, headers);
         try {
             com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
             com.fasterxml.jackson.databind.JsonNode root = mapper.readTree(jsonData);
-
-            // 解密回调数据
-            com.fasterxml.jackson.databind.JsonNode resource = root.get("resource");
-            if (resource != null) {
-                String ciphertext = resource.get("ciphertext").asText();
-                String nonce = resource.get("nonce").asText();
-                String associatedData = resource.has("associated_data") ?
-                        resource.get("associated_data").asText() : "";
-
-                String decryptedData = WechatPayUtil.decryptNotifyData(
-                        ciphertext, nonce, associatedData, wechatPayConfig.getApiV3Key());
-
-                logger.info("解密后的回调数据：{}", decryptedData);
-
-                com.fasterxml.jackson.databind.JsonNode notifyData = mapper.readTree(decryptedData);
-                String outTradeNo = notifyData.get("out_trade_no").asText();
-                String transactionId = notifyData.get("transaction_id").asText();
-                String tradeState = notifyData.get("trade_state").asText();
-
-                if ("SUCCESS".equals(tradeState)) {
-                    // 更新订单状态
-                    Order exist = orderMapper.getOrderById(outTradeNo);
-                    boolean alreadySuccess = exist != null && "SUCCESS".equals(exist.getStatus());
-                    orderMapper.updateOrderPaymentInfo(outTradeNo, transactionId, transactionId);
-                    logger.info("订单支付成功：{}", outTradeNo);
-                    // 仅在首次从非成功变为成功时发资料邮件，避免微信回调重试导致重复发送
-                    if (!alreadySuccess) {
-                        notifyPaidUser(outTradeNo);
-                    }
+            com.fasterxml.jackson.databind.JsonNode resource = root.path("resource");
+            if (resource.isMissingNode()) throw new IllegalArgumentException("回调缺少resource");
+            String decryptedData = WechatPayUtil.decryptNotifyData(resource.path("ciphertext").asText(),
+                    resource.path("nonce").asText(), resource.path("associated_data").asText(""),
+                    wechatPayConfig.getApiV3Key());
+            com.fasterxml.jackson.databind.JsonNode notifyData = mapper.readTree(decryptedData);
+            if (!"SUCCESS".equals(notifyData.path("trade_state").asText())) return;
+            String outTradeNo = notifyData.path("out_trade_no").asText();
+            String transactionId = notifyData.path("transaction_id").asText();
+            Order order = orderMapper.getOrderById(outTradeNo);
+            if (order == null) throw new IllegalArgumentException("回调订单不存在");
+            int paidAmount = notifyData.path("amount").path("total").asInt(-1);
+            if (paidAmount != order.getAmount()) throw new IllegalArgumentException("回调金额与订单不一致");
+            if (!wechatPayConfig.getMchId().equals(notifyData.path("mchid").asText())
+                    || !wechatPayConfig.getAppid().equals(notifyData.path("appid").asText())) {
+                throw new IllegalArgumentException("回调商户或应用信息不一致");
+            }
+            int updated = orderMapper.updateOrderPaymentInfo(outTradeNo, transactionId, transactionId);
+            if (updated > 0) {
+                if (commerceOrderMapper.findByOrderId(outTradeNo) != null) {
+                    paymentFulfillmentService.fulfill(outTradeNo);
+                } else {
+                    notifyPaidUser(outTradeNo);
                 }
             }
+            logger.info("订单支付回调处理完成：{}", outTradeNo);
         } catch (Exception e) {
-            logger.error("处理支付回调失败", e);
+            throw new IllegalStateException("支付回调处理失败：" + e.getMessage(), e);
+        }
+    }
+
+    private void verifyCallbackSignature(String body, Map<String, String> headers) {
+        try {
+            String timestamp = header(headers, "Wechatpay-Timestamp");
+            String nonce = header(headers, "Wechatpay-Nonce");
+            String signature = header(headers, "Wechatpay-Signature");
+            String serial = header(headers, "Wechatpay-Serial");
+            long callbackTime = Long.parseLong(timestamp);
+            if (Math.abs(System.currentTimeMillis() / 1000 - callbackTime) > 300) {
+                throw new IllegalArgumentException("回调时间戳已过期");
+            }
+            X509Certificate certificate = getPlatformCertificate();
+            if (!certificate.getSerialNumber().toString(16).equalsIgnoreCase(serial)) {
+                throw new IllegalArgumentException("回调平台证书序列号不匹配");
+            }
+            if (!WechatPayUtil.verifyNotification(timestamp, nonce, body, signature, certificate.getPublicKey())) {
+                throw new IllegalArgumentException("回调验签失败");
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("微信支付回调验签失败：" + e.getMessage(), e);
+        }
+    }
+
+    private String header(Map<String, String> headers, String name) {
+        String value = headers.entrySet().stream().filter(e -> name.equalsIgnoreCase(e.getKey()))
+                .map(Map.Entry::getValue).findFirst().orElse(null);
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("缺少回调请求头 " + name);
+        return value;
+    }
+
+    private X509Certificate getPlatformCertificate() throws Exception {
+        if (platformCertificate == null) {
+            String path = wechatPayConfig.getPlatformCertPath();
+            if (path == null || path.isBlank()) throw new IllegalStateException("未配置微信支付平台证书");
+            InputStream input;
+            if (path.startsWith("classpath:")) {
+                Resource resource = new ClassPathResource(path.substring(10));
+                input = resource.getInputStream();
+            } else {
+                input = java.nio.file.Files.newInputStream(java.nio.file.Paths.get(path));
+            }
+            try (InputStream in = input) {
+                platformCertificate = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(in);
+            }
+        }
+        return platformCertificate;
+    }
+
+    @Override
+    public String decryptCallback(String jsonData, Map<String, String> headers) {
+        verifyCallbackSignature(jsonData, headers);
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode resource = mapper.readTree(jsonData).path("resource");
+            if (resource.isMissingNode()) throw new IllegalArgumentException("回调缺少resource");
+            return WechatPayUtil.decryptNotifyData(resource.path("ciphertext").asText(), resource.path("nonce").asText(),
+                    resource.path("associated_data").asText(""), wechatPayConfig.getApiV3Key());
+        } catch (Exception e) {
+            throw new IllegalStateException("回调解密失败：" + e.getMessage(), e);
         }
     }
 
     @Override
+    public String refundOrder(String orderId, String refundNo, int refundAmount, int totalAmount, String reason) {
+        if (mockPaymentEnabled) return "MOCK-REFUND-" + refundNo;
+        if (!isWechatPayConfigValid()) throw new IllegalStateException("微信支付配置不完整，无法退款");
+        try {
+            return WechatPayUtil.createRefund(wechatPayConfig.getMchId(), wechatPayConfig.getCertSerialNo(),
+                    getPrivateKey(), orderId, refundNo, refundAmount, totalAmount, reason);
+        } catch (Exception e) {
+            throw new IllegalStateException("微信退款失败：" + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    @Transactional
     public void mockPayment(String orderId) {
-        logger.info("模拟支付成功：{}", orderId);
-
+        if (!mockPaymentEnabled) throw new IllegalStateException("模拟支付未开启");
         Order order = orderMapper.getOrderById(orderId);
-        if (order == null) {
-            logger.error("订单不存在：{}", orderId);
-            return;
-        }
-
-        if ("SUCCESS".equals(order.getStatus())) {
-            logger.info("订单已支付：{}", orderId);
-            return;
-        }
-
-        // 更新订单支付信息
-        String wechatTradeNo = "WX" + System.currentTimeMillis();
-        String wechatTransactionId = "TRX" + System.currentTimeMillis();
-
-        orderMapper.updateOrderPaymentInfo(orderId, wechatTradeNo, wechatTransactionId);
-        logger.info("订单支付成功：{}", orderId);
-        // 模拟支付成功同样走「资料发放邮件」链路
-        notifyPaidUser(orderId);
+        if (order == null) throw new IllegalArgumentException("订单不存在");
+        if ("SUCCESS".equals(order.getStatus())) return;
+        String transactionId = "MOCK-" + System.currentTimeMillis();
+        int updated = orderMapper.updateOrderPaymentInfo(orderId, transactionId, transactionId);
+        if (updated == 0) return;
+        if (commerceOrderMapper.findByOrderId(orderId) != null) paymentFulfillmentService.fulfill(orderId);
+        else notifyPaidUser(orderId);
     }
 
     /**

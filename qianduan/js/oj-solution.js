@@ -46,15 +46,53 @@
         return r.json();
     }
 
+    // 新社区接口只使用 HttpSession，不再从 localStorage 构造用户身份。
+    async function apiCommunity(url, options) {
+        options = options || {};
+        const init = {
+            method: options.method || 'GET',
+            credentials: 'include',
+            headers: {}
+        };
+        if (Object.prototype.hasOwnProperty.call(options, 'json')) {
+            init.headers['Content-Type'] = 'application/json';
+            init.body = JSON.stringify(options.json);
+        } else if (options.body) {
+            init.body = options.body;
+        }
+        const response = await fetch(url, init);
+        const result = await response.json().catch(() => ({}));
+        if (response.status === 401 || Number(result.code) === 401) {
+            const error = new Error('请先登录后再操作');
+            error.loginRequired = true;
+            throw error;
+        }
+        if (!response.ok || result.success === false) {
+            throw new Error(result.message || `请求失败（${response.status}）`);
+        }
+        return result;
+    }
+
+    function showCommunityError(error, fallback) {
+        alert(error && error.message ? error.message : (fallback || '操作失败，请稍后重试'));
+    }
+
     // ==================== 题解列表 ====================
 
     let listPage = 1;
     const listPageSize = 10;
+    const listFilters = { problemId: null, sort: 'hot', tag: '', language: '' };
 
     async function loadList(problemId) {
         destroyProcessVditor(); // 切回列表时先销毁 Vditor，释放 DOM/监听
         const c = container();
         if (!c) return;
+        if (String(listFilters.problemId) !== String(problemId)) {
+            listFilters.problemId = problemId;
+            listFilters.sort = 'hot';
+            listFilters.tag = '';
+            listFilters.language = '';
+        }
         c.style.position = 'relative';
         c.style.overflow = 'hidden';
         c.style.padding = '0';
@@ -64,12 +102,64 @@
                 <span style="font-size:14px;font-weight:600;color:#d4d4d4;">用户题解</span>
                 <button class="oj-solution-publish-btn" style="padding:6px 16px;background:#667eea;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">✏️ 发布题解</button>
             </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid #2d2d2d;flex-shrink:0;font-size:12px;color:#858585;">
+                <label>排序 <select id="ojSolutionSort" style="padding:5px 8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;">
+                    <option value="hot">最热</option><option value="new">最新</option><option value="featured">精选</option>
+                </select></label>
+                <label>标签 <select id="ojSolutionTagFilter" style="max-width:150px;padding:5px 8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;"><option value="">全部标签</option></select></label>
+                <label>语言 <select id="ojSolutionLanguageFilter" style="max-width:130px;padding:5px 8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;"><option value="">全部语言</option></select></label>
+            </div>
             <div id="ojSolutionListBody" style="flex:1;overflow-y:auto;padding:8px 0;min-height:0;"></div>
             <div id="ojSolutionListPager" style="padding:8px 12px;border-top:1px solid #3c3c3c;display:flex;justify-content:center;gap:8px;flex-shrink:0;"></div>
             </div>
         `;
         c.querySelector('.oj-solution-publish-btn').addEventListener('click', () => openPublishForm(problemId));
-        await fetchList(problemId, 1);
+        const sortSelect = document.getElementById('ojSolutionSort');
+        const tagSelect = document.getElementById('ojSolutionTagFilter');
+        const languageSelect = document.getElementById('ojSolutionLanguageFilter');
+        sortSelect.value = listFilters.sort;
+        tagSelect.value = listFilters.tag;
+        languageSelect.value = listFilters.language;
+        sortSelect.addEventListener('change', () => {
+            listFilters.sort = sortSelect.value;
+            fetchList(problemId, 1);
+        });
+        tagSelect.addEventListener('change', () => {
+            listFilters.tag = tagSelect.value;
+            fetchList(problemId, 1);
+        });
+        languageSelect.addEventListener('change', () => {
+            listFilters.language = languageSelect.value;
+            fetchList(problemId, 1);
+        });
+        await Promise.all([loadListFilters(problemId), fetchList(problemId, 1)]);
+    }
+
+    async function loadListFilters(problemId) {
+        try {
+            const r = await apiCommunity(`${API_BASE}/solutions/filters?problemId=${encodeURIComponent(problemId)}`);
+            if (String(listFilters.problemId) !== String(problemId)) return;
+            const data = r.data || {};
+            fillFilterOptions('ojSolutionTagFilter', data.tags || [], listFilters.tag);
+            fillFilterOptions('ojSolutionLanguageFilter', data.languages || [], listFilters.language);
+        } catch (e) {
+            console.warn('题解筛选项加载失败:', e);
+        }
+    }
+
+    function fillFilterOptions(id, values, current) {
+        const select = document.getElementById(id);
+        if (!select) return;
+        while (select.options.length > 1) select.remove(1);
+        const seen = new Set();
+        values.forEach(item => {
+            const value = String(item && typeof item === 'object' ? (item.value || item.name || item.label || '') : (item == null ? '' : item)).trim();
+            if (!value || seen.has(value)) return;
+            seen.add(value);
+            const label = item && typeof item === 'object' ? (item.label || item.name || value) : value;
+            select.add(new Option(String(label), value));
+        });
+        select.value = current || '';
     }
 
     async function fetchList(problemId, page) {
@@ -78,23 +168,36 @@
         if (!body) return;
         body.innerHTML = '<div style="text-align:center;padding:40px;color:#6a6a6a;">加载中...</div>';
         try {
-            const r = await apiGet(`${API_BASE}/solutions?problemId=${problemId}&page=${page}&pageSize=${listPageSize}`);
+            const params = new URLSearchParams({
+                problemId: String(problemId),
+                page: String(page),
+                pageSize: String(listPageSize),
+                sort: listFilters.sort
+            });
+            if (listFilters.tag) params.set('tag', listFilters.tag);
+            if (listFilters.language) params.set('language', listFilters.language);
+            const r = await apiCommunity(`${API_BASE}/solutions?${params.toString()}`);
             const data = r.data || r;
             const list = data.list || [];
-            const total = data.total || 0;
+            const total = Number(data.total) || 0;
             if (list.length === 0) {
+                const emptyText = listFilters.tag || listFilters.language || listFilters.sort === 'featured'
+                    ? '没有符合当前筛选条件的题解' : '暂无用户题解，快来发布第一篇吧！';
                 body.innerHTML = `
                     <div style="text-align:center;padding:40px;color:#6a6a6a;">
                         <div style="font-size:32px;margin-bottom:8px;">💬</div>
-                        <p>暂无用户题解，快来发布第一篇吧！</p>
+                        <p>${esc(emptyText)}</p>
                     </div>`;
             } else {
                 body.innerHTML = list.map(s => renderSolutionCard(s)).join('');
                 list.forEach(s => {
                     const el = body.querySelector(`[data-solution-id="${s.id}"]`);
                     if (el) {
+                        updateVoteUI(el, { vote: currentVote(s), likeCount: s.likeCount, dislikeCount: s.dislikeCount });
                         el.querySelector('.oj-sol-card-title').addEventListener('click', (e) => { e.stopPropagation(); loadDetail(s.id, problemId); });
-                        el.querySelector('.oj-sol-like-btn').addEventListener('click', (e) => { e.stopPropagation(); toggleSolutionLike(s.id, el); });
+                        el.querySelectorAll('.oj-sol-vote-btn').forEach(btn => {
+                            btn.addEventListener('click', (e) => { e.stopPropagation(); voteSolution(s.id, btn.dataset.voteValue, el); });
+                        });
                         el.querySelector('.oj-sol-comment-btn').addEventListener('click', (e) => { e.stopPropagation(); loadDetail(s.id, problemId).then(() => {
                             const area = document.getElementById('ojCommentArea');
                             if (area) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -104,25 +207,81 @@
             }
             renderPager('ojSolutionListPager', page, Math.ceil(total / listPageSize), (p) => fetchList(problemId, p));
         } catch (e) {
-            body.innerHTML = `<div style="text-align:center;padding:40px;color:#f56c6c;">加载失败: ${e.message}</div>`;
+            body.innerHTML = `<div style="text-align:center;padding:40px;color:#f56c6c;">加载失败: ${esc(e.message)}</div>`;
+        }
+    }
+
+    function currentVote(s) {
+        const vote = String(s && (s.vote || s.currentVote) || 'NONE').toUpperCase();
+        return vote === 'LIKE' || vote === 'DISLIKE' ? vote : 'NONE';
+    }
+
+    function isFeatured(s) {
+        return !!(s && (s.featured === true || s.featured === 1 || s.isFeatured === true || s.isFeatured === 1));
+    }
+
+    function featuredBadge(s) {
+        return isFeatured(s) ? '<span style="flex-shrink:0;padding:1px 6px;border:1px solid #d4a017;border-radius:3px;color:#f6c453;font-size:11px;">精选</span>' : '';
+    }
+
+    function renderVoteButtons(s) {
+        return `
+            <button type="button" class="oj-sol-vote-btn" data-vote-value="LIKE" aria-pressed="false" style="padding:2px 7px;background:transparent;border:1px solid #3c3c3c;border-radius:3px;color:#858585;cursor:pointer;font-size:12px;">赞 <span class="oj-sol-like-count">${Number(s.likeCount) || 0}</span></button>
+            <button type="button" class="oj-sol-vote-btn" data-vote-value="DISLIKE" aria-pressed="false" style="padding:2px 7px;background:transparent;border:1px solid #3c3c3c;border-radius:3px;color:#858585;cursor:pointer;font-size:12px;">踩 <span class="oj-sol-dislike-count">${Number(s.dislikeCount) || 0}</span></button>`;
+    }
+
+    function updateVoteUI(root, data) {
+        if (!root) return;
+        const vote = String(data.vote || 'NONE').toUpperCase();
+        root.dataset.vote = vote === 'LIKE' || vote === 'DISLIKE' ? vote : 'NONE';
+        const likeCount = root.querySelector('.oj-sol-like-count');
+        const dislikeCount = root.querySelector('.oj-sol-dislike-count');
+        if (likeCount && data.likeCount != null) likeCount.textContent = Number(data.likeCount) || 0;
+        if (dislikeCount && data.dislikeCount != null) dislikeCount.textContent = Number(data.dislikeCount) || 0;
+        root.querySelectorAll('.oj-sol-vote-btn').forEach(btn => {
+            const active = btn.dataset.voteValue === root.dataset.vote;
+            const like = btn.dataset.voteValue === 'LIKE';
+            btn.setAttribute('aria-pressed', String(active));
+            btn.style.background = active ? (like ? 'rgba(102,126,234,0.2)' : 'rgba(245,108,108,0.16)') : 'transparent';
+            btn.style.color = active ? (like ? '#8c9eff' : '#f56c6c') : '#858585';
+            btn.style.borderColor = active ? (like ? '#667eea' : '#f56c6c') : '#3c3c3c';
+        });
+    }
+
+    async function voteSolution(id, requestedVote, root) {
+        const nextVote = root.dataset.vote === requestedVote ? 'NONE' : requestedVote;
+        const buttons = root.querySelectorAll('.oj-sol-vote-btn');
+        buttons.forEach(btn => { btn.disabled = true; });
+        try {
+            const r = await apiCommunity(`${API_BASE}/solutions/${encodeURIComponent(id)}/vote`, {
+                method: 'POST',
+                json: { vote: nextVote }
+            });
+            updateVoteUI(root, r.data || { vote: nextVote });
+        } catch (e) {
+            showCommunityError(e, '投票失败');
+        } finally {
+            if (root.isConnected) buttons.forEach(btn => { btn.disabled = false; });
         }
     }
 
     function renderSolutionCard(s) {
-        const passed = s.isPassed === 1 ? '<span style="color:#52c41a;">✓ AC</span>' : '';
+        const passed = s.isPassed === 1 || s.isPassed === true ? '<span style="color:#52c41a;">✓ AC</span>' : '';
+        const language = s.codeLang || s.language || '';
         return `
-            <div data-solution-id="${s.id}" style="padding:12px 16px;border-bottom:1px solid #2d2d2d;cursor:pointer;">
+            <div data-solution-id="${esc(s.id)}" data-vote="${currentVote(s)}" style="padding:12px 16px;border-bottom:1px solid #2d2d2d;">
                 <div style="display:flex;align-items:center;gap:8px;">
-                    <span class="oj-sol-card-title" style="font-size:15px;font-weight:600;color:#d4d4d4;flex:1;">${esc(s.title)}</span>
+                    ${featuredBadge(s)}
+                    <span class="oj-sol-card-title" style="font-size:15px;font-weight:600;color:#d4d4d4;flex:1;cursor:pointer;">${esc(s.title)}</span>
                     ${passed}
-                    <span style="font-size:12px;color:#858585;">${esc(s.format || '')}</span>
+                    <span style="font-size:12px;color:#858585;">${esc(language || s.format || '')}</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:12px;margin-top:6px;font-size:12px;color:#858585;">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:#858585;">
                     <span>${esc(s.username || '匿名')}</span>
-                    <span>👁 <span class="oj-sol-view-count">${s.viewCount || 0}</span></span>
-                    <span class="oj-sol-like-btn" style="cursor:pointer;">👍 <span class="oj-sol-like-count">${s.likeCount || 0}</span></span>
-                    <span class="oj-sol-comment-btn" style="cursor:pointer;">💬 <span class="oj-sol-comment-count">${s.commentCount || 0}</span></span>
-                    <span>${fmtTime(s.createdAt)}</span>
+                    <span>👁 <span class="oj-sol-view-count">${Number(s.viewCount) || 0}</span></span>
+                    ${renderVoteButtons(s)}
+                    <span class="oj-sol-comment-btn" style="cursor:pointer;">💬 <span class="oj-sol-comment-count">${Number(s.commentCount) || 0}</span></span>
+                    <span>${esc(fmtTime(s.createdAt))}</span>
                 </div>
             </div>`;
     }
@@ -142,19 +301,22 @@
             const s = r.data;
             if (!s) { c.innerHTML = '<div style="padding:40px;color:#f56c6c;">题解不存在</div>'; return; }
             c.innerHTML = renderDetail(s, problemId);
+            const detailRoot = c.querySelector('.oj-sol-detail');
+            updateVoteUI(detailRoot, { vote: currentVote(s), likeCount: s.likeCount, dislikeCount: s.dislikeCount });
+            enhanceSolutionCodeBlocks(c, s);
             // 上一题/下一题
             c.querySelector('.oj-sol-prev').addEventListener('click', () => loadPrevNext(problemId, -1));
             c.querySelector('.oj-sol-next').addEventListener('click', () => loadPrevNext(problemId, 1));
             c.querySelector('.oj-sol-back').addEventListener('click', () => loadList(problemId));
-            // 点赞
-            c.querySelector('.oj-sol-detail-like').addEventListener('click', async () => {
-                const r2 = await apiPost(`${API_BASE}/solutions/${id}/like`);
-                if (r2.success) {
-                    const countEl = c.querySelector('.oj-sol-detail-like-count');
-                    const current = parseInt(countEl.textContent) || 0;
-                    countEl.textContent = r2.liked ? current + 1 : Math.max(0, current - 1);
-                }
+            detailRoot.querySelectorAll('.oj-sol-vote-btn').forEach(btn => {
+                btn.addEventListener('click', () => voteSolution(id, btn.dataset.voteValue, detailRoot));
             });
+            detailRoot.querySelectorAll('[data-tip-amount]').forEach(btn => {
+                btn.addEventListener('click', () => tipSolution(id, Number(btn.dataset.tipAmount), btn, detailRoot));
+            });
+            const reportBtn = c.querySelector('.oj-sol-report-btn');
+            if (reportBtn) reportBtn.addEventListener('click', () => openSolutionReport(id));
+            setupSolutionFollow(s, c);
             // 评论按钮
             const cmtBtn = c.querySelector('.oj-sol-detail-comment-btn');
             if (cmtBtn) {
@@ -170,7 +332,36 @@
             // 加载评论
             await loadComments(id, problemId);
         } catch (e) {
-            c.innerHTML = `<div style="padding:40px;color:#f56c6c;">加载失败: ${e.message}</div>`;
+            c.innerHTML = `<div style="padding:40px;color:#f56c6c;">加载失败: ${esc(e.message)}</div>`;
+        }
+    }
+
+    async function tipSolution(id, amount, button, detailRoot) {
+        if (!window.Commerce || button.disabled) return;
+        const buttons = Array.from(detailRoot.querySelectorAll('[data-tip-amount]'));
+        const status = detailRoot.querySelector('.oj-sol-tip-status');
+        const requestId = button.dataset.tipRequestId || window.Commerce.requestId();
+        button.dataset.tipRequestId = requestId;
+        const oldText = button.textContent;
+        buttons.forEach(btn => { btn.disabled = true; });
+        button.textContent = '处理中...';
+        if (status) { status.textContent = ''; status.style.color = '#858585'; }
+        try {
+            await window.Commerce.api('/api/commerce/coins/tip', {
+                method: 'POST',
+                json: { solutionId: Number(id), amount: amount, requestId: requestId }
+            });
+            delete button.dataset.tipRequestId;
+            if (status) { status.textContent = '已打赏 ' + amount + ' 金币，感谢支持优质题解。'; status.style.color = '#4ec9b0'; }
+            window.Commerce.toast('打赏成功', 'success');
+        } catch (error) {
+            if (status) {
+                status.textContent = error.message + '。点击同一金额重试会沿用本次请求标识，避免重复扣款。';
+                status.style.color = '#f56c6c';
+            }
+        } finally {
+            buttons.forEach(btn => { btn.disabled = false; });
+            button.textContent = oldText;
         }
     }
 
@@ -181,29 +372,46 @@
                 <button class="oj-sol-back" style="background:none;border:none;color:#858585;cursor:pointer;font-size:13px;">返回题解列表</button>
                 <button class="oj-sol-next" style="background:none;border:none;color:#667eea;cursor:pointer;font-size:13px;">下一题 ▶</button>
             </div>`;
-        const titleBar = `<div style="padding:12px 16px;border-bottom:1px solid #3c3c3c;flex-shrink:0;"><h3 style="margin:0;font-size:18px;color:#d4d4d4;">${esc(s.title)}</h3></div>`;
+        const titleBar = `<div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #3c3c3c;flex-shrink:0;">${featuredBadge(s)}<h3 style="margin:0;font-size:18px;color:#d4d4d4;flex:1;">${esc(s.title)}</h3><button type="button" class="oj-sol-report-btn" style="padding:4px 9px;background:transparent;border:1px solid #3c3c3c;border-radius:4px;color:#858585;cursor:pointer;font-size:12px;">举报</button></div>`;
+        const authorId = s.userId || s.authorId || (s.author && s.author.id);
+        const authorName = esc(s.username || (s.author && s.author.username) || '匿名');
+        const authorHtml = authorId
+            ? `<a href="profile.html?uid=${encodeURIComponent(authorId)}" style="color:#a5b4fc;text-decoration:none;">${authorName}</a>
+               <span style="white-space:nowrap;">粉丝 <span class="oj-sol-follower-count">--</span></span>
+               <button type="button" class="oj-sol-follow-btn" data-author-id="${esc(authorId)}" style="padding:2px 8px;background:#667eea;border:1px solid #667eea;border-radius:3px;color:#fff;cursor:pointer;font-size:12px;">关注</button>`
+            : `<span>${authorName}</span>`;
         const metaBar = `
-            <div style="display:flex;align-items:center;gap:12px;padding:8px 16px;font-size:12px;color:#858585;border-bottom:1px solid #2d2d2d;flex-shrink:0;">
-                <span>${esc(s.username || '匿名')}</span>
-                <span>${fmtTime(s.createdAt)}</span>
-                <span>👁 <span class="oj-sol-detail-view-count">${s.viewCount || 0}</span></span>
-                <span class="oj-sol-detail-like" style="cursor:pointer;">👍 <span class="oj-sol-detail-like-count">${s.likeCount || 0}</span></span>
-                <span class="oj-sol-detail-comment-btn" style="cursor:pointer;color:#667eea;">💬 <span class="oj-sol-detail-comment-count">${s.commentCount || 0}</span> 评论</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;font-size:12px;color:#858585;border-bottom:1px solid #2d2d2d;flex-shrink:0;">
+                ${authorHtml}
+                <span>${esc(fmtTime(s.createdAt))}</span>
+                <span>👁 <span class="oj-sol-detail-view-count">${Number(s.viewCount) || 0}</span></span>
+                ${renderVoteButtons(s)}
+                <span class="oj-sol-detail-comment-btn" style="cursor:pointer;color:#667eea;">💬 <span class="oj-sol-detail-comment-count">${Number(s.commentCount) || 0}</span> 评论</span>
             </div>`;
         const sections = [];
         if (s.maskIdea) sections.push(renderSection('思路', s.maskIdea, { markdown: true }));
         if (s.maskProcess) sections.push(renderSection('解题过程', s.maskProcess, { markdown: true }));
-        if (s.complexity) sections.push(renderSection('复杂度', esc(s.complexity), { markdown: false }));
-        if (s.maskCode) sections.push(renderSection('代码', `<pre style="margin:0;background:#1e1e1e;padding:12px;border-radius:4px;overflow-x:auto;font-size:12px;"><code>${esc(s.maskCode)}</code></pre>`, { markdown: false, raw: true }));
-        const contentArea = `<div style="padding:12px 16px;">${sections.join('')}</div>`;
+        if (s.complexity) sections.push(renderSection('复杂度', s.complexity, { markdown: false }));
+        if (s.maskCode) {
+            const codeLang = normalizeIDELanguage(s.codeLang) || 'java';
+            sections.push(renderSection('代码', `<pre style="margin:0;background:#1e1e1e;padding:12px;border-radius:4px;overflow-x:auto;font-size:12px;"><code class="language-${esc(codeLang)}">${esc(s.maskCode)}</code></pre>`, { markdown: false, raw: true }));
+        }
+        const contentArea = `<div class="oj-sol-content" style="padding:12px 16px;">${sections.join('')}</div>`;
+        const tipArea = `<div class="oj-sol-tip" style="padding:14px 16px;border-top:1px solid #2d2d2d;text-align:center;">
+            <div style="color:#d4d4d4;margin-bottom:9px;">觉得这篇题解有帮助？用金币支持作者</div>
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+                ${[10, 20, 50].map(amount => `<button type="button" data-tip-amount="${amount}" style="padding:6px 13px;background:rgba(245,158,11,.12);border:1px solid #d97706;border-radius:6px;color:#fbbf24;cursor:pointer;">${amount} 金币</button>`).join('')}
+            </div><div class="oj-sol-tip-status" role="status" style="font-size:12px;margin-top:8px;line-height:1.6;"></div>
+        </div>`;
         const commentArea = `<div id="ojCommentArea" style="padding:12px 16px;border-top:1px solid #3c3c3c;"></div>`;
         return `
-            <div style="display:flex;flex-direction:column;position:absolute;top:0;left:0;right:0;bottom:0;">
+            <div class="oj-sol-detail" data-vote="${currentVote(s)}" style="display:flex;flex-direction:column;position:absolute;top:0;left:0;right:0;bottom:0;">
                 ${prevNext}
                 ${titleBar}
                 ${metaBar}
                 <div style="flex:1;overflow-y:auto;min-height:0;">
                     ${contentArea}
+                    ${tipArea}
                     ${commentArea}
                 </div>
             </div>`;
@@ -247,6 +455,174 @@
             html = `<div style="font-size:13px;color:#d4d4d4;line-height:1.7;">${esc(content)}</div>`;
         }
         return `<div style="margin-bottom:16px;"><h4 style="font-size:14px;font-weight:600;color:#8585ff;margin:0 0 8px;">${title}</h4>${html}</div>`;
+    }
+
+    function normalizeIDELanguage(value) {
+        const lang = String(value || '').trim().toLowerCase();
+        const aliases = {
+            java: 'java',
+            c: 'c',
+            python: 'python', py: 'python', python3: 'python',
+            go: 'go', golang: 'go'
+        };
+        return aliases[lang] || '';
+    }
+
+    function enhanceSolutionCodeBlocks(root, solution) {
+        root.querySelectorAll('.oj-sol-content pre code').forEach(codeEl => {
+            const pre = codeEl.closest('pre');
+            if (!pre || pre.querySelector('.oj-sol-run-code')) return;
+            const classMatch = String(codeEl.className || '').match(/(?:^|\s)language-([\w#+-]+)/i);
+            const language = normalizeIDELanguage(classMatch && classMatch[1]) || normalizeIDELanguage(solution.codeLang);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'oj-sol-run-code';
+            button.textContent = '送入IDE运行';
+            button.style.cssText = 'position:absolute;top:7px;right:8px;z-index:1;padding:4px 9px;background:rgba(78,201,176,0.14);border:1px solid rgba(78,201,176,0.45);border-radius:4px;color:#4ec9b0;cursor:pointer;font-size:12px;';
+            pre.style.position = 'relative';
+            pre.style.paddingTop = '38px';
+            pre.insertBefore(button, codeEl);
+            button.addEventListener('click', async () => {
+                if (!language) {
+                    alert('暂不支持该代码语言，目前仅支持 Java、C、Python、Go');
+                    return;
+                }
+                if (typeof window.runUserSolutionInIDE !== 'function') {
+                    alert('IDE 尚未就绪，请稍后重试');
+                    return;
+                }
+                button.disabled = true;
+                try {
+                    await window.runUserSolutionInIDE({
+                        code: codeEl.textContent || '',
+                        language: language,
+                        problemId: solution.problemId
+                    });
+                } catch (e) {
+                    showCommunityError(e, '代码运行失败');
+                } finally {
+                    if (button.isConnected) button.disabled = false;
+                }
+            });
+        });
+    }
+
+    async function setupSolutionFollow(solution, root) {
+        const button = root.querySelector('.oj-sol-follow-btn');
+        if (!button) return;
+        const authorId = button.dataset.authorId;
+        try {
+            const user = JSON.parse(localStorage.getItem('userInfo') || '{}');
+            if (String(user.id || user.userId || '') === String(authorId)) {
+                button.style.display = 'none';
+            }
+        } catch (e) { /* 仅用于隐藏自己的关注按钮，不参与接口鉴权 */ }
+        button.disabled = true;
+
+        function render(data) {
+            const following = !!(data && data.following);
+            button.dataset.following = String(following);
+            button.textContent = following ? '取消关注' : '关注';
+            button.style.background = following ? 'transparent' : '#667eea';
+            button.style.color = following ? '#858585' : '#fff';
+            button.style.borderColor = following ? '#3c3c3c' : '#667eea';
+            const count = root.querySelector('.oj-sol-follower-count');
+            if (count && data && data.followerCount != null) count.textContent = Number(data.followerCount) || 0;
+        }
+
+        try {
+            const r = await apiCommunity(`${API_BASE}/follows/${encodeURIComponent(authorId)}`);
+            render(r.data || {});
+        } catch (e) {
+            const count = root.querySelector('.oj-sol-follower-count');
+            if (count) count.textContent = '--';
+        } finally {
+            if (button.isConnected && button.style.display !== 'none') button.disabled = false;
+        }
+
+        button.addEventListener('click', async () => {
+            const following = button.dataset.following === 'true';
+            button.disabled = true;
+            try {
+                const r = await apiCommunity(`${API_BASE}/follows/${encodeURIComponent(authorId)}`, {
+                    method: following ? 'DELETE' : 'PUT'
+                });
+                render(r.data || { following: !following });
+            } catch (e) {
+                showCommunityError(e, following ? '取消关注失败' : '关注失败');
+            } finally {
+                if (button.isConnected) button.disabled = false;
+            }
+        });
+    }
+
+    function openSolutionReport(id) {
+        const old = document.querySelector('.oj-solution-report-modal');
+        if (old) old.remove();
+        const modal = document.createElement('div');
+        modal.className = 'oj-solution-report-modal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,0.58);';
+        modal.innerHTML = `
+            <div role="dialog" aria-modal="true" aria-labelledby="ojSolutionReportTitle" style="width:min(480px,100%);background:#252526;border:1px solid #3c3c3c;border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,0.4);color:#d4d4d4;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #3c3c3c;">
+                    <h3 id="ojSolutionReportTitle" style="margin:0;font-size:16px;">举报题解</h3>
+                    <button type="button" class="oj-sol-report-close" aria-label="关闭" style="background:none;border:none;color:#858585;cursor:pointer;font-size:22px;">&times;</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:12px;padding:16px;">
+                    <label style="font-size:13px;">举报类型
+                        <select class="oj-sol-report-type" style="width:100%;margin-top:6px;padding:8px 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;">
+                            <option value="PLAGIARISM">抄袭 / 未经授权转载</option>
+                            <option value="AD">广告或垃圾信息</option>
+                            <option value="ILLEGAL">违法违规内容</option>
+                            <option value="ERROR">题解或代码存在错误</option>
+                            <option value="OTHER">其他问题</option>
+                        </select>
+                    </label>
+                    <label style="font-size:13px;">问题描述
+                        <textarea class="oj-sol-report-description" minlength="5" maxlength="2000" placeholder="请具体说明举报原因（5～2000 字）" style="width:100%;min-height:140px;margin-top:6px;padding:9px 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;resize:vertical;box-sizing:border-box;"></textarea>
+                    </label>
+                    <div class="oj-sol-report-error" role="alert" style="min-height:18px;color:#f56c6c;font-size:12px;"></div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #3c3c3c;">
+                    <button type="button" class="oj-sol-report-cancel" style="padding:7px 14px;background:#3c3c3c;border:none;border-radius:4px;color:#d4d4d4;cursor:pointer;">取消</button>
+                    <button type="button" class="oj-sol-report-submit" style="padding:7px 14px;background:#667eea;border:none;border-radius:4px;color:#fff;cursor:pointer;">提交举报</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+        const description = modal.querySelector('.oj-sol-report-description');
+        const errorEl = modal.querySelector('.oj-sol-report-error');
+        const submit = modal.querySelector('.oj-sol-report-submit');
+        const close = () => modal.remove();
+        modal.querySelector('.oj-sol-report-close').addEventListener('click', close);
+        modal.querySelector('.oj-sol-report-cancel').addEventListener('click', close);
+        modal.addEventListener('click', event => { if (event.target === modal) close(); });
+        submit.addEventListener('click', async () => {
+            const text = description.value.trim();
+            if (text.length < 5 || text.length > 2000) {
+                errorEl.textContent = '问题描述需为 5～2000 字';
+                description.focus();
+                return;
+            }
+            errorEl.textContent = '';
+            submit.disabled = true;
+            submit.textContent = '提交中...';
+            try {
+                await apiCommunity(`${API_BASE}/solutions/${encodeURIComponent(id)}/report`, {
+                    method: 'POST',
+                    json: { type: modal.querySelector('.oj-sol-report-type').value, description: text }
+                });
+                close();
+                alert('举报已提交，请等待管理员处理。');
+            } catch (e) {
+                errorEl.textContent = e.message || '举报提交失败，请稍后重试';
+            } finally {
+                if (submit.isConnected) {
+                    submit.disabled = false;
+                    submit.textContent = '提交举报';
+                }
+            }
+        });
+        description.focus();
     }
 
     async function loadPrevNext(problemId, dir) {
@@ -634,6 +1010,7 @@
             { sep: true },
             { label: '⊞',   title: '表格',       act: (ta) => insertAtCursor(ta, '\n| 列1 | 列2 | 列3 |\n| --- | --- | --- |\n| 内容 | 内容 | 内容 |\n') },
             { label: '—',   title: '分割线',     act: (ta) => insertAtCursor(ta, '\n\n---\n\n') },
+            { label: '图片', title: '上传图片（PNG/JPG/GIF/WebP，最大 10MB）', image: true },
             { sep: true },
             { label: '↶',   title: '撤销',       act: (ta) => { try { document.execCommand('undo'); ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) {} } },
             { label: '↷',   title: '重做',       act: (ta) => { try { document.execCommand('redo'); ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) {} } }
@@ -666,6 +1043,8 @@
         const previewBox = rightPane ? rightPane.querySelector('.oj-sol-preview') : null;
         const textarea = leftPane ? leftPane.querySelector('textarea[name="process"]') : null;
         const toolbar = leftPane ? leftPane.querySelector('.md-toolbar') : null;
+        const imageInput = leftPane ? leftPane.querySelector('.oj-sol-image-input') : null;
+        let imageUploadSelection = null;
         if (!wrap || !textarea || !previewBox) return;
 
         /* ===== 右侧实时渲染 + 滚动位置比例保留 ===== */
@@ -690,9 +1069,17 @@
             btns.forEach(btn => {
                 const lab = btn.getAttribute('data-act') || btn.textContent;
                 const b = actMap[lab];
-                if (!b || !b.act) return;
+                if (!b || (!b.act && !b.image)) return;
                 const fn = (ev) => {
                     ev.preventDefault();
+                    if (b.image) {
+                        imageUploadSelection = { start: textarea.selectionStart, end: textarea.selectionEnd };
+                        if (imageInput) {
+                            imageInput.value = '';
+                            imageInput.click();
+                        }
+                        return;
+                    }
                     textarea.focus();
                     b.act(textarea);
                 };
@@ -700,6 +1087,46 @@
                 btn.addEventListener('mouseenter', () => { btn.style.background = '#3c3c3c'; btn.style.color = '#ffffff'; });
                 btn.addEventListener('mouseleave', () => { btn.style.background = 'transparent'; btn.style.color = '#d4d4d4'; });
                 _toolbarBtnHandlers.push({ el: btn, fn });
+            });
+        }
+
+        if (imageInput) {
+            imageInput.addEventListener('change', async () => {
+                const file = imageInput.files && imageInput.files[0];
+                if (!file) return;
+                const allowedTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+                if (!/\.(png|jpe?g|gif|webp)$/i.test(file.name) || (file.type && allowedTypes.indexOf(file.type) === -1)) {
+                    alert('仅支持 PNG、JPG、GIF、WebP 图片');
+                    return;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('图片大小不能超过 10MB');
+                    return;
+                }
+                const imageButton = toolbar && toolbar.querySelector('[data-act="图片"]');
+                if (imageButton) {
+                    imageButton.disabled = true;
+                    imageButton.textContent = '上传中';
+                }
+                const formData = new FormData();
+                formData.append('file', file);
+                try {
+                    const r = await apiCommunity(`${API_BASE}/solutions/images`, { method: 'POST', body: formData });
+                    const url = r.data && r.data.url;
+                    if (!url) throw new Error('上传成功但未返回图片地址');
+                    if (!processVditor || processVditor.textarea !== textarea || !textarea.isConnected) return;
+                    const start = imageUploadSelection ? Math.min(imageUploadSelection.start, textarea.value.length) : textarea.selectionStart;
+                    const end = imageUploadSelection ? Math.min(imageUploadSelection.end, textarea.value.length) : textarea.selectionEnd;
+                    textarea.setSelectionRange(start, end);
+                    insertAtCursor(textarea, `![](${url})`);
+                } catch (e) {
+                    showCommunityError(e, '图片上传失败');
+                } finally {
+                    if (imageButton && imageButton.isConnected) {
+                        imageButton.disabled = false;
+                        imageButton.textContent = '图片';
+                    }
+                }
             });
         }
 
@@ -838,6 +1265,7 @@ class Solution {
                             <div id="ojSolSplitWrap" style="height:520px;display:flex;border:1px solid #3c3c3c;border-radius:6px;overflow:hidden;background:#1e1e1e;color:#d4d4d4;">
                                 <div class="split-left" style="flex:0 0 50%;width:50%;height:100%;display:flex;flex-direction:column;background:#1e1e1e;border-right:1px solid #3c3c3c;min-width:0;">
                                     <div class="md-toolbar" style="flex-shrink:0;background:#252526;border-bottom:1px solid #3c3c3c;padding:4px 6px;white-space:nowrap;overflow-x:auto;">${toolbarHtmlStr}</div>
+                                    <input type="file" class="oj-sol-image-input" accept=".png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp" hidden />
                                     <textarea name="process" spellcheck="false" autocorrect="off" autocomplete="off"
                                         style="flex:1 1 auto;min-height:0;width:100%;resize:none;padding:10px 12px;background:#1e1e1e;border:0;color:#d4d4d4;caret-color:#d4d4d4;font-family:'Fira Code',Consolas,monospace;font-size:13px;line-height:1.6;outline:none;box-sizing:border-box;"
                                         placeholder="## 算法思路&#10;……&#10;&#10;## 解题步骤&#10;1. ……&#10;&#10;&#96;&#96;&#96;java&#10;class Solution { }&#10;&#96;&#96;&#96;"></textarea>

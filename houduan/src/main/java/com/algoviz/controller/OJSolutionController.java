@@ -1,5 +1,7 @@
 package com.algoviz.controller;
 
+import com.algoviz.common.exception.UnauthorizedException;
+import com.algoviz.config.AuthInterceptor;
 import com.algoviz.dto.interview.PageResult;
 import com.algoviz.entity.OJSolution;
 import com.algoviz.entity.OJSolutionComment;
@@ -11,6 +13,8 @@ import com.algoviz.service.OJSolutionService;
 import com.algoviz.common.util.DebugLogger;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -56,9 +60,14 @@ public class OJSolutionController {
     @Operation(summary = "题解列表")
     @GetMapping
     public Map<String, Object> list(@RequestParam Long problemId,
+                                     @RequestParam(defaultValue = "hot") String sort,
+                                     @RequestParam(required = false) String tag,
+                                     @RequestParam(required = false) String language,
                                      @RequestParam(defaultValue = "1") int page,
-                                     @RequestParam(defaultValue = "10") int pageSize) {
-        PageResult<OJSolution> r = solutionService.listPublished(problemId, page, pageSize);
+                                     @RequestParam(defaultValue = "10") int pageSize,
+                                     HttpServletRequest request) {
+        PageResult<OJSolution> r = solutionService.listPublished(problemId, sort, tag, language,
+                page, pageSize, optionalUserId(request));
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
         result.put("data", r);
@@ -67,9 +76,8 @@ public class OJSolutionController {
 
     @Operation(summary = "题解详情")
     @GetMapping("/{id}")
-    public Map<String, Object> detail(@PathVariable Long id,
-                                       @RequestHeader(value = "X-User-Id", required = false) Long userId) {
-        OJSolution s = solutionService.getDetail(id, userId);
+    public Map<String, Object> detail(@PathVariable Long id, HttpServletRequest request) {
+        OJSolution s = solutionService.getDetail(id, optionalUserId(request));
         Map<String, Object> result = new HashMap<>();
         if (s == null) {
             result.put("success", false);
@@ -83,8 +91,8 @@ public class OJSolutionController {
 
     @Operation(summary = "我的题解（编辑页，返回原文）")
     @GetMapping("/my")
-    public Map<String, Object> mySolution(@RequestParam Long problemId,
-                                          @RequestHeader("X-User-Id") Long userId) {
+    public Map<String, Object> mySolution(@RequestParam Long problemId, HttpServletRequest request) {
+        Long userId = requireUser(request).getId().longValue();
         OJSolution s = solutionService.getMySolution(userId, problemId);
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
@@ -94,8 +102,8 @@ public class OJSolutionController {
 
     @Operation(summary = "发布/更新题解")
     @PostMapping
-    public Map<String, Object> publish(@RequestBody OJSolution solution,
-                                        @RequestHeader("X-User-Id") Long userId) {
+    public Map<String, Object> publish(@RequestBody OJSolution solution, HttpServletRequest request) {
+        Long userId = requireUser(request).getId().longValue();
         solution.setUserId(userId);
         // 设置用户冗余信息
         User user = getUserInfo(userId);
@@ -117,8 +125,8 @@ public class OJSolutionController {
 
     @Operation(summary = "点赞/取消点赞题解")
     @PostMapping("/{id}/like")
-    public Map<String, Object> toggleSolutionLike(@PathVariable Long id,
-                                                   @RequestHeader("X-User-Id") Long userId) {
+    public Map<String, Object> toggleSolutionLike(@PathVariable Long id, HttpServletRequest request) {
+        Long userId = requireUser(request).getId().longValue();
         boolean liked = solutionService.toggleLike(userId, "SOLUTION", id);
         Map<String, Object> result = new HashMap<>();
         result.put("success", true);
@@ -204,5 +212,18 @@ public class OJSolutionController {
         result.put("success", true);
         result.put("liked", liked);
         return result;
+    }
+
+    private static Long optionalUserId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object value = session == null ? null : session.getAttribute(AuthInterceptor.SESSION_USER);
+        return value instanceof User user ? user.getId().longValue() : null;
+    }
+
+    private static User requireUser(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object value = session == null ? null : session.getAttribute(AuthInterceptor.SESSION_USER);
+        if (value instanceof User user) return user;
+        throw new UnauthorizedException();
     }
 }

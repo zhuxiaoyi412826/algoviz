@@ -1,9 +1,14 @@
 package com.algoviz.controller;
 
+import cn.dev33.satoken.stp.StpUtil;
+import com.algoviz.common.enums.ErrorCode;
+import com.algoviz.common.exception.BusinessException;
+import com.algoviz.dto.ApiResponse;
 import com.algoviz.dto.interview.InterviewResponse;
 import com.algoviz.dto.interview.PageResult;
 import com.algoviz.entity.OJSolution;
 import com.algoviz.entity.OJSolutionComment;
+import com.algoviz.entity.OJSolutionReport;
 import com.algoviz.service.OJSolutionCommentService;
 import com.algoviz.service.OJSolutionService;
 import cn.dev33.satoken.annotation.SaCheckPermission;
@@ -11,6 +16,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 /**
  * OJ 题解后台审核接口
@@ -78,6 +85,39 @@ public class OJSolutionAdminController {
     public InterviewResponse<String> update(@PathVariable Long id, @RequestBody OJSolution input) {
         boolean ok = solutionService.adminUpdate(id, input);
         return ok ? InterviewResponse.ok("保存成功") : InterviewResponse.fail("保存失败，题解不存在");
+    }
+
+    // ==================== 举报与精选激励 ====================
+
+    @Operation(summary = "题解举报列表")
+    @SaCheckPermission("oj:solution:audit")
+    @GetMapping("/reports")
+    public ApiResponse<Map<String, Object>> reports(@RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int pageSize) {
+        return ApiResponse.success(solutionService.adminReports(status, keyword, page, pageSize));
+    }
+
+    @Operation(summary = "处理题解举报")
+    @SaCheckPermission("oj:solution:audit")
+    @PutMapping("/reports/{id}")
+    public ApiResponse<OJSolutionReport> handleReport(@PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        OJSolutionReport report = solutionService.handleReport(id, body.get("action"),
+                body.get("adminReply"), StpUtil.getLoginIdAsString());
+        return ApiResponse.success(report);
+    }
+
+    @Operation(summary = "设置题解精选并发放首次激励")
+    @SaCheckPermission("oj:solution:audit")
+    @PutMapping("/{id}/featured")
+    public ApiResponse<Map<String, Object>> featured(@PathVariable Long id,
+            @RequestBody Map<String, Object> body) {
+        if (!(body.get("featured") instanceof Boolean featured)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "featured 必须为 boolean");
+        }
+        return ApiResponse.success(solutionService.updateFeatured(id, featured));
     }
 
     // ==================== 评论审核 ====================

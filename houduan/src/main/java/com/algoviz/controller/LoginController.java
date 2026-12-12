@@ -1,5 +1,6 @@
 package com.algoviz.controller;
 
+import com.algoviz.commerce.service.CoinAccountService;
 import com.algoviz.config.AuthInterceptor;
 import com.algoviz.dto.LoginRequest;
 import com.algoviz.dto.LoginResponse;
@@ -62,6 +63,9 @@ public class LoginController {
 
     @Autowired
     private UserOauthMapper userOauthMapper;
+
+    @Autowired
+    private CoinAccountService coinAccountService;
 
     /** 用户名长度上限（与 user.username VARCHAR(50) 列宽一致，防止超长写入报错） */
     private static final int MAX_USERNAME = 50;
@@ -246,6 +250,7 @@ public class LoginController {
             user.setUpdatedAt(LocalDateTime.now());
 
             user = userService.createUser(user);
+            coinAccountService.recordRegistrationReward(user.getId().longValue());
             logger.info("邮箱登录自动注册新用户: {} -> {}", email, username);
 
             System.out.println();
@@ -455,6 +460,7 @@ public class LoginController {
             newUser.setUpdatedAt(LocalDateTime.now());
 
             userService.createUser(newUser);
+            coinAccountService.recordRegistrationReward(newUser.getId().longValue());
 
             logger.info("新用户注册成功: {}, {}", username, email);
             result.put("success", true);

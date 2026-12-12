@@ -23,7 +23,8 @@
         }
 
         .detail-container {
-            max-width: 900px;
+            width: 100%;
+            max-width: 1600px;
             margin: 0 auto;
             padding: 20px 24px 60px;
         }
@@ -127,7 +128,11 @@
             font-size: 20px;
             font-weight: 700;
             flex: 1;
+            min-width: 0;
             line-height: 1.5;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
         .diff-badge {
             font-size: 12px;
@@ -665,6 +670,11 @@
             var desc = p.description || p.question || '';
             var solution = p.solution || p.answer || '';
             var title = p.title || desc.substring(0, 30);
+            // 存量列表标题可能已带省略号；详情页用完整题目描述还原，列表页不受影响
+            if (/(?:\.\.\.|…)$/.test(title) && desc) {
+                var titlePrefix = title.replace(/(?:\.\.\.|…)$/, '').trim();
+                if (desc.indexOf(titlePrefix) === 0) title = desc;
+            }
             var problemNo = p.problemNo || ('ID' + p.id);
 
             var html = '';

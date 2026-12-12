@@ -218,6 +218,22 @@ async function initOJ() {
         initVerticalResize();
         selectProblem(OJState.problems[0]);
     }
+    openInitialUserSolution();
+}
+
+// 从关注动态等入口直接打开指定用户题解，避免先加载列表造成内容覆盖。
+function openInitialUserSolution() {
+    const solutionId = new URLSearchParams(window.location.search).get('solutionId');
+    if (!solutionId || !OJState.currentProblem || !window.OJSolution) return;
+    document.querySelectorAll('.oj-problem-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.tab === 'userSolutions');
+    });
+    document.getElementById('ojProblemContent').style.display = 'none';
+    document.getElementById('ojSolutionContent').style.display = 'none';
+    document.getElementById('ojSubmissionsContent').style.display = 'none';
+    document.getElementById('ojUserSolutionsContent').style.display = 'block';
+    document.getElementById('ojSolutionLangBar').style.display = 'none';
+    OJSolution.loadDetail(solutionId, OJState.currentProblem.id);
 }
 
 // 后端题目 → 前端题目对象（id 取题号 problem_no，与列表页跳转链接的 ?id= 保持一致）
@@ -238,6 +254,10 @@ function mapProblem(problem, index) {
     return {
         id: problemId,
         databaseId: problem.id,
+        locked: problem.locked === true || problem.locked === 1 || problem.locked === '1' || problem.locked === 'true',
+        isVip: problem.isVip === true || problem.isVip === 1 || problem.isVip === '1' || problem.isVip === 'true',
+        priceCash: Number(problem.priceCash != null ? problem.priceCash : problem.price_cash) || 0,
+        priceCoin: Number(problem.priceCoin != null ? problem.priceCoin : problem.price_coin) || 0,
         title: problem.title || '未命名题目',
         difficulty: problem.difficulty || 'easy',
         tags: problem.tags ? problem.tags.split(',').map(tag => tag.trim()).filter(t => t) : [],
@@ -594,12 +614,82 @@ function applyReferenceSolution() {
     showToast('参考解法已应用到编辑器');
 }
 
+// 用户题解代码块入口：沿用当前题目、语言草稿键和现有样例运行，不触发提交。
+async function runUserSolutionInIDE(options) {
+    options = options || {};
+    if (!OJState.currentProblem || !OJState.editor) {
+        showToast('IDE 尚未就绪，请稍后重试');
+        return false;
+    }
+    if (OJState.isRunning) {
+        showToast('当前代码正在运行，请稍后再试');
+        return false;
+    }
+    const aliases = { java: 'java', c: 'c', python: 'python', py: 'python', python3: 'python', go: 'go', golang: 'go' };
+    const language = aliases[String(options.language || '').toLowerCase()] || '';
+    const code = String(options.code || '');
+    if (!language || !LANGUAGE_CONFIG[language]) {
+        showToast('暂不支持该代码语言');
+        return false;
+    }
+    if (!code.trim()) {
+        showToast('代码不能为空');
+        return false;
+    }
+
+    const previousLanguage = OJState.currentLanguage;
+    const existingCode = previousLanguage === language
+        ? OJState.editor.getValue()
+        : (loadDraft(OJState.currentProblem, language) || '');
+    if (existingCode.trim() && !window.confirm('当前题目该语言已有代码，送入题解代码将覆盖它，是否继续？')) {
+        return false;
+    }
+
+    if (draftSaveTimer) {
+        clearTimeout(draftSaveTimer);
+        draftSaveTimer = null;
+    }
+    if (previousLanguage !== language) {
+        saveDraft(OJState.currentProblem, previousLanguage, OJState.editor.getValue());
+        OJState.currentLanguage = language;
+    }
+    OJState.editor.setOption('mode', LANGUAGE_CONFIG[language].mode);
+    if (OJState.fullscreenEditor) OJState.fullscreenEditor.setOption('mode', LANGUAGE_CONFIG[language].mode);
+    const mainSelect = document.getElementById('ojLangSelect');
+    const fullscreenSelect = document.getElementById('ojFullscreenLangSelect');
+    if (mainSelect) mainSelect.value = language;
+    if (fullscreenSelect) fullscreenSelect.value = language;
+    OJState.editor.setValue(code);
+    if (OJState.fullscreenEditor) OJState.fullscreenEditor.setValue(code);
+    saveDraft(OJState.currentProblem, language, code);
+
+    const descriptionTab = document.querySelector('.oj-problem-tab[data-tab="description"]');
+    if (descriptionTab) descriptionTab.click();
+    const editorContainer = document.getElementById('ojEditorContainer');
+    if (editorContainer) editorContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    OJState.editor.focus();
+    await runCode();
+    return true;
+}
+window.runUserSolutionInIDE = runUserSolutionInIDE;
+
 // 选择题目并显示详情
 function selectProblem(problem) {
     if (!problem) return;
 
     OJState.currentProblem = problem;
     OJState.currentProblemId = problem.id;
+
+    const runButton = document.getElementById('ojRunBtn');
+    const submitButton = document.getElementById('ojSubmitBtn');
+    if (runButton) {
+        runButton.disabled = !!problem.locked;
+        runButton.title = problem.locked ? '解锁题目后可运行代码' : '运行代码';
+    }
+    if (submitButton) {
+        submitButton.disabled = !!problem.locked;
+        submitButton.title = problem.locked ? '解锁题目后可提交代码' : '提交代码';
+    }
 
     // 更新难度标签
     const diffMap = {
@@ -624,6 +714,36 @@ function selectProblem(problem) {
     const companiesHtml = companies.length
         ? `<div class="oj-company-tags"><span class="oj-company-label">企业</span>${companies.map(company => `<span class="oj-tag oj-tag-related">${escapeHtml(company)}</span>`).join('')}</div>`
         : '';
+
+    if (problem.locked) {
+        const unlockPanel = window.Commerce
+            ? window.Commerce.lockHtml({
+                itemType: 'PROBLEM',
+                itemId: problem.databaseId || problem.id,
+                title: problem.title,
+                priceCash: problem.priceCash,
+                priceCoin: problem.priceCoin
+            })
+            : '<section style="padding:18px;border:1px solid #667eea;border-radius:10px;"><h3>此会员题目需要解锁</h3><a href="products.html" style="color:#8b9cff;">前往商品中心</a></section>';
+        contentDiv.innerHTML = `
+            <h2 style="font-size: 18px; font-weight: 700; margin: 0 0 12px 0; color: #fff;">${escapeHtml(problem.id)}. ${escapeHtml(problem.title)} <span class="oj-tag">VIP</span></h2>
+            <div class="oj-problem-stats">
+                <span>提交数 <strong>${problem.submissionCount || 0}</strong></span>
+                <span>通过率 <strong>${formatAcRate(problem.acRate)}</strong></span>
+                <span>通过人数 <strong>${problem.acceptedCount || 0}</strong></span>
+            </div>
+            <div class="oj-problem-tags" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">${tagsHtml}</div>
+            ${companiesHtml}
+            ${unlockPanel}
+        `;
+        OJState.editor.setValue('');
+        OJState.fullscreenEditor.setValue('');
+        resetResultPanel();
+        updateNavButtons();
+        const descriptionTab = document.querySelector('.oj-problem-tab[data-tab="description"]');
+        if (descriptionTab) descriptionTab.click();
+        return;
+    }
 
     // 使用 marked 解析 Markdown 描述
     let descriptionHtml = problem.description || '暂无题目描述';
@@ -1393,6 +1513,10 @@ function exitFullscreen() {
 // 运行代码（调用后端真实接口）
 async function runCode() {
     if (OJState.isRunning) return;
+    if (OJState.currentProblem && OJState.currentProblem.locked) {
+        displayRunResult({ status: 'error', message: '请先解锁此会员题目，再运行代码' });
+        return;
+    }
     const code = OJState.editor.getValue();
     const lang = OJState.currentLanguage;
     const input = document.getElementById('ojCustomInput').value;
@@ -1465,7 +1589,7 @@ async function runCode() {
         displayRunResult({ status: 'error', message: '无法连接到服务器: ' + error.message });
     } finally {
         OJState.isRunning = false;
-        runBtn.disabled = false;
+        runBtn.disabled = !!(OJState.currentProblem && OJState.currentProblem.locked);
         runBtn.innerHTML = '<span>▶</span> 运行';
     }
 }
@@ -1473,6 +1597,10 @@ async function runCode() {
 // 提交代码（调用后端真实接口 + 轮询判题结果）
 async function submitCode() {
     if (OJState.isSubmitting) return;
+    if (OJState.currentProblem && OJState.currentProblem.locked) {
+        displayJudgeResult({ status: 'ce', message: '请先解锁此会员题目，再提交代码', results: [], passedCount: 0, totalCount: 0 });
+        return;
+    }
     const code = OJState.editor.getValue();
     const lang = OJState.currentLanguage;
 
@@ -1519,7 +1647,7 @@ async function submitCode() {
         if (!submitData.success) {
             displayJudgeResult({ status: 'ce', message: submitData.message || '提交失败', results: [], passedCount: 0, totalCount: 0 });
             OJState.isSubmitting = false;
-            submitBtn.disabled = false;
+            submitBtn.disabled = !!(OJState.currentProblem && OJState.currentProblem.locked);
             submitBtn.innerHTML = '<span>📤</span> 提交';
             return;
         }
@@ -1597,7 +1725,7 @@ async function submitCode() {
         displayJudgeResult({ status: 'ce', message: '无法连接到服务器: ' + error.message, results: [], passedCount: 0, totalCount: 0 });
     } finally {
         OJState.isSubmitting = false;
-        submitBtn.disabled = false;
+        submitBtn.disabled = !!(OJState.currentProblem && OJState.currentProblem.locked);
         submitBtn.innerHTML = '<span>📤</span> 提交';
     }
 }

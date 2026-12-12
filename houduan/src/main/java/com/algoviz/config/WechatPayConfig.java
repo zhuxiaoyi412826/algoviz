@@ -46,6 +46,9 @@ public class WechatPayConfig {
      * 通知地址
      */
     private String notifyUrl;
+
+    /** 微信支付平台证书路径，用于回调验签（不是商户API证书）。 */
+    private String platformCertPath;
     
     public String getAppid() {
         return appid;
@@ -109,5 +112,13 @@ public class WechatPayConfig {
     
     public void setNotifyUrl(String notifyUrl) {
         this.notifyUrl = notifyUrl;
+    }
+
+    public String getPlatformCertPath() {
+        return platformCertPath;
+    }
+
+    public void setPlatformCertPath(String platformCertPath) {
+        this.platformCertPath = platformCertPath;
     }
 }

@@ -1,28 +1,43 @@
 package com.algoviz.service;
 
+import com.algoviz.commerce.service.CoinAccountService;
 import com.algoviz.audit.AuditDetectService;
 import com.algoviz.audit.AuditLogEntry;
 import com.algoviz.audit.AuditLogService;
 import com.algoviz.audit.DfaTrie;
 import com.algoviz.audit.DetectResult;
 import com.algoviz.audit.SensitiveWordService;
+import com.algoviz.common.enums.ErrorCode;
+import com.algoviz.common.exception.BusinessException;
 import com.algoviz.dto.interview.PageResult;
+import com.algoviz.entity.OJProblem;
 import com.algoviz.entity.OJSolution;
+import com.algoviz.entity.OJSolutionIncentive;
 import com.algoviz.entity.OJSolutionLike;
+import com.algoviz.entity.OJSolutionReport;
 import com.algoviz.entity.Submission;
+import com.algoviz.mapper.OJProblemMapper;
+import com.algoviz.mapper.OJSolutionIncentiveMapper;
 import com.algoviz.mapper.OJSolutionLikeMapper;
 import com.algoviz.mapper.OJSolutionMapper;
+import com.algoviz.mapper.OJSolutionReportMapper;
 import com.algoviz.mapper.SubmissionMapper;
+import com.algoviz.mapper.UserFollowMapper;
 import com.algoviz.common.util.DebugLogger;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -47,6 +62,13 @@ public class OJSolutionService {
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
     private final UserExpService userExpService;
+    private final OJProblemMapper problemMapper;
+    private final OJSolutionReportMapper reportMapper;
+    private final OJSolutionIncentiveMapper incentiveMapper;
+    private final UserFollowMapper followMapper;
+    private final UserMessageService userMessageService;
+    private final UserFeedService userFeedService;
+    private final CoinAccountService coinAccountService;
 
     // ==================== 后台审核列表 Redis 缓存（TTL=2h，与 Sa-Token 同步过期） ====================
     private static final String SOL_CACHE_PREFIX = "algovize:admin:sol:list";
@@ -103,6 +125,9 @@ public class OJSolutionService {
             s.setRiskLevel(d.getRiskLevel());
             s.setDetectSummary(buildSummary(d));
             solutionMapper.updateById(s);
+            solutionMapper.updateAuditStatus(s.getId(), s.getAuditStatus(),
+                    s.getRiskLevel(), s.getDetectSummary());
+            userFeedService.publishSolution(existing.getId());
             logAudit(s, d, d.getAuditStatus());
             return new PublishResult(true, "题解已更新",
                     d.getRiskLevel(), d.getAuditStatus(), existing.getId());
@@ -124,6 +149,7 @@ public class OJSolutionService {
             ", problemId=" + s.getProblemId());
         
         solutionMapper.insert(s);
+        userFeedService.publishSolution(s.getId());
         
         // 调试日志 - 插入后
         DebugLogger.log("OJSolutionService.publish", "insert后: id=" + s.getId());
@@ -135,6 +161,7 @@ public class OJSolutionService {
             log.warn("题解经验发放失败: userId={}, solutionId={}, message={}",
                     s.getUserId(), s.getId(), e.getMessage());
         }
+        coinAccountService.grantSolution(s.getUserId(), s.getId());
 
         logAudit(s, d, d.getAuditStatus());
         return new PublishResult(true, "题解发布成功",
@@ -155,23 +182,48 @@ public class OJSolutionService {
     // ==================== 查询（屏蔽版） ====================
 
     /** 用户侧：题解列表（精简版，无需DFA屏蔽，不查询大字段） */
-    public PageResult<OJSolution> listPublished(Long problemId, int page, int pageSize) {
-        int total = solutionMapper.countPublished(problemId);
-        // 性能优化：走 selectPublishedBrief 只查列表需要的字段（跳过 idea/process/code MEDIUMTEXT）
-        // 列表页只显示标题、格式、点赞数等元信息，不需要全文也不需要 DFA 屏蔽
-        List<OJSolution> list = solutionMapper.selectPublishedBrief(problemId, (page - 1) * pageSize, pageSize);
-        return PageResult.of(list, total, page, pageSize);
+    public PageResult<OJSolution> listPublished(Long problemId, String sort, String tag, String language,
+                                                int page, int pageSize, Long currentUserId) {
+        int safePage = Math.max(page, 1);
+        int safeSize = pageSize <= 0 ? 10 : Math.min(pageSize, 50);
+        String normalizedSort = normalizeSort(sort);
+        String normalizedTag = trimToNull(tag);
+        String normalizedLanguage = trimToNull(language);
+        int total = solutionMapper.countPublished(problemId, normalizedTag, normalizedLanguage, normalizedSort);
+        List<OJSolution> list = solutionMapper.selectPublishedBrief(problemId, normalizedTag,
+                normalizedLanguage, normalizedSort, currentUserId,
+                (safePage - 1) * safeSize, safeSize);
+        return PageResult.of(list, total, safePage, safeSize);
+    }
+
+    public Map<String, Object> filters(Long problemId) {
+        OJProblem problem = problemMapper.getProblemByNo(String.valueOf(problemId));
+        if (problem == null) {
+            throw new BusinessException(ErrorCode.PROBLEM_NOT_FOUND);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("tags", parseTags(problem.getTags()));
+        data.put("languages", solutionMapper.selectPublishedLanguages(problemId));
+        return data;
     }
 
     /** 题解详情（屏蔽版） */
     public OJSolution getDetail(Long id, Long currentUserId) {
         OJSolution s = solutionMapper.selectById(id);
-        if (s == null || "DELETED".equals(s.getStatus())) return null;
+        if (!isPublicVisible(s)) return null;
         solutionMapper.incrementViewCount(id);
         s.setViewCount((s.getViewCount() != null ? s.getViewCount() : 0) + 1);
         applyMask(s);
+        s.setDislikeCount(likeMapper.countByTarget("SOLUTION_DISLIKE", id));
+        s.setFollowerCount(followMapper.countFollowers(s.getUserId()));
+        s.setFollowing(currentUserId != null
+                && followMapper.find(currentUserId, s.getUserId()) != null);
         if (currentUserId != null) {
-            s.setLiked(checkLiked(currentUserId, "SOLUTION", id));
+            String vote = likeMapper.selectVote(currentUserId, id);
+            s.setVote(vote);
+            s.setLiked("LIKE".equals(vote));
+        } else {
+            s.setLiked(false);
         }
         return s;
     }
@@ -182,37 +234,88 @@ public class OJSolutionService {
         return s; // 原文，不做屏蔽
     }
 
-    // ==================== 点赞 ====================
+    // ==================== 点赞 / 点踩 ====================
 
     @Transactional
+    public Map<String, Object> vote(Long userId, Long solutionId, String requestedVote) {
+        if (userId == null) throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        String requested = requestedVote == null ? "" : requestedVote.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("LIKE", "DISLIKE", "NONE").contains(requested)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "vote 仅支持 LIKE、DISLIKE、NONE");
+        }
+        OJSolution solution = solutionMapper.selectByIdForUpdate(solutionId);
+        if (!isPublicVisible(solution)) {
+            throw new BusinessException(ErrorCode.SOLUTION_NOT_FOUND);
+        }
+
+        OJSolutionLike like = likeMapper.selectByUserAndTarget(userId, "SOLUTION", solutionId);
+        OJSolutionLike dislike = likeMapper.selectByUserAndTarget(userId, "SOLUTION_DISLIKE", solutionId);
+        int likeDelta = 0;
+        String resultVote = "NONE";
+
+        if ("LIKE".equals(requested)) {
+            if (like != null) {
+                likeMapper.deleteByUserAndTarget(userId, "SOLUTION", solutionId);
+                likeDelta = -1;
+            } else {
+                if (dislike != null) {
+                    likeMapper.deleteByUserAndTarget(userId, "SOLUTION_DISLIKE", solutionId);
+                }
+                insertVote(userId, "SOLUTION", solutionId);
+                likeDelta = 1;
+                resultVote = "LIKE";
+            }
+        } else if ("DISLIKE".equals(requested)) {
+            if (dislike != null) {
+                likeMapper.deleteByUserAndTarget(userId, "SOLUTION_DISLIKE", solutionId);
+            } else {
+                if (like != null) {
+                    likeMapper.deleteByUserAndTarget(userId, "SOLUTION", solutionId);
+                    likeDelta = -1;
+                }
+                insertVote(userId, "SOLUTION_DISLIKE", solutionId);
+                resultVote = "DISLIKE";
+            }
+        } else {
+            if (like != null) {
+                likeMapper.deleteByUserAndTarget(userId, "SOLUTION", solutionId);
+                likeDelta = -1;
+            }
+            if (dislike != null) {
+                likeMapper.deleteByUserAndTarget(userId, "SOLUTION_DISLIKE", solutionId);
+            }
+        }
+
+        if (likeDelta != 0) solutionMapper.incrementLikeCount(solutionId, likeDelta);
+        int likeCount = Math.max(0, (solution.getLikeCount() == null ? 0 : solution.getLikeCount()) + likeDelta);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("vote", resultVote);
+        data.put("likeCount", likeCount);
+        data.put("dislikeCount", likeMapper.countByTarget("SOLUTION_DISLIKE", solutionId));
+        return data;
+    }
+
+    private void insertVote(Long userId, String targetType, Long targetId) {
+        OJSolutionLike vote = new OJSolutionLike();
+        vote.setUserId(userId);
+        vote.setTargetType(targetType);
+        vote.setTargetId(targetId);
+        likeMapper.insert(vote);
+    }
+
+    /** 原点赞接口继续采用重复点击取消的语义。 */
+    @Transactional
     public boolean toggleLike(Long userId, String targetType, Long targetId) {
+        if ("SOLUTION".equals(targetType)) {
+            return "LIKE".equals(vote(userId, targetId, "LIKE").get("vote"));
+        }
         OJSolutionLike existing = likeMapper.selectByUserAndTarget(userId, targetType, targetId);
         if (existing != null) {
             likeMapper.deleteByUserAndTarget(userId, targetType, targetId);
-            if ("SOLUTION".equals(targetType)) {
-                solutionMapper.incrementLikeCount(targetId, -1);
-            }
-            return false; // 取消点赞
-        } else {
-            OJSolutionLike l = new OJSolutionLike();
-            l.setUserId(userId);
-            l.setTargetType(targetType);
-            l.setTargetId(targetId);
-            try {
-                likeMapper.insert(l);
-                if ("SOLUTION".equals(targetType)) {
-                    solutionMapper.incrementLikeCount(targetId, 1);
-                }
-                return true; // 点赞成功
-            } catch (Exception e) {
-                // 唯一键冲突 = 已点赞，忽略
-                return false;
-            }
+            return false;
         }
-    }
-
-    private boolean checkLiked(Long userId, String targetType, Long targetId) {
-        return likeMapper.selectByUserAndTarget(userId, targetType, targetId) != null;
+        insertVote(userId, targetType, targetId);
+        return true;
     }
 
     // ==================== 后台审核 ====================
@@ -249,7 +352,10 @@ public class OJSolutionService {
     @Transactional
     public boolean adminUpdateStatus(Long id, String status) {
         boolean ok = solutionMapper.updateStatus(id, status) > 0;
-        if (ok) evictSolListCache();
+        if (ok) {
+            evictSolListCache();
+            if ("PUBLISHED".equals(status)) userFeedService.publishSolution(id);
+        }
         return ok;
     }
 
@@ -257,6 +363,7 @@ public class OJSolutionService {
     public boolean adminPassAudit(Long id) {
         solutionMapper.updateAuditStatus(id, "passed", "NONE", null);
         solutionMapper.updateStatus(id, "PUBLISHED");
+        userFeedService.publishSolution(id);
         evictSolListCache();
         return true;
     }
@@ -306,18 +413,144 @@ public class OJSolutionService {
         }
 
         solutionMapper.updateById(existing);
+        solutionMapper.updateAuditStatus(id, existing.getAuditStatus(),
+                existing.getRiskLevel(), existing.getDetectSummary());
+        if ("BLOCK".equals(d.getPreCheck())) {
+            solutionMapper.updateStatus(id, "HIDDEN");
+        } else {
+            userFeedService.publishSolution(id);
+        }
         logAudit(existing, d, d.getAuditStatus());
+        evictSolListCache();
         return true;
+    }
+
+    // ==================== 用户举报 ====================
+
+    public OJSolutionReport report(Long userId, Long solutionId, String type, String description) {
+        if (userId == null) throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        OJSolution solution = solutionMapper.selectById(solutionId);
+        if (!isPublicVisible(solution)) {
+            throw new BusinessException(ErrorCode.SOLUTION_NOT_FOUND);
+        }
+        String normalizedType = type == null ? "" : type.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("PLAGIARISM", "AD", "ILLEGAL", "ERROR", "OTHER").contains(normalizedType)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "不支持的举报类型");
+        }
+        String normalizedDescription = description == null ? "" : description.trim();
+        if (normalizedDescription.length() < 5 || normalizedDescription.length() > 2000) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "举报描述长度必须为 5–2000 字");
+        }
+        if (reportMapper.findByUserAndSolution(userId, solutionId) != null) {
+            throw new BusinessException(ErrorCode.CONFLICT, "你已举报过该题解");
+        }
+        OJSolutionReport report = new OJSolutionReport();
+        report.setSolutionId(solutionId);
+        report.setUserId(userId);
+        report.setType(normalizedType);
+        report.setDescription(normalizedDescription);
+        report.setStatus("PENDING");
+        try {
+            reportMapper.insert(report);
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(ErrorCode.CONFLICT, "你已举报过该题解");
+        }
+        return reportMapper.findById(report.getId());
+    }
+
+    public Map<String, Object> adminReports(String status, String keyword, int page, int pageSize) {
+        int safePage = Math.max(page, 1);
+        int safeSize = pageSize <= 0 ? 20 : Math.min(pageSize, 100);
+        String normalizedStatus = trimToNull(status);
+        if (normalizedStatus != null) normalizedStatus = normalizedStatus.toUpperCase(Locale.ROOT);
+        String normalizedKeyword = trimToNull(keyword);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("list", reportMapper.findByPage(normalizedStatus, normalizedKeyword,
+                (safePage - 1) * safeSize, safeSize));
+        data.put("total", reportMapper.countByConditions(normalizedStatus, normalizedKeyword));
+        return data;
+    }
+
+    @Transactional
+    public OJSolutionReport handleReport(Long id, String action, String adminReply, String handledBy) {
+        String normalizedAction = action == null ? "" : action.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("HIDE", "REJECT").contains(normalizedAction)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "action 仅支持 HIDE、REJECT");
+        }
+        OJSolutionReport report = reportMapper.findById(id);
+        if (report == null) throw new BusinessException(ErrorCode.NOT_FOUND, "举报记录不存在");
+        OJSolution solution = solutionMapper.selectByIdForUpdate(report.getSolutionId());
+        if (solution == null) throw new BusinessException(ErrorCode.SOLUTION_NOT_FOUND);
+        String reportStatus = "HIDE".equals(normalizedAction) ? "RESOLVED" : "REJECTED";
+        if (reportMapper.handle(id, reportStatus, trimToNull(adminReply), handledBy) == 0) {
+            throw new BusinessException(ErrorCode.CONFLICT, "该举报已处理");
+        }
+        if ("HIDE".equals(normalizedAction)) {
+            solutionMapper.updateStatus(solution.getId(), "HIDDEN");
+            evictSolListCache();
+        }
+
+        String link = solution.getProblemId() == null ? null : "/pages/oj.html?id=" + solution.getProblemId();
+        String solutionTitle = safe(solution.getTitle());
+        String replyText = adminReply == null || adminReply.isBlank() ? "" : "\n处理说明：" + adminReply.trim();
+        String reporterResult = "HIDE".equals(normalizedAction) ? "已采纳，题解已隐藏" : "未采纳，已驳回";
+        userMessageService.push(report.getUserId(), "REPORT", "题解举报处理结果",
+                "你对题解「" + solutionTitle + "」的举报" + reporterResult + "。" + replyText, link);
+        String authorResult = "HIDE".equals(normalizedAction)
+                ? "因举报审核成立，已被隐藏" : "相关举报已被驳回";
+        userMessageService.push(solution.getUserId(), "REPORT", "题解举报处理通知",
+                "你的题解「" + solutionTitle + "」" + authorResult + "。" + replyText, link);
+        return reportMapper.findById(id);
+    }
+
+    // ==================== 精选激励 ====================
+
+    @Transactional
+    public Map<String, Object> updateFeatured(Long id, boolean featured) {
+        OJSolution solution = solutionMapper.selectByIdForUpdate(id);
+        if (solution == null || "DELETED".equals(solution.getStatus())) {
+            throw new BusinessException(ErrorCode.SOLUTION_NOT_FOUND);
+        }
+        if (featured && (!"PUBLISHED".equals(solution.getStatus())
+                || !"passed".equalsIgnoreCase(solution.getAuditStatus()))) {
+            throw new BusinessException(ErrorCode.CONFLICT, "只有公开且审核通过的题解可设为精选");
+        }
+
+        solutionMapper.updateFeatured(id, featured);
+        boolean rewarded = false;
+        int coinAmount = 0;
+        if (featured && incentiveMapper.findBySolutionId(id) == null) {
+            OJSolutionIncentive incentive = new OJSolutionIncentive();
+            incentive.setSolutionId(id);
+            incentive.setUserId(solution.getUserId());
+            incentive.setCoinAmount(100);
+            if (incentiveMapper.insertIgnore(incentive) > 0) {
+                coinAmount = coinAccountService.grantFeatured(solution.getUserId(), id);
+                rewarded = coinAmount > 0;
+                if (rewarded) {
+                    userMessageService.push(solution.getUserId(), "SYSTEM", "题解精选奖励",
+                            "你的题解「" + safe(solution.getTitle()) + "」首次入选精选，已获得 100 金币奖励。",
+                            solution.getProblemId() == null ? null : "/pages/oj.html?id=" + solution.getProblemId());
+                }
+            }
+        }
+        evictSolListCache();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id", id);
+        data.put("isFeatured", featured);
+        data.put("rewarded", rewarded);
+        data.put("coinAmount", coinAmount);
+        return data;
     }
 
     // ==================== 屏蔽工具 ====================
 
-    /** 对题解字段做敏感词屏蔽替换 */
+    /** 思路与过程做敏感词屏蔽；代码保留原文，由前端转义展示并保证可运行。 */
     private void applyMask(OJSolution s) {
         if (s == null) return;
         s.setMaskIdea(maskContent(s.getIdea()));
         s.setMaskProcess(maskContent(s.getProcess()));
-        s.setMaskCode(maskContent(s.getCode()));
+        s.setMaskCode(s.getCode());
     }
 
     /** 用 DFA 命中位置做 *** 替换（等长，保留原始字符数） */
@@ -366,6 +599,45 @@ public class OJSolutionService {
         } catch (Exception ex) {
             log.warn("[oj-solution] 审计日志写入失败: {}", ex.getMessage());
         }
+    }
+
+    private static boolean isPublicVisible(OJSolution solution) {
+        if (solution == null || !"PUBLISHED".equals(solution.getStatus())) return false;
+        String auditStatus = solution.getAuditStatus() == null ? "none"
+                : solution.getAuditStatus().toLowerCase(Locale.ROOT);
+        return Set.of("none", "logonly", "passed").contains(auditStatus);
+    }
+
+    private String normalizeSort(String sort) {
+        String value = sort == null ? "hot" : sort.trim().toLowerCase(Locale.ROOT);
+        return Set.of("hot", "new", "featured").contains(value) ? value : "hot";
+    }
+
+    private List<String> parseTags(String tags) {
+        Set<String> result = new LinkedHashSet<>();
+        if (tags == null || tags.isBlank()) return new ArrayList<>(result);
+        String value = tags.trim();
+        if (value.startsWith("[") && value.endsWith("]")) {
+            try {
+                List<String> parsed = objectMapper.readValue(value, new TypeReference<List<String>>() {});
+                for (String tag : parsed) {
+                    if (tag != null && !tag.trim().isEmpty()) result.add(tag.trim());
+                }
+                return new ArrayList<>(result);
+            } catch (Exception ignored) {
+                // 兼容历史非 JSON 标签字符串，继续按逗号拆分。
+            }
+        }
+        value = value.replace("[", "").replace("]", "").replace("\"", "");
+        for (String tag : value.split("[,，]")) {
+            if (!tag.trim().isEmpty()) result.add(tag.trim());
+        }
+        return new ArrayList<>(result);
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        return value.trim();
     }
 
     private static String safe(String s) { return s == null ? "" : s; }

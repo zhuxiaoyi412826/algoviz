@@ -25,6 +25,12 @@ public class OJProblem {
     private String template;
     @Schema(description = "状态")
     private String status;
+    @Schema(description = "会员内容：0公开，1会员专属")
+    private Integer isVip;
+    @Schema(description = "单独购买价格（分）")
+    private Integer priceCash;
+    @Schema(description = "单独购买价格（金币）")
+    private Integer priceCoin;
     @Schema(description = "提交次数")
     private Integer submissionCount;
     @Schema(description = "通过人数（按用户去重）")
@@ -107,6 +113,12 @@ public class OJProblem {
     public void setTemplate(String template) { this.template = template; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public Integer getIsVip() { return isVip; }
+    public void setIsVip(Integer isVip) { this.isVip = isVip; }
+    public Integer getPriceCash() { return priceCash; }
+    public void setPriceCash(Integer priceCash) { this.priceCash = priceCash; }
+    public Integer getPriceCoin() { return priceCoin; }
+    public void setPriceCoin(Integer priceCoin) { this.priceCoin = priceCoin; }
     public Integer getSubmissionCount() { return submissionCount; }
     public void setSubmissionCount(Integer submissionCount) { this.submissionCount = submissionCount; }
     public Integer getAcceptedCount() { return acceptedCount; }

@@ -53,6 +53,9 @@ const form = reactive({
   template: { java: '' } as Record<string, string>,
   templateLang: 'java' as string,
   status: 'offline' as 'online' | 'offline',
+  isVip: 0,
+  priceCash: 0,
+  priceCoin: 0,
 })
 
 const descEditorRef = ref<InstanceType<typeof MdSplitEditor> | null>(null)
@@ -120,6 +123,9 @@ onMounted(async () => {
       companyOptions.value = [...new Set([...companyOptions.value, ...form.companies])]
       form.description = item.description || ''
       form.status = item.status === 'ACTIVE' || item.status === 'online' ? 'online' : 'offline'
+      form.isVip = Number(item.isVip ?? item.is_vip ?? 0) === 1 ? 1 : 0
+      form.priceCash = Number(item.priceCash ?? item.price_cash ?? 0)
+      form.priceCoin = Number(item.priceCoin ?? item.price_coin ?? 0)
       // 解析 template
       try {
         const raw = item.template
@@ -175,6 +181,9 @@ async function handleSave() {
     description: form.description,
     template: templateStr,
     status: form.status === 'online' ? 'ACTIVE' : 'INACTIVE',
+    isVip: form.isVip,
+    priceCash: form.priceCash,
+    priceCoin: form.priceCoin,
   }
   saving.value = true
   try {
@@ -262,6 +271,27 @@ function handleCancel() {
                 <el-select v-model="form.tags" multiple placeholder="选择标签" style="width:100%">
                   <el-option v-for="t in tagOptions" :key="t" :label="t" :value="t" />
                 </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :xs="24" :sm="12" :md="8">
+              <el-form-item label="访问权限">
+                <el-radio-group v-model="form.isVip">
+                  <el-radio :value="0">公开</el-radio>
+                  <el-radio :value="1">会员专属</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="8">
+              <el-form-item label="现金价（分）">
+                <el-input-number v-model="form.priceCash" :min="0" :precision="0" style="width:100%" />
+                <div style="font-size:12px;color:#909399;line-height:1.4">约 ¥{{ (form.priceCash / 100).toFixed(2) }}</div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="8">
+              <el-form-item label="金币价格">
+                <el-input-number v-model="form.priceCoin" :min="0" :precision="0" style="width:100%" />
               </el-form-item>
             </el-col>
           </el-row>

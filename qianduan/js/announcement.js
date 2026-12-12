@@ -2,12 +2,12 @@
  * 公告系统 - 前端逻辑
  *
  * 功能：
- *  - 页面加载时拉取已发布公告，若有未读则在右下角弹出悬浮提示
+ *  - 页面加载时拉取已发布公告，仅自动提示尚未提示过的最新公告
+ *  - 同一公告按 ID 只自动显示一次，刷新页面不再重复出现
  *  - 点击悬浮窗体打开公告详情面板（模态框），可查看历史公告
- *  - 点击悬浮窗 x 仅关闭悬浮窗，不标记已读
- *  - 关闭详情面板时，将当前查看的公告 ID 加入已读列表
+ *  - 新公告使用新的 ID 发布时，才会再次自动提示
  *
- * localStorage：key=readAnnouncementIds，值为 JSON 数组（公告 ID 字符串）
+ * localStorage：key=readAnnouncementIds，值为 JSON 数组（已提示/已读公告 ID 字符串）
  * API 前缀：http://localhost
  */
 (function () {
@@ -64,12 +64,6 @@
             readIds.push(idStr);
             saveReadIds(readIds);
         }
-    }
-
-    function getUnreadAnnouncements() {
-        return publishedAnnouncements.filter(function (a) {
-            return readIds.indexOf(String(a.id)) === -1;
-        });
     }
 
     // ---- 工具函数 ----
@@ -244,6 +238,9 @@
         hideFloatingWindow();
         if (!announcement) return;
 
+        // 自动展示时立即记录公告 ID，确保同一公告刷新后不再重复出现
+        markAsRead(announcement.id);
+
         var typeCfg = getTypeConfig(announcement.type);
 
         floatingEl = document.createElement('div');
@@ -262,7 +259,7 @@
                 '<span class="ann-floating-hint">点击查看详情 ›</span>' +
             '</div>';
 
-        // 点击 x：仅关闭悬浮窗，不标记已读
+        // 点击 x：关闭悬浮窗；当前公告已在自动展示时记录，不再重复提示
         var closeBtn = floatingEl.querySelector('.ann-floating-close');
         closeBtn.addEventListener('click', function (e) {
             e.stopPropagation();
@@ -548,10 +545,10 @@
     function init() {
         fetchAnnouncements().then(function (list) {
             publishedAnnouncements = list;
-            var unread = getUnreadAnnouncements();
-            if (unread.length > 0) {
-                // 列表已按 publish_time DESC 排序，最新未读即为 unread[0]
-                showFloatingWindow(unread[0]);
+            // 只判断最新公告，避免刷新时逐条补弹历史未读公告
+            var latest = publishedAnnouncements[0];
+            if (latest && readIds.indexOf(String(latest.id)) === -1) {
+                showFloatingWindow(latest);
             }
         });
     }

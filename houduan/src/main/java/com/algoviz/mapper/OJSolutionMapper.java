@@ -16,10 +16,19 @@ public interface OJSolutionMapper {
 
     /** 用户侧：分页查询已发布题解 —— 仅列表页需要的精简字段（排除 idea/process/code 大字段，大幅减少数据传输） */
     List<OJSolution> selectPublishedBrief(@Param("problemId") Long problemId,
+                                          @Param("tag") String tag,
+                                          @Param("language") String language,
+                                          @Param("sort") String sort,
+                                          @Param("currentUserId") Long currentUserId,
                                           @Param("offset") int offset,
                                           @Param("limit") int limit);
 
-    int countPublished(@Param("problemId") Long problemId);
+    int countPublished(@Param("problemId") Long problemId,
+                       @Param("tag") String tag,
+                       @Param("language") String language,
+                       @Param("sort") String sort);
+
+    List<String> selectPublishedLanguages(@Param("problemId") Long problemId);
 
     /** 后台：分页查询所有题解（含审核中/驳回） */
     List<OJSolution> selectByPage(@Param("keyword") String keyword,
@@ -31,6 +40,8 @@ public interface OJSolutionMapper {
                     @Param("auditStatus") String auditStatus);
 
     OJSolution selectById(@Param("id") Long id);
+
+    OJSolution selectByIdForUpdate(@Param("id") Long id);
 
     /** 查询用户自己的题解（编辑页用，返回原文） */
     OJSolution selectByUserAndProblem(@Param("userId") Long userId,
@@ -46,6 +57,8 @@ public interface OJSolutionMapper {
                           @Param("detectSummary") String detectSummary);
 
     int updateStatus(@Param("id") Long id, @Param("status") String status);
+
+    int updateFeatured(@Param("id") Long id, @Param("featured") boolean featured);
 
     int incrementViewCount(@Param("id") Long id);
 

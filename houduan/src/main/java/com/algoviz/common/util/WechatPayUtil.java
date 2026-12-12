@@ -225,9 +225,69 @@ public class WechatPayUtil {
         }
     }
 
+    /** 校验微信支付V3回调签名。 */
+    public static boolean verifyNotification(String timestamp, String nonce, String body,
+                                             String signatureText, PublicKey platformPublicKey) {
+        try {
+            String content = timestamp + "\n" + nonce + "\n" + body + "\n";
+            Signature verifier = Signature.getInstance("SHA256withRSA");
+            verifier.initVerify(platformPublicKey);
+            verifier.update(content.getBytes(StandardCharsets.UTF_8));
+            return verifier.verify(Base64.getDecoder().decode(signatureText));
+        } catch (Exception e) {
+            logger.warn("微信支付回调验签失败: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    /** 发起微信全额退款，HTTP非200或业务失败均抛出异常，由调用方保留原权益。 */
+    public static String createRefund(String mchId, String serialNo, PrivateKey privateKey,
+                                      String outTradeNo, String outRefundNo, int refundAmount,
+                                      int totalAmount, String reason) throws Exception {
+        String apiPath = "/v3/refund/domestic/refunds";
+        ObjectNode requestBody = objectMapper.createObjectNode();
+        requestBody.put("out_trade_no", outTradeNo);
+        requestBody.put("out_refund_no", outRefundNo);
+        if (reason != null && !reason.isBlank()) requestBody.put("reason", reason);
+        ObjectNode amountNode = objectMapper.createObjectNode();
+        amountNode.put("refund", refundAmount);
+        amountNode.put("total", totalAmount);
+        amountNode.put("currency", "CNY");
+        requestBody.set("amount", amountNode);
+        String body = requestBody.toString();
+        String nonce = generateNonceStr();
+        long timestamp = System.currentTimeMillis() / 1000;
+        String signature = buildSignature("POST", apiPath, body, nonce, timestamp, privateKey);
+        HttpURLConnection conn = (HttpURLConnection) new URL("https://api.mch.weixin.qq.com" + apiPath).openConnection();
+        conn.setRequestMethod("POST");
+        conn.setRequestProperty("Authorization", buildAuthorization(mchId, serialNo, nonce, timestamp, signature));
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Accept", "application/json");
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(15000);
+        conn.setDoOutput(true);
+        try (OutputStream os = conn.getOutputStream()) { os.write(body.getBytes(StandardCharsets.UTF_8)); }
+        int code = conn.getResponseCode();
+        String response;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                code == 200 ? conn.getInputStream() : conn.getErrorStream(), StandardCharsets.UTF_8))) {
+            StringBuilder text = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) text.append(line);
+            response = text.toString();
+        }
+        if (code != 200) throw new IllegalStateException("微信退款请求失败: HTTP " + code + ", " + response);
+        JsonNode json = objectMapper.readTree(response);
+        String status = json.path("status").asText();
+        if (!"PROCESSING".equals(status) && !"SUCCESS".equals(status)) {
+            throw new IllegalStateException("微信退款未受理: " + response);
+        }
+        return json.path("refund_id").asText();
+    }
+
     /**
      * 生成二维码内容（模拟支付）
-     * 用于测试环境，当微信支付配置不完整时使用
+     * 仅允许在显式开启模拟支付的开发环境使用
      */
     public static String generateQRCodeText(String productId, String productName,
                                             int amount) {
