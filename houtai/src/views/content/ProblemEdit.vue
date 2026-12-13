@@ -11,13 +11,13 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Check, Close } from '@element-plus/icons-vue'
 import MdSplitEditor from '@/components/common/MdSplitEditor.vue'
+import request from '@/api/request'
 
 const route = useRoute()
 const idParam = route.params.id as string | undefined
 const isEdit = route.path.includes('/edit/') && !!idParam
 const standalone = !!route.meta?.standalone
 
-const API_BASE = 'http://localhost'
 const title = computed(() => (isEdit ? '编辑算法题目' : '新增算法题目'))
 const loading = ref(false)
 const saving = ref(false)
@@ -86,8 +86,7 @@ function goBackOrClose() {
 /* ---------- 初始化 ---------- */
 async function loadCompanies() {
   try {
-    const res = await fetch(`${API_BASE}/api/problems/companies`)
-    const data = await res.json()
+    const data: any = await request.get('/problems/companies')
     if (!data.success || !Array.isArray(data.companies)) {
       throw new Error(data.message || '加载企业列表失败')
     }
@@ -104,8 +103,7 @@ onMounted(async () => {
   if (isEdit) {
     loading.value = true
     try {
-      const res = await fetch(`${API_BASE}/api/problems/${idParam}`)
-      const data = await res.json()
+      const data: any = await request.get(`/problems/${idParam}`)
       if (!data.success && !data.problem) {
         throw new Error(data.message || '加载题目失败')
       }
@@ -187,21 +185,9 @@ async function handleSave() {
   }
   saving.value = true
   try {
-    let res: Response
-    if (isEdit) {
-      res = await fetch(`${API_BASE}/api/problems/${form.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-    } else {
-      res = await fetch(`${API_BASE}/api/problems`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-    }
-    const data = await res.json()
+    const data: any = isEdit
+      ? await request.put(`/problems/${form.id}`, payload)
+      : await request.post('/problems', payload)
     if (data.success) {
       const msg = isEdit ? '保存成功，题目已更新' : `新增成功，记录 ID=${data.id ?? ''}`
       notifyOpener('saved', msg)

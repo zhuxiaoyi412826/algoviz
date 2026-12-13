@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>上传题目 - AlgoVize</title>
+    <link rel="icon" type="image/png" href="../images/tubiao.png">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-body: #f5f7fa;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --card-bg: #ffffff;
+            --card-border: #e2e8f0;
+            --input-bg: #ffffff;
+            --input-border: #cbd5e1;
+            --brand: #667eea;
+            --brand-2: #764ba2;
+            --title: #0f172a;
+            --tag-bg: rgba(102, 126, 234, 0.10);
+            --tag-color: #667eea;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+        html[data-theme="dark"] {
+            --bg-body: #0f0f23;
+            --text-primary: #e2e8f0;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --card-bg: #1a1a2e;
+            --card-border: #2d2d4e;
+            --input-bg: #16162a;
+            --input-border: #3a3a60;
+            --brand: #818cf8;
+            --brand-2: #a78bfa;
+            --title: #f1f5f9;
+            --tag-bg: rgba(129, 140, 248, 0.18);
+            --tag-color: #c7d2fe;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+        a { color: inherit; }
+        .upload-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 28px 24px 60px;
+        }
+        .upload-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+        .upload-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--title);
+        }
+        .upload-title-icon { font-size: 28px; }
+        .upload-type-badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--tag-bg);
+            color: var(--tag-color);
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .upload-actions { display: flex; gap: 10px; align-items: center; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn:hover { border-color: var(--brand); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+            border: none;
+            color: #fff;
+        }
+        .btn-primary:hover { opacity: 0.92; }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+        .notice {
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: var(--tag-bg);
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.8;
+        }
+        .notice strong { color: var(--tag-color); }
+        .form-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .form-row.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .form-item { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+        .form-item.no-margin { margin-bottom: 0; }
+        .form-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+        .form-label .required { color: var(--danger); margin-left: 2px; }
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        input[type="text"]:focus, select:focus, textarea:focus { border-color: var(--brand); }
+        textarea { resize: vertical; line-height: 1.7; }
+        .hidden { display: none !important; }
+
+        .md-editor {
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            overflow: hidden;
+            background: var(--input-bg);
+        }
+        .md-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 8px;
+            border-bottom: 1px solid var(--card-border);
+            background: var(--card-bg);
+        }
+        .md-tool {
+            min-width: 32px;
+            height: 30px;
+            padding: 0 8px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .md-tool:hover { background: var(--tag-bg); color: var(--tag-color); }
+        .md-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .md-input {
+            border: none;
+            border-radius: 0;
+            min-height: 320px;
+            background: transparent;
+            font-family: 'Fira Code', Consolas, Monaco, monospace;
+            font-size: 13px;
+        }
+        .md-input:focus { border-color: transparent; }
+        .md-preview {
+            border-left: 1px solid var(--card-border);
+            padding: 14px 16px;
+            min-height: 320px;
+            max-height: 560px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.8;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+        .md-preview h1, .md-preview h2, .md-preview h3 { margin: 12px 0 8px; color: var(--title); }
+        .md-preview p { margin: 8px 0; }
+        .md-preview ul, .md-preview ol { margin: 8px 0 8px 22px; }
+        .md-preview code {
+            background: var(--tag-bg);
+            color: var(--tag-color);
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .md-preview pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .md-preview pre code { background: transparent; color: inherit; padding: 0; }
+        .md-preview table { border-collapse: collapse; margin: 10px 0; }
+        .md-preview th, .md-preview td { border: 1px solid var(--card-border); padding: 6px 10px; }
+        .md-preview blockquote {
+            border-left: 3px solid var(--brand);
+            padding-left: 12px;
+            color: var(--text-muted);
+            margin: 8px 0;
+        }
+        .preview-placeholder { color: var(--text-muted); font-size: 13px; }
+        .code-area { font-family: 'Fira Code', Consolas, Monaco, monospace; font-size: 13px; min-height: 120px; }
+
+        .form-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 8px;
+            padding-top: 18px;
+            border-top: 1px solid var(--card-border);
+        }
+        .status-bar {
+            margin-top: 14px;
+            font-size: 13px;
+            color: var(--text-muted);
+            min-height: 20px;
+        }
+        .status-bar.error { color: var(--danger); }
+        .status-bar.success { color: var(--success); }
+
+        .success-panel {
+            display: none;
+            margin-top: 18px;
+            padding: 18px;
+            border-radius: 10px;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            background: rgba(16, 185, 129, 0.08);
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        .success-panel.show { display: block; }
+
+        @media (max-width: 860px) {
+            .form-row, .form-row.cols-3 { grid-template-columns: 1fr; }
+            .md-split { grid-template-columns: 1fr; }
+            .md-preview { border-left: none; border-top: 1px solid var(--card-border); }
+            .upload-container { padding: 18px 14px 40px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="upload-container">
+        <div class="upload-header">
+            <div class="upload-title">
+                <span class="upload-title-icon">⬆️</span>
+                上传题目
+                <span class="upload-type-badge" id="typeBadge">OJ 题目</span>
+            </div>
+            <div class="upload-actions">
+                <a href="javascript:history.back()" class="btn">← 返回</a>
+                <button class="btn" id="themeToggle" type="button">🌙</button>
+            </div>
+        </div>
+
+        <div class="notice">
+            <strong>投稿格式说明：</strong>请按 Markdown 格式填写题面，支持标题、列表、代码块、表格等语法。
+            OJ 题目请提供题目描述、输入/输出格式与代码模板（测试用例不需要填写，审核通过后由管理员补充）；
+            面试题目请补充分类与参考答案。<strong>审核通过后将通过站内信通知你。</strong>
+        </div>
+
+        <form class="form-card" id="uploadForm" onsubmit="return false;">
+            <div class="form-row cols-3">
+                <div class="form-item no-margin">
+                    <label class="form-label" for="title">题目标题<span class="required">*</span></label>
+                    <input type="text" id="title" maxlength="200" placeholder="例如：两数之和">
+                </div>
+                <div class="form-item no-margin">
+                    <label class="form-label" for="difficulty">难度</label>
+                    <select id="difficulty">
+                        <option value="easy">简单</option>
+                        <option value="medium" selected>中等</option>
+                        <option value="hard">困难</option>
+                    </select>
+                </div>
+                <div class="form-item no-margin">
+                    <label class="form-label" for="category" id="categoryLabel">标签</label>
+                    <input type="text" id="tags" maxlength="500" placeholder="多个标签用英文逗号分隔，如：数组,哈希表">
+                </div>
+            </div>
+
+            <div class="form-item hidden" id="categoryItem">
+                <label class="form-label" for="category">面试题分类</label>
+                <input type="text" id="category" maxlength="50" placeholder="例如：Java 基础 / 数据库 / 算法与数据结构">
+            </div>
+
+            <div class="form-item">
+                <label class="form-label" for="description">题目描述<span class="required">*</span>（Markdown）</label>
+                <div class="md-editor">
+                    <div class="md-toolbar">
+                        <button type="button" class="md-tool" data-md="h2" title="二级标题">H2</button>
+                        <button type="button" class="md-tool" data-md="bold" title="粗体"><strong>B</strong></button>
+                        <button type="button" class="md-tool" data-md="italic" title="斜体"><em>I</em></button>
+                        <button type="button" class="md-tool" data-md="list" title="无序列表">• 列表</button>
+                        <button type="button" class="md-tool" data-md="ol" title="有序列表">1. 列表</button>
+                        <button type="button" class="md-tool" data-md="inline-code" title="行内代码">&lt;/&gt;</button>
+                        <button type="button" class="md-tool" data-md="code" title="代码块">代码块</button>
+                        <button type="button" class="md-tool" data-md="quote" title="引用">引用</button>
+                        <button type="button" class="md-tool" data-md="table" title="表格">表格</button>
+                        <button type="button" class="md-tool" data-md="link" title="链接">链接</button>
+                    </div>
+                    <div class="md-split">
+                        <textarea id="description" class="md-input" placeholder="请用 Markdown 描述题目背景、要求、约束条件等..."></textarea>
+                        <div class="md-preview" id="descriptionPreview">
+                            <span class="preview-placeholder">预览区域：输入内容后实时渲染</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row" id="ioRow">
+                <div class="form-item no-margin">
+                    <label class="form-label" for="inputFormat">输入格式（Markdown）</label>
+                    <textarea id="inputFormat" rows="4" placeholder="例如：第一行输入一个整数 n，第二行输入 n 个整数..."></textarea>
+                </div>
+                <div class="form-item no-margin">
+                    <label class="form-label" for="outputFormat">输出格式（Markdown）</label>
+                    <textarea id="outputFormat" rows="4" placeholder="例如：输出一个整数，表示..."></textarea>
+                </div>
+            </div>
+
+            <div class="form-item hidden" id="templateItem">
+                <label class="form-label" for="codeTemplate">代码模板（可选）</label>
+                <textarea id="codeTemplate" class="code-area" rows="8" placeholder="可提供 Java/C/Python/Go 的初始代码模板，方便答题者直接在编辑器中使用"></textarea>
+            </div>
+
+            <div class="form-item hidden" id="solutionItem">
+                <label class="form-label" for="solution">参考答案（可选，Markdown）</label>
+                <textarea id="solution" rows="8" placeholder="填写参考答案、解题思路或关键知识点，用户提交试卷后可查看"></textarea>
+            </div>
+
+            <div class="form-footer">
+                <button type="button" class="btn" id="cancelBtn">取消</button>
+                <button type="submit" class="btn btn-primary" id="submitBtn">提交审核</button>
+            </div>
+            <div class="status-bar" id="statusBar"></div>
+            <div class="success-panel" id="successPanel">
+                投稿已提交成功，后台审核通过后会通过站内信通知你。你可以关闭本页，或继续上传下一道题目。
+            </div>
+        </form>
+    </div>
+
+    <script>
+        (function () {
+            var API_BASE = 'http://localhost:80/api';
+            var type = (new URLSearchParams(location.search).get('type') || 'oj').toLowerCase();
+            var isInterview = type === 'interview';
+            var editor = document.getElementById('description');
+            var preview = document.getElementById('descriptionPreview');
+
+            // 主题
+            function applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('algoviz-theme', theme);
+                document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+            }
+            applyTheme(localStorage.getItem('algoviz-theme') || 'light');
+            document.getElementById('themeToggle').addEventListener('click', function () {
+                var current = document.documentElement.getAttribute('data-theme') || 'light';
+                applyTheme(current === 'dark' ? 'light' : 'dark');
+            });
+
+            // 类型差异化展示
+            if (isInterview) {
+                document.getElementById('typeBadge').textContent = '面试题目';
+                document.title = '上传面试题目 - AlgoVize';
+                document.getElementById('categoryItem').classList.remove('hidden');
+                document.getElementById('templateItem').classList.add('hidden');
+                document.getElementById('solutionItem').classList.remove('hidden');
+            } else {
+                document.getElementById('templateItem').classList.remove('hidden');
+                document.getElementById('solutionItem').classList.add('hidden');
+            }
+
+            document.getElementById('cancelBtn').addEventListener('click', function () {
+                location.href = isInterview ? 'interview-list.html' : 'oj-list.html';
+            });
+
+            // Markdown 实时预览
+            function renderPreview() {
+                var text = editor.value.trim();
+                if (!text) {
+                    preview.innerHTML = '<span class="preview-placeholder">预览区域：输入内容后实时渲染</span>';
+                    return;
+                }
+                try {
+                    preview.innerHTML = marked.parse(text);
+                } catch (e) {
+                    preview.textContent = text;
+                }
+            }
+            var renderTimer = null;
+            editor.addEventListener('input', function () {
+                clearTimeout(renderTimer);
+                renderTimer = setTimeout(renderPreview, 120);
+            });
+
+            // 工具栏插入
+            function insertAtSelection(before, after, placeholder) {
+                var start = editor.selectionStart;
+                var end = editor.selectionEnd;
+                var selected = editor.value.substring(start, end) || placeholder || '';
+                var text = before + selected + after;
+                editor.value = editor.value.substring(0, start) + text + editor.value.substring(end);
+                var cursor = start + before.length + selected.length;
+                editor.selectionStart = editor.selectionEnd = cursor;
+                editor.focus();
+                renderPreview();
+            }
+            function insertBlock(text) {
+                var start = editor.selectionStart;
+                var value = editor.value;
+                var prefix = (start > 0 && value.charAt(start - 1) !== '\n') ? '\n\n' : '';
+                editor.value = value.substring(0, start) + prefix + text + value.substring(start);
+                editor.selectionStart = editor.selectionEnd = start + prefix.length + text.length;
+                editor.focus();
+                renderPreview();
+            }
+            document.querySelectorAll('.md-tool').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var kind = btn.getAttribute('data-md');
+                    if (kind === 'bold') insertAtSelection('**', '**', '加粗文字');
+                    else if (kind === 'italic') insertAtSelection('*', '*', '斜体文字');
+                    else if (kind === 'inline-code') insertAtSelection('`', '`', '代码');
+                    else if (kind === 'link') insertAtSelection('[', '](https://)', '链接文字');
+                    else if (kind === 'h2') insertBlock('## 小节标题\n');
+                    else if (kind === 'list') insertBlock('- 列表项\n- 列表项\n');
+                    else if (kind === 'ol') insertBlock('1. 列表项\n2. 列表项\n');
+                    else if (kind === 'quote') insertBlock('> 引用内容\n');
+                    else if (kind === 'code') insertBlock('```java\n// 在此填写示例代码\n```\n');
+                    else if (kind === 'table') insertBlock('| 输入 | 输出 |\n| --- | --- |\n| 示例 | 示例 |\n');
+                });
+            });
+
+            // 登录信息
+            function getCurrentUser() {
+                try {
+                    var raw = localStorage.getItem('userInfo');
+                    if (raw) {
+                        var u = JSON.parse(raw);
+                        return { id: u.id || u.userId, username: u.username || u.nickname || '' };
+                    }
+                } catch (e) {}
+                return null;
+            }
+
+            function setStatus(message, cls) {
+                var bar = document.getElementById('statusBar');
+                bar.textContent = message || '';
+                bar.className = 'status-bar' + (cls ? ' ' + cls : '');
+            }
+
+            document.getElementById('uploadForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                var user = getCurrentUser();
+                if (localStorage.getItem('isLoggedIn') !== 'true' || !user || !user.id) {
+                    if (confirm('上传题目需要先登录，是否前往登录页？')) {
+                        location.href = 'login.html';
+                    }
+                    return;
+                }
+                var title = document.getElementById('title').value.trim();
+                var description = editor.value.trim();
+                if (!title) { setStatus('请填写题目标题', 'error'); return; }
+                if (!description) { setStatus('请填写题目描述', 'error'); return; }
+
+                var payload = {
+                    type: isInterview ? 'INTERVIEW' : 'OJ',
+                    title: title,
+                    difficulty: document.getElementById('difficulty').value,
+                    tags: document.getElementById('tags').value.trim(),
+                    category: isInterview ? document.getElementById('category').value.trim() : '',
+                    description: description,
+                    inputFormat: document.getElementById('inputFormat').value.trim(),
+                    outputFormat: document.getElementById('outputFormat').value.trim(),
+                    codeTemplate: isInterview ? '' : document.getElementById('codeTemplate').value.trim(),
+                    solution: isInterview ? document.getElementById('solution').value.trim() : ''
+                };
+
+                var btn = document.getElementById('submitBtn');
+                btn.disabled = true;
+                setStatus('正在提交审核...');
+                document.getElementById('successPanel').classList.remove('show');
+
+                fetch(API_BASE + '/problem-submissions', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-User-Id': String(user.id)
+                    },
+                    body: JSON.stringify(payload)
+                }).then(function (res) {
+                    return res.json().catch(function () { return {}; });
+                }).then(function (body) {
+                    if (body && body.success) {
+                        setStatus(body.message || '投稿成功，等待后台审核', 'success');
+                        document.getElementById('successPanel').classList.add('show');
+                        document.getElementById('uploadForm').reset();
+                        editor.value = '';
+                        renderPreview();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    } else {
+                        setStatus((body && body.message) || '提交失败，请稍后重试', 'error');
+                    }
+                }).catch(function () {
+                    setStatus('提交失败，请检查网络后重试', 'error');
+                }).finally(function () {
+                    btn.disabled = false;
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -55,6 +55,12 @@ public interface OJSolutionCommentMapper {
                           @Param("riskLevel") String riskLevel,
                           @Param("detectSummary") String detectSummary);
 
+    /** 后台：一键通过所有待审核评论（可按关键词过滤），返回受影响行数 */
+    int passAllPending(@Param("keyword") String keyword);
+
+    /** 后台：把已通过/已驳回的评论退回待审核 */
+    int resetToPending(@Param("id") Long id);
+
     int updateStatus(@Param("id") Long id, @Param("status") String status);
 
     int incrementLikeCount(@Param("id") Long id, @Param("delta") int delta);

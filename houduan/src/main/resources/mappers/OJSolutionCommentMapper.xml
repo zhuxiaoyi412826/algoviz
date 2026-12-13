@@ -152,6 +152,30 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 后台：已通过/已驳回的评论退回待审核 -->
+    <update id="resetToPending">
+        UPDATE oj_solution_comment SET
+            audit_status = 'pending',
+            status = 'PUBLISHED',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <!-- 后台：一键通过所有待审核评论 -->
+    <update id="passAllPending">
+        UPDATE oj_solution_comment SET
+            audit_status = 'passed',
+            risk_level = 'NONE',
+            status = 'PUBLISHED',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE audit_status = 'pending'
+          AND status != 'DELETED'
+        <if test="keyword != null and keyword != ''">
+            AND (content LIKE CONCAT('%', #{keyword}, '%')
+                 OR username LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </update>
+
     <update id="incrementLikeCount">
         UPDATE oj_solution_comment SET like_count = like_count + #{delta} WHERE id = #{id}
     </update>

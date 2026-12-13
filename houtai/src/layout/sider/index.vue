@@ -43,7 +43,8 @@ const fullMenuList: MenuItem[] = [
       { path: '/system/login-log', name: 'LoginLog', meta: { title: '登录日志' }, menuGroup: 'system' },
       { path: '/system/operation-log', name: 'OperationLog', meta: { title: '操作日志' }, menuGroup: 'system' },
       { path: '/system/system-config', name: 'SystemConfig', meta: { title: '系统配置' }, menuGroup: 'system' },
-      { path: '/system/security', name: 'Security', meta: { title: '安全设置' }, menuGroup: 'system' }
+      { path: '/system/security', name: 'Security', meta: { title: '安全设置' }, menuGroup: 'system' },
+      { path: '/system/third-party', name: 'ThirdParty', meta: { title: '第三方集成' }, menuGroup: 'system' }
     ]
   },
   {
@@ -83,7 +84,8 @@ const fullMenuList: MenuItem[] = [
     children: [
       { path: '/audit/sensitive-words', name: 'SensitiveWords', meta: { title: '关键词屏蔽' }, menuGroup: 'audit' },
       { path: '/audit/review', name: 'AuditReview', meta: { title: '人工审核' }, menuGroup: 'audit' },
-      { path: '/audit/solution-review', name: 'SolutionReview', meta: { title: '题解审核' }, menuGroup: 'audit' }
+      { path: '/audit/solution-review', name: 'SolutionReview', meta: { title: '题解审核' }, menuGroup: 'audit' },
+      { path: '/audit/problem-submission', name: 'ProblemSubmissionReview', meta: { title: '题目审核' }, menuGroup: 'audit' }
     ]
   },
   {
@@ -138,14 +140,13 @@ const fullMenuList: MenuItem[] = [
   {
     path: '/extension',
     name: 'Extension',
-    meta: { title: '客服工单', icon: 'Service' },
+    meta: { title: '运营管理', icon: 'Management' },
     menuGroup: 'extension',
     children: [
       { path: '/extension/announcement', name: 'Announcement', meta: { title: '公告管理' }, menuGroup: 'extension' },
       { path: '/extension/feedback', name: 'Feedback', meta: { title: '反馈管理' }, menuGroup: 'extension' },
       { path: '/extension/changelog', name: 'Changelog', meta: { title: '更新日志' }, menuGroup: 'extension' },
-      { path: '/extension/backup', name: 'Backup', meta: { title: '数据备份' }, menuGroup: 'extension' },
-      { path: '/extension/third-party', name: 'ThirdParty', meta: { title: '第三方集成' }, menuGroup: 'extension' }
+      { path: '/extension/backup', name: 'Backup', meta: { title: '数据备份' }, menuGroup: 'extension' }
     ]
   },
   {

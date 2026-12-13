@@ -104,6 +104,9 @@ public class WebConfig implements WebMvcConfigurer {
                         // OJ 用户题解（公开读取；写接口在 Controller 内从 Session 校验身份）
                         "/api/solutions",
                         "/api/solutions/**",
+                        // 用户题目投稿（写接口在 Controller 内从 Session / X-User-Id 校验身份）
+                        "/api/problem-submissions",
+                        "/api/problem-submissions/**",
                         // 关注状态支持匿名查询；关注/取消关注在 Controller 内校验 Session
                         "/api/follows",
                         "/api/follows/**",

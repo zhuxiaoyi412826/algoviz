@@ -35,18 +35,29 @@ public class AuditDetectService {
      * @param content     正文（描述/解答/代码）
      */
     public DetectResult detect(String contentType, String language, String title, String content) {
+        return detect(contentType, language, title, content, null);
+    }
+
+    /**
+     * @param code 代码正文。代码里全是英文标识符，逐字匹配敏感词必然命中噪声词条，
+     *             因此代码只做危险代码正则检测，不参与敏感词匹配
+     */
+    public DetectResult detect(String contentType, String language, String title,
+                               String content, String code) {
         DetectResult r = new DetectResult();
         List<DetectResult.HitDetail> hits = new ArrayList<>();
         int score = 0;
         String maxLevel = "NONE";
 
-        String fullText = ((title == null ? "" : title) + "\n" + (content == null ? "" : content));
+        String proseText = ((title == null ? "" : title) + "\n" + (content == null ? "" : content));
+        String fullText = code == null || code.isEmpty() ? proseText : proseText + "\n" + code;
 
-        // ===== 第一层：敏感词 DFA =====
-        List<DfaTrie.Hit> wordHits = wordService.getTrie().matchAll(fullText);
+        // ===== 第一层：敏感词 DFA（只看自然语言正文） =====
+        List<DfaTrie.Hit> wordHits = wordService.getTrie().matchAll(proseText);
         if (!wordHits.isEmpty()) {
             java.util.Map<String, SensitiveWord> meta = wordService.getWordMeta();
             for (DfaTrie.Hit h : wordHits) {
+                if (isNoiseWord(h.word())) continue;
                 SensitiveWord w = meta.get(h.word());
                 String level = w == null ? "MEDIUM" : (w.getLevel() == null ? "MEDIUM" : w.getLevel());
                 int s = switch (level) {
@@ -106,5 +117,10 @@ public class AuditDetectService {
         int av = "HIGH".equals(a) ? 3 : "MEDIUM".equals(a) ? 2 : "LOW".equals(a) ? 1 : 0;
         int bv = "HIGH".equals(b) ? 3 : "MEDIUM".equals(b) ? 2 : "LOW".equals(b) ? 1 : 0;
         return av >= bv ? a : b;
+    }
+
+    /** 词库里混有 "u"、"a"、"1" 这类单字符 ASCII 词条，会命中任意英文单词，属于噪声 */
+    private static boolean isNoiseWord(String word) {
+        return word != null && word.length() == 1 && word.charAt(0) < 128;
     }
 }

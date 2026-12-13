@@ -126,7 +126,7 @@ function parseModules(modules: string): string[] {
 <template>
   <div class="page-container">
     <div class="page-header">
-      <h2>客服工单 · 更新日志</h2>
+      <h2>运营管理 · 更新日志</h2>
       <div>
         <el-button :icon="Refresh" @click="loadData" :loading="loading">刷新</el-button>
         <el-button type="primary" :icon="Plus" @click="openCreate">新增更新日志（新窗口）</el-button>

@@ -45,6 +45,16 @@ public class AIRequestService {
                                                   Integer maxTokensOverride,
                                                   boolean jsonResponse,
                                                   Integer readTimeoutOverride) throws IOException {
+        return createChatCompletion(config, messages, stream, maxTokensOverride, jsonResponse, readTimeoutOverride, false);
+    }
+
+    public HttpURLConnection createChatCompletion(AIConfigService.EffectiveConfig config,
+                                                  List<ChatRequest.Message> messages,
+                                                  boolean stream,
+                                                  Integer maxTokensOverride,
+                                                  boolean jsonResponse,
+                                                  Integer readTimeoutOverride,
+                                                  boolean disableThinking) throws IOException {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("model", config.getModel());
         request.put("messages", messages);
@@ -52,6 +62,10 @@ public class AIRequestService {
         if (stream) {
             // 流式响应默认不返回 usage，需显式开启，用于后台统计 Token 消耗
             request.put("stream_options", Map.of("include_usage", true));
+        }
+        String model = config.getModel() == null ? "" : config.getModel().trim();
+        if (disableThinking && model.regionMatches(true, 0, "qwen", 0, 4)) {
+            request.put("enable_thinking", false);
         }
         request.put("max_tokens", maxTokensOverride != null ? maxTokensOverride : config.getMaxTokens());
         request.put("temperature", config.getTemperature());

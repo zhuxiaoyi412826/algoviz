@@ -22,10 +22,10 @@ public class DashboardController {
     @Autowired
     private DashboardMapper dashboardMapper;
 
-    /** 仪表盘缓存（5 分钟 TTL） */
+    /** 仪表盘缓存（1 分钟 TTL）：与前端每分钟自动刷新保持一致，避免轮询拿到过期数据 */
     private volatile Map<String, Object> cachedStats;
     private volatile long cacheExpireAt;
-    private static final long CACHE_TTL_MS = 300_000L; // 5 分钟
+    private static final long CACHE_TTL_MS = 60_000L; // 1 分钟
 
     @GetMapping("/stats")
     @Operation(summary = "获取仪表盘统计数据")
@@ -88,9 +88,9 @@ public class DashboardController {
             t0 = t5;
 
             // === 趋势 + 分布 + Top5 ===
-            List<Map<String, Object>> weekTrend = dashboardMapper.getWeekTrend();
+            List<Map<String, Object>> weekTrend = dashboardMapper.getTrend(7);
             long t6 = System.currentTimeMillis();
-            log.info("[DASHBOARD-stats] step6 getWeekTrend={}ms", t6 - t0);
+            log.info("[DASHBOARD-stats] step6 getTrend={}ms", t6 - t0);
             t0 = t6;
             List<Map<String, Object>> ojDistribution = dashboardMapper.getOJStatusDistribution();
             long t7 = System.currentTimeMillis();
@@ -154,6 +154,19 @@ public class DashboardController {
             result.put("error", e.getMessage());
         }
         return ApiResponse.success(result);
+    }
+
+    @GetMapping("/trend")
+    @Operation(summary = "获取数据趋势", description = "近 N 天 DAU、提交数、AI 对话、新增用户趋势，days 支持 7 / 30 / 365")
+    public ApiResponse<List<Map<String, Object>>> getTrend(@RequestParam(defaultValue = "7") int days) {
+        int n = days <= 7 ? 7 : days <= 30 ? 30 : 365;
+        return ApiResponse.success(dashboardMapper.getTrend(n));
+    }
+
+    @GetMapping("/pending")
+    @Operation(summary = "获取待审核待办数量", description = "后台顶栏通知使用：题解、题解评论、题目投稿的待审核数量")
+    public ApiResponse<Map<String, Object>> getPending() {
+        return ApiResponse.success(dashboardMapper.getPendingReviewCounts());
     }
 
     private long toLong(Object val) {

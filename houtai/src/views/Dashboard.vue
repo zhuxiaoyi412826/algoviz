@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, computed } from 'vue'
-import { ElCard, ElRow, ElCol, ElStatistic, ElTable, ElTableColumn, ElTag } from 'element-plus'
-import { User, Document, ChatDotRound, Collection, View } from '@element-plus/icons-vue'
+import { ref, onMounted, onBeforeUnmount, nextTick, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElCard, ElRow, ElCol, ElStatistic, ElTable, ElTableColumn, ElTag, ElTooltip } from 'element-plus'
+import { User, Document, ChatDotRound, Collection, View, QuestionFilled } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import request from '@/api/request'
 
+const router = useRouter()
 const loading = ref(true)
 const overview = ref<any>({})
 const weekTrend = ref<any[]>([])
@@ -17,36 +19,81 @@ const trendChartRef = ref<HTMLDivElement>()
 const ojStatusChartRef = ref<HTMLDivElement>()
 const moduleChartRef = ref<HTMLDivElement>()
 
-const trendDays = ref<'7d' | '30d'>('7d')
+const trendDays = ref<'7d' | '30d' | '1y'>('7d')
+const trendLabel = computed(() => trendDays.value === '1y' ? '1年' : trendDays.value === '30d' ? '30天' : '7天')
 
-const loadData = async () => {
-  loading.value = true
+// 复用图表实例，避免每分钟轮询重复初始化导致实例泄漏
+const trendChart = ref<echarts.ECharts>()
+const ojStatusChart = ref<echarts.ECharts>()
+const moduleChart = ref<echarts.ECharts>()
+
+// silent=true 时用于每分钟静默刷新，不显示全屏 loading
+const loadData = async (silent = false) => {
+  if (!silent) loading.value = true
   try {
     const data: any = await request.get('/dashboard/stats')
     if (data) {
       overview.value = data.overview || {}
-      weekTrend.value = data.weekTrend || []
       ojDistribution.value = data.ojDistribution || []
       moduleVisits.value = data.moduleVisits || []
       topOJProblems.value = data.topOJProblems || []
       topInterviewProblems.value = data.topInterviewProblems || []
 
       await nextTick()
-      initTrendChart()
+      // 趋势按当前选择的天数实时拉取，保证 7 天 / 30 天切换与每分钟轮询口径一致
+      await loadTrend()
       initOJStatusChart()
       initModuleChart()
     }
   } catch (e) {
     console.error('加载仪表盘数据失败:', e)
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
-onMounted(loadData)
+// 按当前选择的天数拉取趋势数据（7 天 / 30 天）
+const loadTrend = async () => {
+  const days = trendDays.value === '1y' ? 365 : trendDays.value === '30d' ? 30 : 7
+  try {
+    const data: any = await request.get(`/dashboard/trend?days=${days}`)
+    weekTrend.value = data || []
+    await nextTick()
+    initTrendChart()
+  } catch (e) {
+    console.error('加载趋势数据失败:', e)
+  }
+}
+
+// 顶栏刷新按钮
+const handleHeaderRefresh = () => { loadData() }
+
+// 每分钟自动刷新实时数据
+let refreshTimer: number | undefined
+
+onMounted(() => {
+  loadData()
+  refreshTimer = window.setInterval(() => loadData(true), 60000)
+  window.addEventListener('admin:refresh', handleHeaderRefresh)
+})
+
+onBeforeUnmount(() => {
+  if (refreshTimer) window.clearInterval(refreshTimer)
+  window.removeEventListener('admin:refresh', handleHeaderRefresh)
+  trendChart.value?.dispose()
+  ojStatusChart.value?.dispose()
+  moduleChart.value?.dispose()
+})
 
 const formatDate = (dateStr: string) => {
   const d = new Date(dateStr)
+  // 近1年按月展示，近30天用月/日，近7天保持周几
+  if (trendDays.value === '1y') {
+    return `${d.getMonth() + 1}月`
+  }
+  if (trendDays.value === '30d') {
+    return `${d.getMonth() + 1}/${d.getDate()}`
+  }
   const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
   return weekdays[d.getDay()]
 }
@@ -59,20 +106,42 @@ const initTrendChart = () => {
   const dates = data.map((d: any) => formatDate(d.date))
   const dauData = data.map((d: any) => d.dau || 0)
   const subData = data.map((d: any) => d.submissions || 0)
+  const aiData = data.map((d: any) => d.aiDialogues || 0)
+  const userData = data.map((d: any) => d.newUsers || 0)
 
-  const chart = echarts.init(trendChartRef.value)
+  // 指标含义：悬浮到某条曲线时只展示该曲线的含义与数值
+  const metricDesc: Record<string, string> = {
+    'DAU': '当天成功登录的去重用户数',
+    '提交数': '当天 OJ 代码提交总次数',
+    'AI对话': '当天 AI 模型调用次数',
+    '新增用户': '当天新注册的用户数'
+  }
+
+  const chart = trendChart.value || echarts.init(trendChartRef.value)
+  trendChart.value = chart
   chart.setOption({
-    tooltip: { trigger: 'axis' },
-    legend: { data: ['DAU', '提交数'], bottom: 0 },
-    grid: { left: '3%', right: '4%', bottom: '15%', top: '3%', containLabel: true },
+    tooltip: {
+      trigger: 'item',
+      formatter: (p: any) => {
+        if (!p) return ''
+        const fullDate = weekTrend.value[p.dataIndex]?.date || ''
+        return `<div style="font-weight:600;margin-bottom:4px">${fullDate}</div>` +
+          `<div style="display:flex;justify-content:space-between;gap:24px;line-height:20px">` +
+          `<span>${p.marker}${p.seriesName}</span><b>${p.value}</b></div>` +
+          `<div style="margin-top:4px;color:#909399;font-size:12px">${metricDesc[p.seriesName] || ''}</div>`
+      }
+    },
+    legend: { data: ['DAU', '提交数', 'AI对话', '新增用户'], bottom: 0 },
+    grid: { left: '3%', right: '4%', bottom: '20%', top: '3%', containLabel: true },
     xAxis: {
       type: 'category',
       boundaryGap: false,
-      data: dates
+      data: dates,
+      axisLabel: { interval: trendDays.value === '1y' ? 29 : trendDays.value === '30d' ? 3 : 0 }
     },
     yAxis: [
       { type: 'value', name: 'DAU' },
-      { type: 'value', name: '提交数', splitLine: { show: false } }
+      { type: 'value', name: '提交/AI/新增', splitLine: { show: false } }
     ],
     series: [
       {
@@ -92,6 +161,24 @@ const initTrendChart = () => {
         data: subData,
         lineStyle: { width: 3 },
         itemStyle: { color: '#67c23a' }
+      },
+      {
+        name: 'AI对话',
+        type: 'line',
+        smooth: true,
+        yAxisIndex: 1,
+        data: aiData,
+        lineStyle: { width: 2 },
+        itemStyle: { color: '#e6a23c' }
+      },
+      {
+        name: '新增用户',
+        type: 'line',
+        smooth: true,
+        yAxisIndex: 1,
+        data: userData,
+        lineStyle: { width: 2, type: 'dashed' },
+        itemStyle: { color: '#909399' }
       }
     ]
   })
@@ -112,7 +199,8 @@ const initOJStatusChart = () => {
     itemStyle: { color: colorMap[d.name] || '#c0c4cc' }
   }))
 
-  const chart = echarts.init(ojStatusChartRef.value)
+  const chart = ojStatusChart.value || echarts.init(ojStatusChartRef.value)
+  ojStatusChart.value = chart
   chart.setOption({
     tooltip: { trigger: 'item' },
     legend: { bottom: 0 },
@@ -139,7 +227,8 @@ const initModuleChart = () => {
   const data = moduleVisits.value
   if (!data.length) return
 
-  const chart = echarts.init(moduleChartRef.value)
+  const chart = moduleChart.value || echarts.init(moduleChartRef.value)
+  moduleChart.value = chart
   const colors = ['#409eff', '#67c23a', '#e6a23c', '#909399']
   chart.setOption({
     tooltip: { trigger: 'axis' },
@@ -185,7 +274,7 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
     <!-- 概览卡片 -->
     <el-row :gutter="20" class="stats-row">
       <el-col :xs="24" :sm="12" :lg="6">
-        <el-card shadow="hover" class="stat-card">
+        <el-card shadow="hover" class="stat-card clickable" @click="router.push('/user/list')">
           <el-statistic title="今日活跃用户" :value="overview.todayActive || 0">
             <template #prefix>
               <el-icon class="stat-icon" color="#409eff"><User /></el-icon>
@@ -198,7 +287,7 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
         </el-card>
       </el-col>
       <el-col :xs="24" :sm="12" :lg="6">
-        <el-card shadow="hover" class="stat-card">
+        <el-card shadow="hover" class="stat-card clickable" @click="router.push('/statistics/oj-analysis')">
           <el-statistic title="今日OJ提交" :value="overview.todaySubmissions || 0">
             <template #prefix>
               <el-icon class="stat-icon" color="#67c23a"><Document /></el-icon>
@@ -211,8 +300,8 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
         </el-card>
       </el-col>
       <el-col :xs="24" :sm="12" :lg="6">
-        <el-card shadow="hover" class="stat-card">
-          <el-statistic title="AI对话次数" :value="overview.todayAIDialogues || 0">
+        <el-card shadow="hover" class="stat-card clickable" @click="router.push('/user/ai-usage')">
+          <el-statistic title="今日AI对话" :value="overview.todayAIDialogues || 0">
             <template #prefix>
               <el-icon class="stat-icon" color="#e6a23c"><ChatDotRound /></el-icon>
             </template>
@@ -225,15 +314,13 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
       </el-col>
       <el-col :xs="24" :sm="12" :lg="6">
         <el-card shadow="hover" class="stat-card">
-          <el-statistic title="OJ题目数" :value="overview.ojProblems || 0">
+          <el-statistic title="题目数" :value="(overview.ojProblems || 0) + (overview.interviewProblems || 0)">
             <template #prefix>
               <el-icon class="stat-icon" color="#f56c6c"><Collection /></el-icon>
             </template>
           </el-statistic>
-          <div class="stat-trend up">
-            <span>面试题: {{ overview.interviewProblems || 0 }} | 算法: {{ overview.algorithms || 0 }}</span>
-          </div>
-          <div class="stat-sub">数据结构: {{ overview.dataStructures || 0 }}</div>
+          <div class="stat-sub clickable-sub" @click="router.push('/content/problem')">OJ题目: {{ overview.ojProblems || 0 }}</div>
+          <div class="stat-sub clickable-sub" @click="router.push('/content/interview-problem')">面试题目: {{ overview.interviewProblems || 0 }}</div>
         </el-card>
       </el-col>
     </el-row>
@@ -244,10 +331,16 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
         <el-card>
           <template #header>
             <div class="card-header">
-              <span>数据趋势（近7天）</span>
-              <el-radio-group size="small" v-model="trendDays" @change="loadData">
+              <span class="trend-title">
+                数据趋势（近{{ trendLabel }}）
+                <el-tooltip placement="top" content="DAU：当天成功登录的去重用户数；提交数：当天 OJ 代码提交总次数；AI对话：当天 AI 模型调用次数；新增用户：当天新注册用户数">
+                  <el-icon class="info-icon"><QuestionFilled /></el-icon>
+                </el-tooltip>
+              </span>
+              <el-radio-group size="small" v-model="trendDays" @change="loadTrend()">
                 <el-radio-button value="7d">近7天</el-radio-button>
                 <el-radio-button value="30d">近30天</el-radio-button>
+                <el-radio-button value="1y">近1年</el-radio-button>
               </el-radio-group>
             </div>
           </template>
@@ -346,6 +439,35 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
   :deep(.el-card__body) {
     padding: 20px;
   }
+
+  &.clickable {
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+.clickable-sub {
+  cursor: pointer;
+  color: #409eff;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.trend-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.info-icon {
+  color: #909399;
+  cursor: help;
 }
 
 .stat-icon {

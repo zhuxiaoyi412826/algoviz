@@ -53,7 +53,7 @@ public interface CommerceOrderMapper {
     Map<String,Object> summarize(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Select("SELECT o.order_id AS orderId,o.status AS legacyStatus,c.status AS commerceStatus,o.amount AS legacyAmount,c.pay_amount AS commerceAmount,c.refund_amount AS refundAmount " +
-            "FROM commerce_order c JOIN orders o ON o.order_id=c.order_id WHERE o.create_time>=#{start} AND o.create_time<#{end} " +
+            "FROM commerce_order c JOIN orders o ON o.order_id=c.order_id COLLATE utf8mb4_unicode_ci WHERE o.create_time>=#{start} AND o.create_time<#{end} " +
             "AND ((o.status='SUCCESS' AND c.status NOT IN ('PAID','GROUPING','FULFILLED','REFUNDED')) OR o.amount<>c.pay_amount " +
             "OR (c.status='REFUNDED' AND o.refund_status<>'REFUNDED'))")
     List<Map<String,Object>> findDifferences(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);

@@ -9,6 +9,7 @@ import {
 } from 'element-plus'
 import { Plus, Edit, Delete, Search, Refresh, Upload, Download, View, MagicStick, Promotion, FullScreen, Aim, ArrowUp, ArrowDown } from '@element-plus/icons-vue'
 import type { OJProblem } from '@/types'
+import request from '@/api/request'
 
 const allProblems = ref<OJProblem[]>([])
 /** 后端拉取的原始全量数据（过滤前的缓存） */
@@ -112,8 +113,7 @@ function handleEditorMessage(ev: MessageEvent) {
 
 const loadCompanies = async () => {
   try {
-    const response = await fetch('http://localhost/api/problems/companies')
-    const data = await response.json()
+    const data: any = await request.get('/problems/companies')
     if (data.success && Array.isArray(data.companies)) {
       companyOptions.value = data.companies
     } else {
@@ -129,7 +129,7 @@ const loadData = async () => {
   loading.value = true
   try {
     // 构建请求参数，使用后端分页
-    let url = 'http://localhost/api/problems/all?sort=' + sortOrder.value + '&sortBy=' + sortBy.value + '&page=' + page.value + '&size=' + pageSize.value
+    let url = '/problems/all?sort=' + sortOrder.value + '&sortBy=' + sortBy.value + '&page=' + page.value + '&size=' + pageSize.value
     
     // 添加搜索和筛选参数
     if (searchForm.keyword) {
@@ -145,8 +145,7 @@ const loadData = async () => {
       url += '&company=' + encodeURIComponent(searchForm.company)
     }
     
-    const response = await fetch(url)
-    const data = await response.json()
+    const data: any = await request.get(url)
     
     if (data.success) {
       // 使用后端返回的数据
@@ -270,10 +269,7 @@ const handleDelete = async (row: OJProblem) => {
   try {
     await ElMessageBox.confirm('确定要删除该题目吗？', '提示', { type: 'warning' })
     
-    const response = await fetch(`http://localhost/api/problems/${row.id}`, {
-      method: 'DELETE'
-    })
-    const data = await response.json()
+    const data: any = await request.delete(`/problems/${row.id}`)
     
     if (data.success) {
       ElMessage.success('删除成功')
@@ -292,12 +288,9 @@ const handleToggleStatus = async (row: OJProblem) => {
   try {
     await ElMessageBox.confirm(`确定要${statusLabel}该题目吗？`, '提示', { type: 'warning' })
 
-    const response = await fetch(`http://localhost/api/problems/${row.id}/status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: targetStatus === 'online' ? 'ACTIVE' : 'INACTIVE' })
+    const data: any = await request.put(`/problems/${row.id}/status`, {
+      status: targetStatus === 'online' ? 'ACTIVE' : 'INACTIVE'
     })
-    const data = await response.json()
 
     if (data.success) {
       ElMessage.success(`${statusLabel}成功`)
@@ -335,24 +328,15 @@ const handleSubmit = async () => {
         status: formData.status === 'online' ? 'ACTIVE' : 'INACTIVE'
       }
       
-      let response
+      let data: any
       if (formData.id) {
         // 更新题目
-        response = await fetch(`http://localhost/api/problems/${formData.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(submitData)
-        })
+        data = await request.put(`/problems/${formData.id}`, submitData)
       } else {
         // 新增题目
-        response = await fetch('http://localhost/api/problems', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(submitData)
-        })
+        data = await request.post('/problems', submitData)
       }
       
-      const data = await response.json()
       if (data.success) {
         ElMessage.success(dialogTitle.value + '成功')
         dialogVisible.value = false
@@ -861,12 +845,7 @@ const handleBatchAddToLibrary = async () => {
         status: 'ACTIVE'
       }
 
-      const response = await fetch('http://localhost/api/problems', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      })
-      const data = await response.json()
+      const data: any = await request.post('/problems', body)
       if (data.success) {
         successCount++
         if (p.draftId) succeededDraftIds.add(p.draftId)

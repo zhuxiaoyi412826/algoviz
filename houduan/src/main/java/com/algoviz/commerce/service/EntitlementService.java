@@ -45,7 +45,8 @@ public class EntitlementService {
         Map<String,Object> path = pathMapper.findPublishedPath(pathId);
         if (path == null) return false;
         Object vip = path.get("isVip");
-        if (vip == null || ((Number)vip).intValue()==0) return true;
+        boolean vipRequired = vip instanceof Boolean ? (Boolean) vip : vip != null && ((Number) vip).intValue() != 0;
+        if (!vipRequired) return true;
         return isVip(userId) || (userId != null && entitlementMapper.countActive(userId,"PATH",pathId)>0);
     }
 

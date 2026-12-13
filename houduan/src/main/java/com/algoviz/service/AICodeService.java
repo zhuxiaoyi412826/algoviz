@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -46,11 +47,45 @@ public class AICodeService {
     // ==================== 生成代码 / 补全代码 ====================
 
     public Map<String, Object> generate(Map<String, Object> body) {
+        String language = normalizeLanguage(Objects.toString(body.get("language"), "java"));
+        String content = callAi(buildGenerateRequest(body, false).getMessages());
+        Map<String, Object> result = new LinkedHashMap<>();
+        JsonNode node = parseJson(content);
+        String code = node == null ? "" : node.path("code").asText("");
+        if (code.isBlank()) code = extractFence(content);
+        result.put("code", code.trim());
+        result.put("explanation", node == null ? content.trim() : node.path("explanation").asText(""));
+        result.put("complexity", node == null ? "" : node.path("complexity").asText(""));
+        result.put("language", language);
+        if (code.isBlank()) {
+            throw new IllegalStateException("AI 未返回可用的代码，请稍后重试");
+        }
+        return result;
+    }
+
+    public SseEmitter generateStream(Map<String, Object> body) {
+        String language = normalizeLanguage(Objects.toString(body.get("language"), "java"));
+        String followUp = aiChatService.getFollowUp(body);
+        boolean updateCode = Boolean.parseBoolean(String.valueOf(body.getOrDefault("updateCode", "false")));
+        ChatRequest request = buildGenerateRequest(body, true);
+        return aiChatService.stream(request, AI_READ_TIMEOUT_MILLIS, content -> {
+            if (!followUp.isEmpty() && !updateCode) {
+                Map<String, Object> result = new LinkedHashMap<>();
+                result.put("content", content.trim());
+                return result;
+            }
+            return parseStreamGeneratedCode(content, language);
+        });
+    }
+
+    private ChatRequest buildGenerateRequest(Map<String, Object> body, boolean streaming) {
         Long problemId = toLong(body.get("problemId"));
         String language = normalizeLanguage(Objects.toString(body.get("language"), "java"));
         String description = Objects.toString(body.get("description"), "").trim();
         String currentCode = Objects.toString(body.get("currentCode"), "");
         String mode = Objects.toString(body.get("mode"), "new");
+        String followUp = aiChatService.getFollowUp(body);
+        boolean updateCode = Boolean.parseBoolean(String.valueOf(body.getOrDefault("updateCode", "false")));
         OJProblem problem = problemId == null ? null : problemMapper.getProblemById(problemId);
 
         if (problem == null && description.isEmpty()) {
@@ -69,34 +104,96 @@ public class AICodeService {
             }
         }
         if (!description.isEmpty()) {
-            prompt.append("用户需求：").append(truncate(description, MAX_DESCRIPTION_LENGTH)).append('\n');
+            prompt.append("最初需求：").append(truncate(description, MAX_DESCRIPTION_LENGTH)).append('\n');
         }
         prompt.append("目标语言：").append(languageLabel(language)).append('\n');
-        if (complete) {
+        if (!followUp.isEmpty()) {
+            prompt.append("此前生成或用户当前正在讨论的代码：\n```")
+                    .append(language).append('\n').append(truncate(currentCode, MAX_CODE_LENGTH)).append("\n```\n");
+        } else if (complete) {
             prompt.append("请在下面的已有代码基础上补全为完整可提交的解法（保留原有正确部分）：\n```")
                     .append(language).append('\n').append(truncate(currentCode, MAX_CODE_LENGTH)).append("\n```\n");
         } else {
             prompt.append("请给出可直接提交运行的完整解法代码。\n");
         }
+        if (streaming) {
+            if (followUp.isEmpty()) {
+                prompt.append("严格按以下 Markdown 格式输出，不要输出 JSON，不要增加其他章节：\n"
+                        + "### 思路说明\n简体中文说明，200字内\n### 复杂度\n时间复杂度 / 空间复杂度\n"
+                        + "### 完整代码\n```").append(language).append("\n完整可提交代码\n```\n"
+                        + "代码只能放在最后一个代码围栏中，必须补写结尾的代码围栏。");
+                return new ChatRequest(List.of(
+                        new ChatRequest.Message("system", "你是算法竞赛教练，精通 Java、C、Python、Go，严格按指定 Markdown 格式输出。"),
+                        new ChatRequest.Message("user", prompt.toString())));
+            }
+            List<ChatRequest.Message> messages = new ArrayList<>();
+            String systemPrompt = updateCode
+                    ? "你是算法竞赛教练。用户明确要求修改、补全或重写此前代码。结合对话历史，严格按 Markdown 输出："
+                        + "### 思路说明、### 复杂度、### 完整代码。完整代码必须位于最后一个闭合代码围栏中，可直接提交，不得省略 main。"
+                    : "你是算法竞赛教练，正在回答用户对此前生成代码的追问。结合对话历史直接用简洁中文 Markdown 解释，"
+                        + "本轮不重新生成或修改完整代码；如需示例，只给必要的少量关键片段。";
+            messages.add(new ChatRequest.Message("system", systemPrompt));
+            messages.add(new ChatRequest.Message("user", prompt.toString()));
+            aiChatService.appendConversationHistory(messages, body);
+            messages.add(new ChatRequest.Message("user", followUp));
+            return new ChatRequest(messages);
+        }
         prompt.append("只输出 JSON：{\"code\":\"完整代码\",\"explanation\":\"思路说明（简体中文，200字内）\","
                 + "\"complexity\":\"时间复杂度 / 空间复杂度\"}。代码放在 JSON 字符串里，不要使用 Markdown 代码围栏。");
-
-        String content = callAi(List.of(
+        return new ChatRequest(List.of(
                 new ChatRequest.Message("system", "你是算法竞赛教练，精通 Java、C、Python、Go，只输出合法 JSON。"),
                 new ChatRequest.Message("user", prompt.toString())));
+    }
 
-        Map<String, Object> result = new LinkedHashMap<>();
-        JsonNode node = parseJson(content);
-        String code = node == null ? "" : node.path("code").asText("");
-        if (code.isBlank()) code = extractFence(content);
-        result.put("code", code.trim());
-        result.put("explanation", node == null ? content.trim() : node.path("explanation").asText(""));
-        result.put("complexity", node == null ? "" : node.path("complexity").asText(""));
-        result.put("language", language);
-        if (code.isBlank()) {
-            throw new IllegalStateException("AI 未返回可用的代码，请稍后重试");
+    private Map<String, Object> parseStreamGeneratedCode(String content, String language) {
+        JsonNode json = parseJson(content);
+        if (json != null && !json.path("code").asText("").isBlank()) {
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("code", json.path("code").asText("").trim());
+            result.put("explanation", json.path("explanation").asText(""));
+            result.put("complexity", json.path("complexity").asText(""));
+            result.put("language", language);
+            return result;
         }
+
+        String normalized = content.replace("\r\n", "\n").replace('\r', '\n');
+        int heading = normalized.indexOf("### 完整代码");
+        int fenceStart = normalized.indexOf("```", Math.max(heading, 0));
+        if (fenceStart < 0) {
+            throw new IllegalStateException("AI 未返回代码块，请重新生成");
+        }
+        int codeStart = normalized.indexOf('\n', fenceStart);
+        int fenceEnd = codeStart < 0 ? -1 : normalized.indexOf("```", codeStart + 1);
+        if (codeStart < 0 || fenceEnd < 0) {
+            throw new IllegalStateException("AI 代码未生成完整，请重新生成");
+        }
+        String code = normalized.substring(codeStart + 1, fenceEnd).replaceFirst("\\n$", "").trim();
+        if (code.isEmpty()) {
+            throw new IllegalStateException("AI 未返回可用的代码，请重新生成");
+        }
+
+        String explanation = extractGenerateSection(normalized, "思路说明").trim();
+        String complexity = extractGenerateSection(normalized, "复杂度").trim();
+        if (explanation.isEmpty()) {
+            explanation = normalized.substring(0, fenceStart)
+                    .replaceAll("(?m)^\\s*#{1,6}[^\\n]*$", "").trim();
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("code", code);
+        result.put("explanation", explanation);
+        result.put("complexity", complexity);
+        result.put("language", language);
         return result;
+    }
+
+    private String extractGenerateSection(String content, String title) {
+        java.util.regex.Matcher heading = java.util.regex.Pattern.compile(
+                "(?m)^\\s*#{1,6}\\s*" + java.util.regex.Pattern.quote(title) + "\\s*$").matcher(content);
+        if (!heading.find()) return "";
+        String rest = content.substring(heading.end()).replaceFirst("^\\n", "");
+        java.util.regex.Matcher next = java.util.regex.Pattern.compile(
+                "(?m)^\\s*#{1,6}\\s+[^\\n]+$").matcher(rest);
+        return next.find() ? rest.substring(0, next.start()) : rest;
     }
 
     // ==================== 多语言互译 / 风格改写 ====================

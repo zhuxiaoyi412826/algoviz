@@ -52,6 +52,22 @@ public class OJSolutionAdminController {
         return InterviewResponse.ok("已通过审核");
     }
 
+    @Operation(summary = "一键审核通过（全部待审核题解）")
+    @SaCheckPermission("oj:solution:audit")
+    @PutMapping("/pass-all")
+    public InterviewResponse<Integer> passAll(@RequestParam(required = false) String keyword) {
+        return InterviewResponse.ok(solutionService.adminPassAllPending(keyword));
+    }
+
+    @Operation(summary = "退回待审核（已通过/已驳回的题解）")
+    @SaCheckPermission("oj:solution:audit")
+    @PutMapping("/{id}/pending")
+    public InterviewResponse<String> resetToPending(@PathVariable Long id) {
+        return solutionService.adminResetToPending(id)
+                ? InterviewResponse.ok("已退回待审核")
+                : InterviewResponse.fail(404, "题解不存在");
+    }
+
     @Operation(summary = "审核驳回（下架）")
     @SaCheckPermission("oj:solution:audit")
     @PutMapping("/{id}/reject")
@@ -139,6 +155,22 @@ public class OJSolutionAdminController {
     public InterviewResponse<String> commentPass(@PathVariable Long id) {
         commentService.adminPassAudit(id);
         return InterviewResponse.ok("评论已通过审核");
+    }
+
+    @Operation(summary = "一键审核通过（全部待审核评论）")
+    @SaCheckPermission("oj:solution:comment:audit")
+    @PutMapping("/comments/pass-all")
+    public InterviewResponse<Integer> commentPassAll(@RequestParam(required = false) String keyword) {
+        return InterviewResponse.ok(commentService.adminPassAllPending(keyword));
+    }
+
+    @Operation(summary = "退回待审核（已通过/已驳回的评论）")
+    @SaCheckPermission("oj:solution:comment:audit")
+    @PutMapping("/comments/{id}/pending")
+    public InterviewResponse<String> commentResetToPending(@PathVariable Long id) {
+        return commentService.adminResetToPending(id)
+                ? InterviewResponse.ok("已退回待审核")
+                : InterviewResponse.fail(404, "评论不存在");
     }
 
     @Operation(summary = "评论审核驳回（隐藏）")

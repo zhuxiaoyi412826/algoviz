@@ -2,6 +2,8 @@ package com.algoviz.service.impl;
 
 import com.algoviz.commerce.mapper.CommerceOrderMapper;
 import com.algoviz.commerce.service.PaymentFulfillmentService;
+import com.algoviz.common.enums.ErrorCode;
+import com.algoviz.common.exception.BusinessException;
 import com.algoviz.config.WechatPayConfig;
 import com.algoviz.dto.CreateOrderResponse;
 import com.algoviz.dto.QueryOrderResponse;
@@ -408,7 +410,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public void mockPayment(String orderId) {
-        if (!mockPaymentEnabled) throw new IllegalStateException("模拟支付未开启");
+        if (!mockPaymentEnabled) throw new BusinessException(ErrorCode.BAD_REQUEST,"模拟支付未开启");
         Order order = orderMapper.getOrderById(orderId);
         if (order == null) throw new IllegalArgumentException("订单不存在");
         if ("SUCCESS".equals(order.getStatus())) return;

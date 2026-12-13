@@ -6,10 +6,13 @@ import com.algoviz.service.StudyCenterService;
 import com.algoviz.service.UserMessageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -98,6 +101,20 @@ public class StudyCenterController {
         return action(() -> studyCenterService.analyzeComplexity(body));
     }
 
+    @PostMapping(value = "/ai/tutor/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "AI 导师：流式代码评判")
+    public SseEmitter aiTutorStream(@RequestBody Map<String, Object> body, HttpServletResponse response) {
+        prepareSse(response);
+        return studyCenterService.aiTutorStream(body);
+    }
+
+    @PostMapping(value = "/ai/complexity/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "复杂度分析（流式）")
+    public SseEmitter complexityStream(@RequestBody Map<String, Object> body, HttpServletResponse response) {
+        prepareSse(response);
+        return studyCenterService.analyzeComplexityStream(body);
+    }
+
     @PostMapping("/ai/weekly-report")
     @Operation(summary = "生成本周学习复盘")
     public Map<String, Object> weeklyReport(HttpSession session) {
@@ -106,6 +123,11 @@ public class StudyCenterController {
             return studyCenterService.generateWeeklyReport(user.getId().longValue(),
                     user.getUsername(), false, user.getEmail());
         });
+    }
+
+    private void prepareSse(HttpServletResponse response) {
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("Cache-Control", "no-cache");
     }
 
     private Long userId(HttpSession session) {

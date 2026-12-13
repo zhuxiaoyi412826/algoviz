@@ -326,6 +326,23 @@ public class OJSolutionCommentService {
         return true;
     }
 
+    /** 后台：把已通过/已驳回的评论退回待审核 */
+    @Transactional
+    public boolean adminResetToPending(Long id) {
+        int n = commentMapper.resetToPending(id);
+        evictCmtListCache();
+        return n > 0;
+    }
+
+    /** 后台：一键通过所有待审核评论（可按关键词过滤），返回处理条数 */
+    @Transactional
+    public int adminPassAllPending(String keyword) {
+        String kw = (keyword == null || keyword.trim().isEmpty()) ? null : keyword.trim();
+        int affected = commentMapper.passAllPending(kw);
+        evictCmtListCache();
+        return affected;
+    }
+
     @Transactional
     public boolean adminRejectAudit(Long id) {
         commentMapper.updateAuditStatus(id, "rejected", "NONE", null);

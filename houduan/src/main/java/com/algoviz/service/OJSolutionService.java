@@ -100,11 +100,10 @@ public class OJSolutionService {
         DebugLogger.log("OJSolutionService.publish", "userId=" + s.getUserId() + 
             ", username=" + s.getUsername() + ", avatar=" + s.getAvatar());
         
-        // 检测内容：标题 + 思路 + 解题过程 + 代码
-        String fullText = safe(s.getTitle()) + "\n" + safe(s.getIdea()) + "\n"
-                + safe(s.getProcess()) + "\n" + safe(s.getCode());
+        // 检测内容：标题 + 思路 + 解题过程做敏感词检测，代码单独做危险代码规则检测
+        String proseText = safe(s.getIdea()) + "\n" + safe(s.getProcess());
         DetectResult d = auditDetectService.detect("OJ_SOL", safe(s.getCodeLang()),
-                s.getTitle(), fullText);
+                s.getTitle(), proseText, safe(s.getCode()));
 
         // BLOCK（高危）：拒绝发布，不入库
         if ("BLOCK".equals(d.getPreCheck())) {
@@ -189,7 +188,8 @@ public class OJSolutionService {
         String normalizedSort = normalizeSort(sort);
         String normalizedTag = trimToNull(tag);
         String normalizedLanguage = trimToNull(language);
-        int total = solutionMapper.countPublished(problemId, normalizedTag, normalizedLanguage, normalizedSort);
+        int total = solutionMapper.countPublished(problemId, normalizedTag, normalizedLanguage,
+                normalizedSort, currentUserId);
         List<OJSolution> list = solutionMapper.selectPublishedBrief(problemId, normalizedTag,
                 normalizedLanguage, normalizedSort, currentUserId,
                 (safePage - 1) * safeSize, safeSize);
@@ -210,7 +210,7 @@ public class OJSolutionService {
     /** 题解详情（屏蔽版） */
     public OJSolution getDetail(Long id, Long currentUserId) {
         OJSolution s = solutionMapper.selectById(id);
-        if (!isPublicVisible(s)) return null;
+        if (!isPublicVisible(s) && !isOwnPending(s, currentUserId)) return null;
         solutionMapper.incrementViewCount(id);
         s.setViewCount((s.getViewCount() != null ? s.getViewCount() : 0) + 1);
         applyMask(s);
@@ -368,6 +368,22 @@ public class OJSolutionService {
         return true;
     }
 
+    /** 后台：把已通过/已驳回的题解退回待审核 */
+    @Transactional
+    public boolean adminResetToPending(Long id) {
+        int n = solutionMapper.resetToPending(id);
+        evictSolListCache();
+        return n > 0;
+    }
+
+    /** 后台：一键通过所有待审核题解（可按关键词过滤），返回处理条数 */
+    @Transactional
+    public int adminPassAllPending(String keyword) {
+        int affected = solutionMapper.passAllPending(trimToNull(keyword));
+        evictSolListCache();
+        return affected;
+    }
+
     @Transactional
     public boolean adminRejectAudit(Long id) {
         solutionMapper.updateAuditStatus(id, "rejected", "NONE", null);
@@ -398,11 +414,10 @@ public class OJSolutionService {
         existing.setCodeLang(input.getCodeLang());
         existing.setCode(input.getCode());
 
-        // 重新做审核检测（标题 + 思路 + 过程 + 代码）
-        String fullText = safe(existing.getTitle()) + "\n" + safe(existing.getIdea()) + "\n"
-                + safe(existing.getProcess()) + "\n" + safe(existing.getCode());
+        // 重新做审核检测（标题 + 思路 + 过程做敏感词检测，代码单独做危险代码规则检测）
+        String proseText = safe(existing.getIdea()) + "\n" + safe(existing.getProcess());
         DetectResult d = auditDetectService.detect("OJ_SOL", safe(existing.getCodeLang()),
-                existing.getTitle(), fullText);
+                existing.getTitle(), proseText, safe(existing.getCode()));
 
         // BLOCK 级也允许保存，但写入 blocked 状态，前台不显示
         existing.setAuditStatus(d.getAuditStatus());
@@ -606,6 +621,15 @@ public class OJSolutionService {
         String auditStatus = solution.getAuditStatus() == null ? "none"
                 : solution.getAuditStatus().toLowerCase(Locale.ROOT);
         return Set.of("none", "logonly", "passed").contains(auditStatus);
+    }
+
+    /** 作者本人可以看到自己待审核的题解，其他人不可见 */
+    private static boolean isOwnPending(OJSolution solution, Long currentUserId) {
+        if (solution == null || currentUserId == null) return false;
+        if (!"PUBLISHED".equals(solution.getStatus())) return false;
+        if (!currentUserId.equals(solution.getUserId())) return false;
+        String auditStatus = solution.getAuditStatus() == null ? "" : solution.getAuditStatus();
+        return "pending".equalsIgnoreCase(auditStatus);
     }
 
     private String normalizeSort(String sort) {

@@ -98,19 +98,19 @@
         c.style.padding = '0';
         c.innerHTML = `
             <div style="display:flex;flex-direction:column;position:absolute;top:0;left:0;right:0;bottom:0;">
-            <div class="oj-solution-toolbar" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #3c3c3c;flex-shrink:0;">
-                <span style="font-size:14px;font-weight:600;color:#d4d4d4;">用户题解</span>
+            <div class="oj-solution-toolbar" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--oj-solution-border);flex-shrink:0;">
+                <span style="font-size:14px;font-weight:600;color:var(--oj-solution-text);">用户题解</span>
                 <button class="oj-solution-publish-btn" style="padding:6px 16px;background:#667eea;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">✏️ 发布题解</button>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid #2d2d2d;flex-shrink:0;font-size:12px;color:#858585;">
-                <label>排序 <select id="ojSolutionSort" style="padding:5px 8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--oj-solution-border-soft);flex-shrink:0;font-size:12px;color:var(--oj-solution-muted);">
+                <label>排序 <select id="ojSolutionSort" style="padding:5px 8px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);">
                     <option value="hot">最热</option><option value="new">最新</option><option value="featured">精选</option>
                 </select></label>
-                <label>标签 <select id="ojSolutionTagFilter" style="max-width:150px;padding:5px 8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;"><option value="">全部标签</option></select></label>
-                <label>语言 <select id="ojSolutionLanguageFilter" style="max-width:130px;padding:5px 8px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;"><option value="">全部语言</option></select></label>
+                <label>标签 <select id="ojSolutionTagFilter" style="max-width:150px;padding:5px 8px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);"><option value="">全部标签</option></select></label>
+                <label>语言 <select id="ojSolutionLanguageFilter" style="max-width:130px;padding:5px 8px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);"><option value="">全部语言</option></select></label>
             </div>
             <div id="ojSolutionListBody" style="flex:1;overflow-y:auto;padding:8px 0;min-height:0;"></div>
-            <div id="ojSolutionListPager" style="padding:8px 12px;border-top:1px solid #3c3c3c;display:flex;justify-content:center;gap:8px;flex-shrink:0;"></div>
+            <div id="ojSolutionListPager" style="padding:8px 12px;border-top:1px solid var(--oj-solution-border);display:flex;justify-content:center;gap:8px;flex-shrink:0;"></div>
             </div>
         `;
         c.querySelector('.oj-solution-publish-btn').addEventListener('click', () => openPublishForm(problemId));
@@ -166,7 +166,7 @@
         listPage = page;
         const body = document.getElementById('ojSolutionListBody');
         if (!body) return;
-        body.innerHTML = '<div style="text-align:center;padding:40px;color:#6a6a6a;">加载中...</div>';
+        body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--oj-solution-muted);">加载中...</div>';
         try {
             const params = new URLSearchParams({
                 problemId: String(problemId),
@@ -184,7 +184,7 @@
                 const emptyText = listFilters.tag || listFilters.language || listFilters.sort === 'featured'
                     ? '没有符合当前筛选条件的题解' : '暂无用户题解，快来发布第一篇吧！';
                 body.innerHTML = `
-                    <div style="text-align:center;padding:40px;color:#6a6a6a;">
+                    <div style="text-align:center;padding:40px;color:var(--oj-solution-muted);">
                         <div style="font-size:32px;margin-bottom:8px;">💬</div>
                         <p>${esc(emptyText)}</p>
                     </div>`;
@@ -224,10 +224,15 @@
         return isFeatured(s) ? '<span style="flex-shrink:0;padding:1px 6px;border:1px solid #d4a017;border-radius:3px;color:#f6c453;font-size:11px;">精选</span>' : '';
     }
 
+    function pendingBadge(s) {
+        const status = String(s && s.auditStatus || '').toLowerCase();
+        return status === 'pending' ? '<span style="flex-shrink:0;padding:1px 6px;border:1px solid #d4a017;border-radius:3px;color:#e6a23c;font-size:11px;">审核中</span>' : '';
+    }
+
     function renderVoteButtons(s) {
         return `
-            <button type="button" class="oj-sol-vote-btn" data-vote-value="LIKE" aria-pressed="false" style="padding:2px 7px;background:transparent;border:1px solid #3c3c3c;border-radius:3px;color:#858585;cursor:pointer;font-size:12px;">赞 <span class="oj-sol-like-count">${Number(s.likeCount) || 0}</span></button>
-            <button type="button" class="oj-sol-vote-btn" data-vote-value="DISLIKE" aria-pressed="false" style="padding:2px 7px;background:transparent;border:1px solid #3c3c3c;border-radius:3px;color:#858585;cursor:pointer;font-size:12px;">踩 <span class="oj-sol-dislike-count">${Number(s.dislikeCount) || 0}</span></button>`;
+            <button type="button" class="oj-sol-vote-btn" data-vote-value="LIKE" aria-pressed="false" style="padding:2px 7px;background:transparent;border:1px solid var(--oj-solution-border);border-radius:3px;color:var(--oj-solution-muted);cursor:pointer;font-size:12px;">赞 <span class="oj-sol-like-count">${Number(s.likeCount) || 0}</span></button>
+            <button type="button" class="oj-sol-vote-btn" data-vote-value="DISLIKE" aria-pressed="false" style="padding:2px 7px;background:transparent;border:1px solid var(--oj-solution-border);border-radius:3px;color:var(--oj-solution-muted);cursor:pointer;font-size:12px;">踩 <span class="oj-sol-dislike-count">${Number(s.dislikeCount) || 0}</span></button>`;
     }
 
     function updateVoteUI(root, data) {
@@ -243,8 +248,8 @@
             const like = btn.dataset.voteValue === 'LIKE';
             btn.setAttribute('aria-pressed', String(active));
             btn.style.background = active ? (like ? 'rgba(102,126,234,0.2)' : 'rgba(245,108,108,0.16)') : 'transparent';
-            btn.style.color = active ? (like ? '#8c9eff' : '#f56c6c') : '#858585';
-            btn.style.borderColor = active ? (like ? '#667eea' : '#f56c6c') : '#3c3c3c';
+            btn.style.color = active ? (like ? 'var(--oj-solution-accent-text)' : '#f56c6c') : 'var(--oj-solution-muted)';
+            btn.style.borderColor = active ? (like ? '#667eea' : '#f56c6c') : 'var(--oj-solution-border)';
         });
     }
 
@@ -269,14 +274,15 @@
         const passed = s.isPassed === 1 || s.isPassed === true ? '<span style="color:#52c41a;">✓ AC</span>' : '';
         const language = s.codeLang || s.language || '';
         return `
-            <div data-solution-id="${esc(s.id)}" data-vote="${currentVote(s)}" style="padding:12px 16px;border-bottom:1px solid #2d2d2d;">
+            <div data-solution-id="${esc(s.id)}" data-vote="${currentVote(s)}" style="padding:12px 16px;border-bottom:1px solid var(--oj-solution-border-soft);">
                 <div style="display:flex;align-items:center;gap:8px;">
                     ${featuredBadge(s)}
-                    <span class="oj-sol-card-title" style="font-size:15px;font-weight:600;color:#d4d4d4;flex:1;cursor:pointer;">${esc(s.title)}</span>
+                    ${pendingBadge(s)}
+                    <span class="oj-sol-card-title" style="font-size:15px;font-weight:600;color:var(--oj-solution-text);flex:1;cursor:pointer;">${esc(s.title)}</span>
                     ${passed}
-                    <span style="font-size:12px;color:#858585;">${esc(language || s.format || '')}</span>
+                    <span style="font-size:12px;color:var(--oj-solution-muted);">${esc(language || s.format || '')}</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:#858585;">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:var(--oj-solution-muted);">
                     <span>${esc(s.username || '匿名')}</span>
                     <span>👁 <span class="oj-sol-view-count">${Number(s.viewCount) || 0}</span></span>
                     ${renderVoteButtons(s)}
@@ -295,7 +301,7 @@
         c.style.position = 'relative';
         c.style.overflow = 'hidden';
         c.style.padding = '0';
-        c.innerHTML = '<div style="text-align:center;padding:40px;color:#6a6a6a;">加载题解中...</div>';
+        c.innerHTML = '<div style="text-align:center;padding:40px;color:var(--oj-solution-muted);">加载题解中...</div>';
         try {
             const r = await apiGet(`${API_BASE}/solutions/${id}`);
             const s = r.data;
@@ -345,14 +351,14 @@
         const oldText = button.textContent;
         buttons.forEach(btn => { btn.disabled = true; });
         button.textContent = '处理中...';
-        if (status) { status.textContent = ''; status.style.color = '#858585'; }
+        if (status) { status.textContent = ''; status.style.color = 'var(--oj-solution-muted)'; }
         try {
             await window.Commerce.api('/api/commerce/coins/tip', {
                 method: 'POST',
                 json: { solutionId: Number(id), amount: amount, requestId: requestId }
             });
             delete button.dataset.tipRequestId;
-            if (status) { status.textContent = '已打赏 ' + amount + ' 金币，感谢支持优质题解。'; status.style.color = '#4ec9b0'; }
+            if (status) { status.textContent = '已打赏 ' + amount + ' 金币，感谢支持优质题解。'; status.style.color = 'var(--oj-solution-success-text)'; }
             window.Commerce.toast('打赏成功', 'success');
         } catch (error) {
             if (status) {
@@ -367,21 +373,21 @@
 
     function renderDetail(s, problemId) {
         const prevNext = `
-            <div style="display:flex;justify-content:space-between;padding:8px 12px;border-top:1px solid #3c3c3c;border-bottom:1px solid #3c3c3c;flex-shrink:0;">
+            <div style="display:flex;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--oj-solution-border);border-bottom:1px solid var(--oj-solution-border);flex-shrink:0;">
                 <button class="oj-sol-prev" style="background:none;border:none;color:#667eea;cursor:pointer;font-size:13px;">◀ 上一题</button>
-                <button class="oj-sol-back" style="background:none;border:none;color:#858585;cursor:pointer;font-size:13px;">返回题解列表</button>
+                <button class="oj-sol-back" style="background:none;border:none;color:var(--oj-solution-muted);cursor:pointer;font-size:13px;">返回题解列表</button>
                 <button class="oj-sol-next" style="background:none;border:none;color:#667eea;cursor:pointer;font-size:13px;">下一题 ▶</button>
             </div>`;
-        const titleBar = `<div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #3c3c3c;flex-shrink:0;">${featuredBadge(s)}<h3 style="margin:0;font-size:18px;color:#d4d4d4;flex:1;">${esc(s.title)}</h3><button type="button" class="oj-sol-report-btn" style="padding:4px 9px;background:transparent;border:1px solid #3c3c3c;border-radius:4px;color:#858585;cursor:pointer;font-size:12px;">举报</button></div>`;
+        const titleBar = `<div style="display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--oj-solution-border);flex-shrink:0;">${featuredBadge(s)}<h3 style="margin:0;font-size:18px;color:var(--oj-solution-text);flex:1;">${esc(s.title)}</h3><button type="button" class="oj-sol-report-btn" style="padding:4px 9px;background:transparent;border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-muted);cursor:pointer;font-size:12px;">举报</button></div>`;
         const authorId = s.userId || s.authorId || (s.author && s.author.id);
         const authorName = esc(s.username || (s.author && s.author.username) || '匿名');
         const authorHtml = authorId
-            ? `<a href="profile.html?uid=${encodeURIComponent(authorId)}" style="color:#a5b4fc;text-decoration:none;">${authorName}</a>
+            ? `<a href="profile.html?uid=${encodeURIComponent(authorId)}" style="color:var(--oj-solution-accent-text);text-decoration:none;">${authorName}</a>
                <span style="white-space:nowrap;">粉丝 <span class="oj-sol-follower-count">--</span></span>
                <button type="button" class="oj-sol-follow-btn" data-author-id="${esc(authorId)}" style="padding:2px 8px;background:#667eea;border:1px solid #667eea;border-radius:3px;color:#fff;cursor:pointer;font-size:12px;">关注</button>`
             : `<span>${authorName}</span>`;
         const metaBar = `
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;font-size:12px;color:#858585;border-bottom:1px solid #2d2d2d;flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;font-size:12px;color:var(--oj-solution-muted);border-bottom:1px solid var(--oj-solution-border-soft);flex-shrink:0;">
                 ${authorHtml}
                 <span>${esc(fmtTime(s.createdAt))}</span>
                 <span>👁 <span class="oj-sol-detail-view-count">${Number(s.viewCount) || 0}</span></span>
@@ -394,16 +400,16 @@
         if (s.complexity) sections.push(renderSection('复杂度', s.complexity, { markdown: false }));
         if (s.maskCode) {
             const codeLang = normalizeIDELanguage(s.codeLang) || 'java';
-            sections.push(renderSection('代码', `<pre style="margin:0;background:#1e1e1e;padding:12px;border-radius:4px;overflow-x:auto;font-size:12px;"><code class="language-${esc(codeLang)}">${esc(s.maskCode)}</code></pre>`, { markdown: false, raw: true }));
+            sections.push(renderSection('代码', `<pre style="margin:0;background:var(--oj-solution-surface);padding:12px;border-radius:4px;overflow-x:auto;font-size:12px;"><code class="language-${esc(codeLang)}">${esc(s.maskCode)}</code></pre>`, { markdown: false, raw: true }));
         }
         const contentArea = `<div class="oj-sol-content" style="padding:12px 16px;">${sections.join('')}</div>`;
-        const tipArea = `<div class="oj-sol-tip" style="padding:14px 16px;border-top:1px solid #2d2d2d;text-align:center;">
-            <div style="color:#d4d4d4;margin-bottom:9px;">觉得这篇题解有帮助？用金币支持作者</div>
+        const tipArea = `<div class="oj-sol-tip" style="padding:14px 16px;border-top:1px solid var(--oj-solution-border-soft);text-align:center;">
+            <div style="color:var(--oj-solution-text);margin-bottom:9px;">觉得这篇题解有帮助？用金币支持作者</div>
             <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
                 ${[10, 20, 50].map(amount => `<button type="button" data-tip-amount="${amount}" style="padding:6px 13px;background:rgba(245,158,11,.12);border:1px solid #d97706;border-radius:6px;color:#fbbf24;cursor:pointer;">${amount} 金币</button>`).join('')}
             </div><div class="oj-sol-tip-status" role="status" style="font-size:12px;margin-top:8px;line-height:1.6;"></div>
         </div>`;
-        const commentArea = `<div id="ojCommentArea" style="padding:12px 16px;border-top:1px solid #3c3c3c;"></div>`;
+        const commentArea = `<div id="ojCommentArea" style="padding:12px 16px;border-top:1px solid var(--oj-solution-border);"></div>`;
         return `
             <div class="oj-sol-detail" data-vote="${currentVote(s)}" style="display:flex;flex-direction:column;position:absolute;top:0;left:0;right:0;bottom:0;">
                 ${prevNext}
@@ -446,15 +452,15 @@
                 rendered = esc(mdText);
             }
             // 包 vditor-reset 获得 Markdown 排版样式（深色主题会继承 OJ 背景色）
-            html = `<div class="vditor-reset" style="background:transparent;padding:0;border:0;color:#d4d4d4;line-height:1.75;">${rendered}</div>`;
+            html = `<div class="vditor-reset" style="background:transparent;padding:0;border:0;color:var(--oj-solution-text);line-height:1.75;">${rendered}</div>`;
         } else if (options.raw) {
             // 代码段：调用方已手工拼好 pre+esc，直接用
             html = String(content || '');
         } else {
             // 纯文本字段（复杂度标题等）
-            html = `<div style="font-size:13px;color:#d4d4d4;line-height:1.7;">${esc(content)}</div>`;
+            html = `<div style="font-size:13px;color:var(--oj-solution-text);line-height:1.7;">${esc(content)}</div>`;
         }
-        return `<div style="margin-bottom:16px;"><h4 style="font-size:14px;font-weight:600;color:#8585ff;margin:0 0 8px;">${title}</h4>${html}</div>`;
+        return `<div style="margin-bottom:16px;"><h4 style="font-size:14px;font-weight:600;color:var(--oj-solution-accent-text);margin:0 0 8px;">${title}</h4>${html}</div>`;
     }
 
     function normalizeIDELanguage(value) {
@@ -478,7 +484,7 @@
             button.type = 'button';
             button.className = 'oj-sol-run-code';
             button.textContent = '送入IDE运行';
-            button.style.cssText = 'position:absolute;top:7px;right:8px;z-index:1;padding:4px 9px;background:rgba(78,201,176,0.14);border:1px solid rgba(78,201,176,0.45);border-radius:4px;color:#4ec9b0;cursor:pointer;font-size:12px;';
+            button.style.cssText = 'position:absolute;top:7px;right:8px;z-index:1;padding:4px 9px;background:rgba(78,201,176,0.14);border:1px solid rgba(78,201,176,0.45);border-radius:4px;color:var(--oj-solution-success-text);cursor:pointer;font-size:12px;';
             pre.style.position = 'relative';
             pre.style.paddingTop = '38px';
             pre.insertBefore(button, codeEl);
@@ -524,8 +530,8 @@
             button.dataset.following = String(following);
             button.textContent = following ? '取消关注' : '关注';
             button.style.background = following ? 'transparent' : '#667eea';
-            button.style.color = following ? '#858585' : '#fff';
-            button.style.borderColor = following ? '#3c3c3c' : '#667eea';
+            button.style.color = following ? 'var(--oj-solution-muted)' : '#fff';
+            button.style.borderColor = following ? 'var(--oj-solution-border)' : '#667eea';
             const count = root.querySelector('.oj-sol-follower-count');
             if (count && data && data.followerCount != null) count.textContent = Number(data.followerCount) || 0;
         }
@@ -563,14 +569,14 @@
         modal.className = 'oj-solution-report-modal';
         modal.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,0.58);';
         modal.innerHTML = `
-            <div role="dialog" aria-modal="true" aria-labelledby="ojSolutionReportTitle" style="width:min(480px,100%);background:#252526;border:1px solid #3c3c3c;border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,0.4);color:#d4d4d4;">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #3c3c3c;">
+            <div role="dialog" aria-modal="true" aria-labelledby="ojSolutionReportTitle" style="width:min(480px,100%);background:var(--oj-solution-surface-raised);border:1px solid var(--oj-solution-border);border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,0.4);color:var(--oj-solution-text);">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--oj-solution-border);">
                     <h3 id="ojSolutionReportTitle" style="margin:0;font-size:16px;">举报题解</h3>
-                    <button type="button" class="oj-sol-report-close" aria-label="关闭" style="background:none;border:none;color:#858585;cursor:pointer;font-size:22px;">&times;</button>
+                    <button type="button" class="oj-sol-report-close" aria-label="关闭" style="background:none;border:none;color:var(--oj-solution-muted);cursor:pointer;font-size:22px;">&times;</button>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:12px;padding:16px;">
                     <label style="font-size:13px;">举报类型
-                        <select class="oj-sol-report-type" style="width:100%;margin-top:6px;padding:8px 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;">
+                        <select class="oj-sol-report-type" style="width:100%;margin-top:6px;padding:8px 10px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);">
                             <option value="PLAGIARISM">抄袭 / 未经授权转载</option>
                             <option value="AD">广告或垃圾信息</option>
                             <option value="ILLEGAL">违法违规内容</option>
@@ -579,12 +585,12 @@
                         </select>
                     </label>
                     <label style="font-size:13px;">问题描述
-                        <textarea class="oj-sol-report-description" minlength="5" maxlength="2000" placeholder="请具体说明举报原因（5～2000 字）" style="width:100%;min-height:140px;margin-top:6px;padding:9px 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;resize:vertical;box-sizing:border-box;"></textarea>
+                        <textarea class="oj-sol-report-description" minlength="5" maxlength="2000" placeholder="请具体说明举报原因（5～2000 字）" style="width:100%;min-height:140px;margin-top:6px;padding:9px 10px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);resize:vertical;box-sizing:border-box;"></textarea>
                     </label>
                     <div class="oj-sol-report-error" role="alert" style="min-height:18px;color:#f56c6c;font-size:12px;"></div>
                 </div>
-                <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #3c3c3c;">
-                    <button type="button" class="oj-sol-report-cancel" style="padding:7px 14px;background:#3c3c3c;border:none;border-radius:4px;color:#d4d4d4;cursor:pointer;">取消</button>
+                <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--oj-solution-border);">
+                    <button type="button" class="oj-sol-report-cancel" style="padding:7px 14px;background:var(--oj-solution-border);border:none;border-radius:4px;color:var(--oj-solution-text);cursor:pointer;">取消</button>
                     <button type="button" class="oj-sol-report-submit" style="padding:7px 14px;background:#667eea;border:none;border-radius:4px;color:#fff;cursor:pointer;">提交举报</button>
                 </div>
             </div>`;
@@ -653,26 +659,26 @@
         commentPage = page;
         const area = document.getElementById('ojCommentArea');
         if (!area) return;
-        area.innerHTML = '<div style="color:#6a6a6a;font-size:13px;">加载评论...</div>';
+        area.innerHTML = '<div style="color:var(--oj-solution-muted);font-size:13px;">加载评论...</div>';
         try {
             const r = await apiGet(`${API_BASE}/solutions/${solutionId}/comments?page=${page}&pageSize=${commentPageSize}`);
             const data = r.data || r;
             const list = data.list || [];
             const total = data.total || 0;
 
-            let html = `<div style="font-size:14px;font-weight:600;color:#d4d4d4;margin-bottom:12px;">评论 (${total})</div>`;
+            let html = `<div style="font-size:14px;font-weight:600;color:var(--oj-solution-text);margin-bottom:12px;">评论 (${total})</div>`;
 
             // 评论输入框
             const u = getCurrentUser();
             html += `
                 <div style="display:flex;gap:8px;margin-bottom:16px;">
-                    <input type="text" id="ojCommentInput" placeholder="写下你的评论..." style="flex:1;padding:8px 12px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;font-size:13px;outline:none;" />
+                    <input type="text" id="ojCommentInput" placeholder="写下你的评论..." style="flex:1;padding:8px 12px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);font-size:13px;outline:none;" />
                     <button id="ojCommentSubmitBtn" style="padding:8px 16px;background:#667eea;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">发布</button>
                 </div>`;
 
             // 顶层评论列表（每个评论有占位容器 ojReplies_ 用来放子评论树）
             if (list.length === 0) {
-                html += '<div style="color:#6a6a6a;font-size:13px;text-align:center;padding:20px;">暂无评论，快来抢沙发！</div>';
+                html += '<div style="color:var(--oj-solution-muted);font-size:13px;text-align:center;padding:20px;">暂无评论，快来抢沙发！</div>';
             } else {
                 html += list.map(c => renderComment(c, solutionId)).join('');
             }
@@ -720,17 +726,17 @@
             : '';
         return `
             <div data-comment-id="${c.id}" data-username="${esc(c.username || '匿名')}"
-                 style="padding:10px 0;border-bottom:1px solid #2d2d2d;">
+                 style="padding:10px 0;border-bottom:1px solid var(--oj-solution-border-soft);">
                 <div style="display:flex;align-items:flex-start;gap:8px;">
                     <div style="flex:1;">
-                        <div style="font-size:13px;font-weight:600;color:#d4d4d4;">${esc(c.username || '匿名')}</div>
+                        <div style="font-size:13px;font-weight:600;color:var(--oj-solution-text);">${esc(c.username || '匿名')}</div>
                         <div style="font-size:13px;color:#a0a0a0;margin:4px 0;">${esc(c.maskContent || c.content || '')}</div>
                         <div style="display:flex;gap:12px;align-items:center;">
-                            <span style="font-size:12px;color:#858585;">${fmtTime(c.createdAt)}</span>
+                            <span style="font-size:12px;color:var(--oj-solution-muted);">${fmtTime(c.createdAt)}</span>
                             <span class="oj-cmt-like" data-like-id="${c.id}" data-like-count="${c.likeCount || 0}"
-                                  style="cursor:pointer;font-size:12px;color:#858585;">👍 ${c.likeCount || 0}</span>
+                                  style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">👍 ${c.likeCount || 0}</span>
                             <span class="oj-cmt-reply" data-reply-id="${c.id}" data-reply-user="${esc(c.username || '匿名')}" data-root-id="${c.id}"
-                                  style="cursor:pointer;font-size:12px;color:#858585;">回复</span>
+                                  style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">回复</span>
                             ${expandBtn}
                         </div>
                     </div>
@@ -754,20 +760,20 @@
                 ? `<div style="margin-left:20px;margin-top:6px;">${renderCommentTree(c.children)}</div>`
                 : '';
             const replyPrefix = c.replyToUsername
-                ? `<span style="color:#858585;font-weight:normal;">回复 <span style="color:#667eea;">@${esc(c.replyToUsername)}</span> :</span>`
+                ? `<span style="color:var(--oj-solution-muted);font-weight:normal;">回复 <span style="color:#667eea;">@${esc(c.replyToUsername)}</span> :</span>`
                 : '';
             // 计算这一层节点属于哪个顶层 root：优先用 c.rootId；root 其实一直不变，但展开回复框传 rootId 是为了再展开时不会错（因为 submit 后端用 parent 查 root）
             return `
                 <div data-comment-id="${c.id}" data-username="${esc(c.username || '匿名')}"
                      style="padding:8px 0;border-bottom:1px dashed #2a2a2a;">
-                    <div style="font-size:13px;font-weight:600;color:#d4d4d4;">${esc(c.username || '匿名')} ${replyPrefix}</div>
+                    <div style="font-size:13px;font-weight:600;color:var(--oj-solution-text);">${esc(c.username || '匿名')} ${replyPrefix}</div>
                     <div style="font-size:13px;color:#a0a0a0;margin:4px 0;">${esc(c.maskContent || c.content || '')}</div>
                     <div style="display:flex;gap:12px;align-items:center;">
-                        <span style="font-size:12px;color:#858585;">${fmtTime(c.createdAt)}</span>
+                        <span style="font-size:12px;color:var(--oj-solution-muted);">${fmtTime(c.createdAt)}</span>
                         <span class="oj-cmt-like" data-like-id="${c.id}" data-like-count="${c.likeCount || 0}"
-                              style="cursor:pointer;font-size:12px;color:#858585;">👍 ${c.likeCount || 0}</span>
+                              style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">👍 ${c.likeCount || 0}</span>
                         <span class="oj-cmt-reply" data-reply-id="${c.id}" data-reply-user="${esc(c.username || '匿名')}"
-                              style="cursor:pointer;font-size:12px;color:#858585;">回复</span>
+                              style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">回复</span>
                     </div>
                     ${childrenHtml}
                     <div id="ojReplyForm_${c.id}"></div>
@@ -832,7 +838,7 @@
             const r = await apiGet(`${API_BASE}/solutions/comments/${rootId}/replies/tree`);
             const tree = (r && (r.data || r)) || [];
             if (!tree || tree.length === 0) {
-                box.innerHTML = '<div style="color:#6a6a6a;font-size:12px;">暂无回复</div>';
+                box.innerHTML = '<div style="color:var(--oj-solution-muted);font-size:12px;">暂无回复</div>';
                 return;
             }
             box.innerHTML = renderCommentTree(tree);
@@ -851,9 +857,9 @@
         if (form.innerHTML) { form.innerHTML = ''; return; }
         form.innerHTML = `
             <div style="display:flex;gap:8px;margin-top:8px;">
-                <input type="text" placeholder="回复 ${esc(replyToUsername)}..." style="flex:1;padding:6px 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;font-size:12px;outline:none;" />
+                <input type="text" placeholder="回复 ${esc(replyToUsername)}..." style="flex:1;padding:6px 10px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);font-size:12px;outline:none;" />
                 <button class="oj-reply-submit" style="padding:6px 12px;background:#667eea;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;">回复</button>
-                <button class="oj-reply-cancel" style="padding:6px 12px;background:#3c3c3c;color:#d4d4d4;border:none;border-radius:4px;cursor:pointer;font-size:12px;">取消</button>
+                <button class="oj-reply-cancel" style="padding:6px 12px;background:var(--oj-solution-border);color:var(--oj-solution-text);border:none;border-radius:4px;cursor:pointer;font-size:12px;">取消</button>
             </div>`;
         const input = form.querySelector('input');
         const submitBtn = form.querySelector('.oj-reply-submit');
@@ -1019,8 +1025,8 @@
     function toolbarHtml(def) {
         let html = '';
         for (const b of def) {
-            if (b.sep) html += `<span class="md-tb-sep" style="display:inline-block;width:1px;height:16px;background:#3c3c3c;margin:0 4px;vertical-align:middle;"></span>`;
-            else html += `<button type="button" class="md-tb-btn" data-act="${esc(b.label)}" title="${esc(b.title)}" style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 6px;margin:0 1px;background:transparent;color:#d4d4d4;border:1px solid transparent;border-radius:3px;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;box-sizing:border-box;vertical-align:middle;">${esc(b.label)}</button>`;
+            if (b.sep) html += `<span class="md-tb-sep" style="display:inline-block;width:1px;height:16px;background:var(--oj-solution-border);margin:0 4px;vertical-align:middle;"></span>`;
+            else html += `<button type="button" class="md-tb-btn" data-act="${esc(b.label)}" title="${esc(b.title)}" style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 6px;margin:0 1px;background:transparent;color:var(--oj-solution-text);border:1px solid transparent;border-radius:3px;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;box-sizing:border-box;vertical-align:middle;">${esc(b.label)}</button>`;
         }
         return html;
     }
@@ -1084,8 +1090,8 @@
                     b.act(textarea);
                 };
                 btn.addEventListener('click', fn);
-                btn.addEventListener('mouseenter', () => { btn.style.background = '#3c3c3c'; btn.style.color = '#ffffff'; });
-                btn.addEventListener('mouseleave', () => { btn.style.background = 'transparent'; btn.style.color = '#d4d4d4'; });
+                btn.addEventListener('mouseenter', () => { btn.style.background = 'var(--oj-solution-border)'; btn.style.color = '#ffffff'; });
+                btn.addEventListener('mouseleave', () => { btn.style.background = 'transparent'; btn.style.color = 'var(--oj-solution-text)'; });
                 _toolbarBtnHandlers.push({ el: btn, fn });
             });
         }
@@ -1238,13 +1244,13 @@ class Solution {
         toolbarHtmlStr = toolbarHtmlStr || '';
         return `
             <div style="display:flex;flex-direction:column;position:absolute;top:0;left:0;right:0;bottom:0;">
-                <div style="padding:10px 16px;border-bottom:1px solid #3c3c3c;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+                <div style="padding:10px 16px;border-bottom:1px solid var(--oj-solution-border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
                     <div>
-                        <h3 style="margin:0 0 4px;font-size:18px;color:#d4d4d4;">发布题解</h3>
-                        <p style="margin:0;font-size:13px;color:#858585;">题目：${esc(problemTitle)}</p>
+                        <h3 style="margin:0 0 4px;font-size:18px;color:var(--oj-solution-text);">发布题解</h3>
+                        <p style="margin:0;font-size:13px;color:var(--oj-solution-muted);">题目：${esc(problemTitle)}</p>
                     </div>
                     <div style="display:flex;gap:8px;">
-                        <button type="button" class="oj-sol-cancel-btn" style="padding:6px 14px;background:#3c3c3c;color:#d4d4d4;border:none;border-radius:4px;cursor:pointer;font-size:13px;">取消</button>
+                        <button type="button" class="oj-sol-cancel-btn" style="padding:6px 14px;background:var(--oj-solution-border);color:var(--oj-solution-text);border:none;border-radius:4px;cursor:pointer;font-size:13px;">取消</button>
                         <button type="button" class="oj-sol-submit-btn" style="padding:6px 14px;background:#667eea;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;">发布</button>
                     </div>
                 </div>
@@ -1253,35 +1259,35 @@ class Solution {
                         <input type="hidden" name="title" value="${esc(problemTitle)}" />
                         <input type="hidden" name="format" value="" />
                         <div>
-                            <label style="font-size:13px;color:#858585;display:block;margin-bottom:4px;">思路</label>
+                            <label style="font-size:13px;color:var(--oj-solution-muted);display:block;margin-bottom:4px;">思路</label>
                             <textarea name="idea" rows="3" placeholder="一句话或简要点明核心思路，纯文本/Markdown均可"
-                                style="width:100%;padding:8px 12px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;font-size:13px;resize:vertical;outline:none;box-sizing:border-box;"></textarea>
+                                style="width:100%;padding:8px 12px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);font-size:13px;resize:vertical;outline:none;box-sizing:border-box;"></textarea>
                         </div>
                         <!-- 解题过程：自建分屏（左 textarea + 工具栏 + 右预览），确保输入后右侧立即渲染 Markdown -->
                         <div>
-                            <label style="font-size:13px;color:#858585;display:block;margin-bottom:6px;">
+                            <label style="font-size:13px;color:var(--oj-solution-muted);display:block;margin-bottom:6px;">
                                 解题过程 <span style="color:#667eea;font-size:12px;">· 左侧 Markdown 源码 / 右侧每击一键即时渲染 · 存入原始 md 字符串</span>
                             </label>
-                            <div id="ojSolSplitWrap" style="height:520px;display:flex;border:1px solid #3c3c3c;border-radius:6px;overflow:hidden;background:#1e1e1e;color:#d4d4d4;">
-                                <div class="split-left" style="flex:0 0 50%;width:50%;height:100%;display:flex;flex-direction:column;background:#1e1e1e;border-right:1px solid #3c3c3c;min-width:0;">
-                                    <div class="md-toolbar" style="flex-shrink:0;background:#252526;border-bottom:1px solid #3c3c3c;padding:4px 6px;white-space:nowrap;overflow-x:auto;">${toolbarHtmlStr}</div>
+                            <div id="ojSolSplitWrap" style="height:520px;display:flex;border:1px solid var(--oj-solution-border);border-radius:6px;overflow:hidden;background:var(--oj-solution-surface);color:var(--oj-solution-text);">
+                                <div class="split-left" style="flex:0 0 50%;width:50%;height:100%;display:flex;flex-direction:column;background:var(--oj-solution-surface);border-right:1px solid var(--oj-solution-border);min-width:0;">
+                                    <div class="md-toolbar" style="flex-shrink:0;background:var(--oj-solution-surface-raised);border-bottom:1px solid var(--oj-solution-border);padding:4px 6px;white-space:nowrap;overflow-x:auto;">${toolbarHtmlStr}</div>
                                     <input type="file" class="oj-sol-image-input" accept=".png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp" hidden />
                                     <textarea name="process" spellcheck="false" autocorrect="off" autocomplete="off"
-                                        style="flex:1 1 auto;min-height:0;width:100%;resize:none;padding:10px 12px;background:#1e1e1e;border:0;color:#d4d4d4;caret-color:#d4d4d4;font-family:'Fira Code',Consolas,monospace;font-size:13px;line-height:1.6;outline:none;box-sizing:border-box;"
+                                        style="flex:1 1 auto;min-height:0;width:100%;resize:none;padding:10px 12px;background:var(--oj-solution-surface);border:0;color:var(--oj-solution-text);caret-color:var(--oj-solution-text);font-family:'Fira Code',Consolas,monospace;font-size:13px;line-height:1.6;outline:none;box-sizing:border-box;"
                                         placeholder="## 算法思路&#10;……&#10;&#10;## 解题步骤&#10;1. ……&#10;&#10;&#96;&#96;&#96;java&#10;class Solution { }&#10;&#96;&#96;&#96;"></textarea>
                                 </div>
-                                <div class="split-resizer" style="width:6px;background:#3c3c3c;cursor:col-resize;flex-shrink:0;user-select:none;transition:background .15s;"
-                                     onmouseenter="this.style.background='#667eea';" onmouseleave="this.style.background='#3c3c3c';"></div>
-                                <div class="split-right" style="flex:1 1 auto;height:100%;overflow:auto;background:#1e1e1e;padding:12px 16px;box-sizing:border-box;min-width:0;">
-                                    <div class="oj-sol-preview vditor-reset" style="background:transparent;border:0;padding:0;color:#d4d4d4;line-height:1.75;font-size:13px;"></div>
+                                <div class="split-resizer" style="width:6px;background:var(--oj-solution-border);cursor:col-resize;flex-shrink:0;user-select:none;transition:background .15s;"
+                                     onmouseenter="this.style.background='#667eea';" onmouseleave="this.style.background='var(--oj-solution-border)';"></div>
+                                <div class="split-right" style="flex:1 1 auto;height:100%;overflow:auto;background:var(--oj-solution-surface);padding:12px 16px;box-sizing:border-box;min-width:0;">
+                                    <div class="oj-sol-preview vditor-reset" style="background:transparent;border:0;padding:0;color:var(--oj-solution-text);line-height:1.75;font-size:13px;"></div>
                                 </div>
                             </div>
                             <style>
-                                /* 预览排版（深色 #1e1e1e / #3c3c3c / #d4d4d4，与下方代码 textarea 完全一致）*/
+                                /* 预览排版（深色 var(--oj-solution-surface) / var(--oj-solution-border) / var(--oj-solution-text)，与下方代码 textarea 完全一致）*/
                                 #ojSolSplitWrap .oj-sol-preview pre,
                                 #ojSolSplitWrap .oj-sol-preview code {
-                                    background:#1e1e1e !important; color:#d4d4d4 !important;
-                                    border:1px solid #3c3c3c !important; border-radius:4px !important;
+                                    background:var(--oj-solution-surface) !important; color:var(--oj-solution-text) !important;
+                                    border:1px solid var(--oj-solution-border) !important; border-radius:4px !important;
                                 }
                                 #ojSolSplitWrap .oj-sol-preview pre { padding:12px !important; overflow-x:auto; font-family:'Fira Code',Consolas,monospace; font-size:12px;}
                                 #ojSolSplitWrap .oj-sol-preview :not(pre) > code { padding:1px 5px; font-family:'Fira Code',Consolas,monospace; }
@@ -1291,8 +1297,8 @@ class Solution {
                                 #ojSolSplitWrap .oj-sol-preview h4,
                                 #ojSolSplitWrap .oj-sol-preview h5,
                                 #ojSolSplitWrap .oj-sol-preview h6 { color:#ffffff; margin:0.8em 0 0.4em; line-height:1.35; }
-                                #ojSolSplitWrap .oj-sol-preview h1 { font-size:20px; border-bottom:1px solid #3c3c3c; padding-bottom:6px;}
-                                #ojSolSplitWrap .oj-sol-preview h2 { font-size:17px; border-bottom:1px solid #3c3c3c; padding-bottom:4px;}
+                                #ojSolSplitWrap .oj-sol-preview h1 { font-size:20px; border-bottom:1px solid var(--oj-solution-border); padding-bottom:6px;}
+                                #ojSolSplitWrap .oj-sol-preview h2 { font-size:17px; border-bottom:1px solid var(--oj-solution-border); padding-bottom:4px;}
                                 #ojSolSplitWrap .oj-sol-preview h3 { font-size:15px; }
                                 #ojSolSplitWrap .oj-sol-preview p  { margin:0.4em 0; }
                                 #ojSolSplitWrap .oj-sol-preview ul,
@@ -1300,31 +1306,31 @@ class Solution {
                                 #ojSolSplitWrap .oj-sol-preview li { margin:2px 0; }
                                 #ojSolSplitWrap .oj-sol-preview a  { color:#667eea; text-decoration:none; }
                                 #ojSolSplitWrap .oj-sol-preview a:hover { text-decoration:underline; }
-                                #ojSolSplitWrap .oj-sol-preview hr { border:0; border-top:1px solid #3c3c3c; margin:12px 0; }
+                                #ojSolSplitWrap .oj-sol-preview hr { border:0; border-top:1px solid var(--oj-solution-border); margin:12px 0; }
                                 #ojSolSplitWrap .oj-sol-preview img { max-width:100%; border-radius:4px; }
                                 #ojSolSplitWrap .oj-sol-preview table { border-collapse:collapse; margin:0.4em 0; }
                                 #ojSolSplitWrap .oj-sol-preview th,
                                 #ojSolSplitWrap .oj-sol-preview td {
-                                    border:1px solid #3c3c3c !important; padding:6px 10px;
-                                    background:#1e1e1e !important; color:#d4d4d4 !important;
+                                    border:1px solid var(--oj-solution-border) !important; padding:6px 10px;
+                                    background:var(--oj-solution-surface) !important; color:var(--oj-solution-text) !important;
                                 }
-                                #ojSolSplitWrap .oj-sol-preview th { background:#252526 !important; font-weight:600; }
+                                #ojSolSplitWrap .oj-sol-preview th { background:var(--oj-solution-surface-raised) !important; font-weight:600; }
                                 #ojSolSplitWrap .oj-sol-preview blockquote {
-                                    border-left:4px solid #667eea !important; background:#252526 !important;
-                                    color:#d4d4d4 !important; padding:8px 12px; margin:8px 0;
+                                    border-left:4px solid #667eea !important; background:var(--oj-solution-surface-raised) !important;
+                                    color:var(--oj-solution-text) !important; padding:8px 12px; margin:8px 0;
                                     border-radius:0 4px 4px 0 !important;
                                 }
                             </style>
                         </div>
                         <div>
-                            <label style="font-size:13px;color:#858585;display:block;margin-bottom:4px;">复杂度</label>
+                            <label style="font-size:13px;color:var(--oj-solution-muted);display:block;margin-bottom:4px;">复杂度</label>
                             <input name="complexity" type="text" placeholder="如：时间 O(n) 空间 O(1)"
-                                style="width:100%;padding:8px 12px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;font-size:14px;outline:none;box-sizing:border-box;" />
+                                style="width:100%;padding:8px 12px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);font-size:14px;outline:none;box-sizing:border-box;" />
                         </div>
                         <div style="display:flex;gap:12px;">
                             <div style="flex:1;">
-                                <label style="font-size:13px;color:#858585;display:block;margin-bottom:4px;">代码语言</label>
-                                <select name="codeLang" style="width:100%;padding:8px 12px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;font-size:14px;">
+                                <label style="font-size:13px;color:var(--oj-solution-muted);display:block;margin-bottom:4px;">代码语言</label>
+                                <select name="codeLang" style="width:100%;padding:8px 12px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);font-size:14px;">
                                     <option value="java">Java</option>
                                     <option value="c">C</option>
                                     <option value="python">Python</option>
@@ -1333,9 +1339,9 @@ class Solution {
                             </div>
                         </div>
                         <div>
-                            <label style="font-size:13px;color:#858585;display:block;margin-bottom:4px;">代码</label>
+                            <label style="font-size:13px;color:var(--oj-solution-muted);display:block;margin-bottom:4px;">代码</label>
                             <textarea name="code" rows="10" placeholder="粘贴可运行的完整代码（非 Markdown，纯代码文本）"
-                                style="width:100%;padding:8px 12px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#d4d4d4;font-family:'Fira Code',Consolas,monospace;font-size:12px;resize:vertical;outline:none;box-sizing:border-box;"></textarea>
+                                style="width:100%;padding:8px 12px;background:var(--oj-solution-surface);border:1px solid var(--oj-solution-border);border-radius:4px;color:var(--oj-solution-text);font-family:'Fira Code',Consolas,monospace;font-size:12px;resize:vertical;outline:none;box-sizing:border-box;"></textarea>
                         </div>
                     </form>
                 </div>
@@ -1414,11 +1420,11 @@ class Solution {
         if (!el) return;
         if (totalPages <= 1) { el.innerHTML = ''; return; }
         let html = '';
-        if (page > 1) html += `<button class="oj-pager-btn" data-p="${page-1}" style="padding:4px 10px;background:#2d2d2d;color:#d4d4d4;border:1px solid #3c3c3c;border-radius:3px;cursor:pointer;">上一页</button>`;
+        if (page > 1) html += `<button class="oj-pager-btn" data-p="${page-1}" style="padding:4px 10px;background:var(--oj-solution-border-soft);color:var(--oj-solution-text);border:1px solid var(--oj-solution-border);border-radius:3px;cursor:pointer;">上一页</button>`;
         for (let i = Math.max(1, page-2); i <= Math.min(totalPages, page+2); i++) {
-            html += `<button class="oj-pager-btn" data-p="${i}" style="padding:4px 10px;${i===page?'background:#667eea;color:#fff;':'background:#2d2d2d;color:#d4d4d4;'}border:1px solid #3c3c3c;border-radius:3px;cursor:pointer;">${i}</button>`;
+            html += `<button class="oj-pager-btn" data-p="${i}" style="padding:4px 10px;${i===page?'background:#667eea;color:#fff;':'background:var(--oj-solution-border-soft);color:var(--oj-solution-text);'}border:1px solid var(--oj-solution-border);border-radius:3px;cursor:pointer;">${i}</button>`;
         }
-        if (page < totalPages) html += `<button class="oj-pager-btn" data-p="${page+1}" style="padding:4px 10px;background:#2d2d2d;color:#d4d4d4;border:1px solid #3c3c3c;border-radius:3px;cursor:pointer;">下一页</button>`;
+        if (page < totalPages) html += `<button class="oj-pager-btn" data-p="${page+1}" style="padding:4px 10px;background:var(--oj-solution-border-soft);color:var(--oj-solution-text);border:1px solid var(--oj-solution-border);border-radius:3px;cursor:pointer;">下一页</button>`;
         el.innerHTML = html;
         el.querySelectorAll('.oj-pager-btn').forEach(b => b.addEventListener('click', () => onNav(parseInt(b.dataset.p))));
     }

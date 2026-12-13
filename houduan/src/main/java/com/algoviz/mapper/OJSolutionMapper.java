@@ -26,7 +26,8 @@ public interface OJSolutionMapper {
     int countPublished(@Param("problemId") Long problemId,
                        @Param("tag") String tag,
                        @Param("language") String language,
-                       @Param("sort") String sort);
+                       @Param("sort") String sort,
+                       @Param("currentUserId") Long currentUserId);
 
     List<String> selectPublishedLanguages(@Param("problemId") Long problemId);
 
@@ -55,6 +56,12 @@ public interface OJSolutionMapper {
                           @Param("auditStatus") String auditStatus,
                           @Param("riskLevel") String riskLevel,
                           @Param("detectSummary") String detectSummary);
+
+    /** 后台：一键通过所有待审核题解（可按关键词过滤），返回受影响行数 */
+    int passAllPending(@Param("keyword") String keyword);
+
+    /** 后台：把已通过/已驳回的题解退回待审核 */
+    int resetToPending(@Param("id") Long id);
 
     int updateStatus(@Param("id") Long id, @Param("status") String status);
 

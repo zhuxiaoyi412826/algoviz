@@ -13,7 +13,7 @@
  *  分析配置   → /statistics (部分子菜单)
  *  订单财务   → /order
  *  运营中心   → /operation (不含日志)
- *  客服工单   → /extension/feedback (及子菜单)
+ *  运营管理   → /extension/feedback (及子菜单)
  *  我的题目   → /content/my-problems (外部出题人专属)
  *  审计日志   → /system/audit-log (安全审计管理员专属)
  *
@@ -31,7 +31,7 @@ export type MenuGroup =
   | 'statistics'    // 数据报表+分析配置
   | 'order'         // 订单财务
   | 'operation'     // 运营中心
-  | 'customer'      // 客服工单
+  | 'customer'      // 运营管理
   | 'my-problems'   // 我的题目
   | 'audit-log'     // 审计日志
   | 'extension'     // 扩展功能（公告等）
@@ -538,7 +538,7 @@ export const PARTIAL_MENUS: Record<string, string[]> = {
   'TEST_VALIDATOR:content': [],
   'TEST_VALIDATOR:audit': ['/audit/review'],
   'KEYWORD_AUDITOR:audit': ['/audit/sensitive-words'],
-  'SOLUTION_COMMENT_AUDITOR:audit': ['/audit/solution-review', '/audit/review'],
+  'SOLUTION_COMMENT_AUDITOR:audit': ['/audit/solution-review', '/audit/problem-submission', '/audit/review'],
 
   // 日志平台 partial
   'DATA_ANALYST:log': [],
@@ -563,7 +563,7 @@ export const PARTIAL_MENUS: Record<string, string[]> = {
   // 一级管理员系统管理 partial → 不能看审计日志（但其他都可看）
   'LEVEL1_ADMIN:system': ['/system/admin', '/system/login-log', '/system/operation-log', '/system/system-config', '/system/security'],
 
-  // 客服工单 partial (反馈管理)
+  // 运营管理 partial (反馈管理)
   'CS_ADMIN:extension': ['/extension/feedback'],
 }
 

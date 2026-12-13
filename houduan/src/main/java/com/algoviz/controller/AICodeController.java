@@ -3,12 +3,15 @@ package com.algoviz.controller;
 import com.algoviz.service.AICodeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -30,6 +33,14 @@ public class AICodeController {
     @Operation(summary = "AI 生成代码", description = "按题目或自然语言描述生成/补全指定语言代码")
     public Map<String, Object> generate(@RequestBody Map<String, Object> body) {
         return action(() -> aiCodeService.generate(body));
+    }
+
+    @PostMapping(value = "/generate/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "AI 生成代码（流式）", description = "逐段输出说明、复杂度和完整代码，完成后返回结构化结果")
+    public SseEmitter generateStream(@RequestBody Map<String, Object> body, HttpServletResponse response) {
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("Cache-Control", "no-cache");
+        return aiCodeService.generateStream(body);
     }
 
     @PostMapping("/transform")

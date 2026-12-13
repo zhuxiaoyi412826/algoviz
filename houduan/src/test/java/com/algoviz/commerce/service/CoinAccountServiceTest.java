@@ -1,6 +1,8 @@
 package com.algoviz.commerce.service;
 
 import com.algoviz.commerce.mapper.CoinAccountMapper;
+import com.algoviz.common.enums.ErrorCode;
+import com.algoviz.common.exception.BusinessException;
 import com.algoviz.entity.OJProblem;
 import com.algoviz.entity.OJSolution;
 import com.algoviz.mapper.OJProblemMapper;
@@ -65,6 +67,22 @@ class CoinAccountServiceTest {
 
         assertEquals(true,result.get("idempotent"));
         verifyNoInteractions(solutionMapper,userMapper);
+        verify(coinMapper,never()).insertTransfer(anyString(),anyLong(),anyLong(),anyString(),anyLong(),anyInt());
+    }
+
+    @Test
+    void selfTipIsRejected() {
+        OJSolution solution=new OJSolution();
+        solution.setId(9L);solution.setUserId(1L);solution.setStatus("PUBLISHED");
+        when(coinMapper.findTransferForUpdate("request-self")).thenReturn(null);
+        when(solutionMapper.selectById(9L)).thenReturn(solution);
+
+        BusinessException error=assertThrows(BusinessException.class,
+                ()->service.tip(1L,9L,10,"request-self"));
+
+        assertEquals(ErrorCode.BAD_REQUEST.getCode(),error.getCode());
+        assertEquals("不能打赏自己的题解",error.getMessage());
+        verifyNoInteractions(userMapper);
         verify(coinMapper,never()).insertTransfer(anyString(),anyLong(),anyLong(),anyString(),anyLong(),anyInt());
     }
 

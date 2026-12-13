@@ -34,19 +34,27 @@ export const feedbackApi = {
 
 export const backupApi = {
   getList: () =>
-    request.get<any[]>('/extension/backup'),
+    request.get<any[]>('/admin/backup'),
 
-  create: () =>
-    request.post<{ id: string }>('/extension/backup'),
-
-  restore: (id: string) =>
-    request.post<void>(`/extension/backup/${id}/restore`),
+  // mode: schema=仅表结构；full=全部数据（表结构 + 数据）
+  create: (mode: 'schema' | 'full') =>
+    request.post<any>('/admin/backup', null, { params: { mode } }),
 
   delete: (id: string) =>
-    request.delete<void>(`/extension/backup/${id}`),
+    request.delete<void>(`/admin/backup/${encodeURIComponent(id)}`),
 
   download: (id: string) =>
-    request.get<Blob>(`/extension/backup/${id}/download`, { responseType: 'blob' })
+    request.get<Blob>(`/admin/backup/${encodeURIComponent(id)}/download`, {
+      responseType: 'blob',
+      timeout: 600000
+    }),
+
+  // 服务器备份目录配置
+  getDir: () =>
+    request.get<any>('/admin/backup/dir'),
+
+  updateDir: (dir: string) =>
+    request.put<any>('/admin/backup/dir', { dir })
 }
 
 export const thirdPartyApi = {

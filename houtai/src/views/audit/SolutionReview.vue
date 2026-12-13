@@ -7,7 +7,10 @@ import {
   ElDialog, ElEmpty
 } from 'element-plus'
 import { Refresh, Check, Close, View, Edit, MagicStick, Reading, Star } from '@element-plus/icons-vue'
+import { useRoute } from 'vue-router'
 import request from '@/api/request'
+
+const route = useRoute()
 
 const solLoading = ref(false)
 const cmtLoading = ref(false)
@@ -16,12 +19,12 @@ const activeTab = ref('solutions')
 // 题解
 const solList = ref<any[]>([])
 const solTotal = ref(0)
-const solQuery = reactive({ keyword: '', auditStatus: '', page: 1, pageSize: 20 })
+const solQuery = reactive({ keyword: '', auditStatus: 'pending', page: 1, pageSize: 20 })
 
 // 评论
 const cmtList = ref<any[]>([])
 const cmtTotal = ref(0)
-const cmtQuery = reactive({ keyword: '', auditStatus: '', page: 1, pageSize: 20 })
+const cmtQuery = reactive({ keyword: '', auditStatus: 'pending', page: 1, pageSize: 20 })
 
 // 题解举报
 const reportLoading = ref(false)
@@ -35,6 +38,10 @@ const reportHandlingAction = ref<'HIDE' | 'REJECT' | null>(null)
 
 // 精选操作
 const featuredLoadingId = ref<number | null>(null)
+
+// 一键审核通过
+const solPassAllLoading = ref(false)
+const cmtPassAllLoading = ref(false)
 
 // 详情弹窗
 const detailVisible = ref(false)
@@ -182,6 +189,48 @@ const isSolutionFeatured = (row: any) => {
   return value === true || value === 1 || value === '1' || value === 'true'
 }
 
+// 审核状态判断：待审核显示通过/驳回；已驳回（含已拦截）只显示通过；已通过（含无风险/仅记录）只显示驳回
+const isPendingAudit = (status: string) => String(status || '').toLowerCase() === 'pending'
+const isRejectedAudit = (status: string) => {
+  const v = String(status || '').toLowerCase()
+  return v === 'rejected' || v === 'blocked'
+}
+
+// 已通过/已驳回的记录，点击后统一退回待审核
+const resetSolutionToPending = async (row: any) => {
+  try {
+    await ElMessageBox.confirm('确定将该题解退回待审核状态吗？', '退回待审核', {
+      type: 'warning', confirmButtonText: '确认退回', cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+  try {
+    await request.put(`/admin/solutions/${row.id}/pending`)
+    ElMessage.success('已退回待审核')
+    loadSolutions()
+  } catch (e: any) {
+    ElMessage.error('退回失败：' + (e?.message || '网络错误'))
+  }
+}
+
+const resetCommentToPending = async (row: any) => {
+  try {
+    await ElMessageBox.confirm('确定将该评论退回待审核状态吗？', '退回待审核', {
+      type: 'warning', confirmButtonText: '确认退回', cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+  try {
+    await request.put(`/admin/solutions/comments/${row.id}/pending`)
+    ElMessage.success('已退回待审核')
+    loadComments()
+  } catch (e: any) {
+    ElMessage.error('退回失败：' + (e?.message || '网络错误'))
+  }
+}
+
 const hasIncentiveAwarded = (row: any) => {
   const value = row?.incentiveAwarded
   return value === true || value === 1 || value === '1' || value === 'true'
@@ -321,6 +370,56 @@ const rejectSolution = async (id: number) => {
   loadSolutions()
 }
 
+const passAllSolutions = async () => {
+  try {
+    await ElMessageBox.confirm(
+      '确定一键通过所有待审核题解吗？通过后将立即在前台展示（若已填写搜索关键词，只处理匹配的题解）。',
+      '一键审核通过',
+      { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  solPassAllLoading.value = true
+  try {
+    const count: any = await request.put('/admin/solutions/pass-all', null, {
+      params: { keyword: solQuery.keyword || undefined }
+    })
+    ElMessage.success(`已通过 ${count ?? 0} 条待审核题解`)
+    solQuery.page = 1
+    loadSolutions()
+  } catch (e: any) {
+    ElMessage.error('一键审核通过失败：' + (e?.message || '网络错误'))
+  } finally {
+    solPassAllLoading.value = false
+  }
+}
+
+const passAllComments = async () => {
+  try {
+    await ElMessageBox.confirm(
+      '确定一键通过所有待审核评论吗？通过后将立即在前台展示（若已填写搜索关键词，只处理匹配的评论）。',
+      '一键审核通过',
+      { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  cmtPassAllLoading.value = true
+  try {
+    const count: any = await request.put('/admin/solutions/comments/pass-all', null, {
+      params: { keyword: cmtQuery.keyword || undefined }
+    })
+    ElMessage.success(`已通过 ${count ?? 0} 条待审核评论`)
+    cmtQuery.page = 1
+    loadComments()
+  } catch (e: any) {
+    ElMessage.error('一键审核通过失败：' + (e?.message || '网络错误'))
+  } finally {
+    cmtPassAllLoading.value = false
+  }
+}
+
 const passComment = async (id: number) => {
   await request.put(`/admin/solutions/comments/${id}/pass`)
   ElMessage.success('已通过')
@@ -380,7 +479,13 @@ const handleTabChange = (tab: string | number) => {
 }
 
 onMounted(() => {
-  loadSolutions()
+  // 支持从顶栏通知直接跳转到评论审核页签
+  if (String(route.query.tab || '') === 'comments') {
+    activeTab.value = 'comments'
+    loadComments()
+  } else {
+    loadSolutions()
+  }
   window.addEventListener('message', handleEditorMessage)
 })
 
@@ -424,6 +529,7 @@ function openEdit(row: any) {
           </el-select>
           <el-button :icon="Refresh" @click="loadSolutions">刷新</el-button>
           <el-button type="primary" :icon="MagicStick" @click="openAiGen">AI 生成题解</el-button>
+          <el-button type="success" :icon="Check" :loading="solPassAllLoading" @click="passAllSolutions">一键审核通过</el-button>
         </div>
         <el-table :data="solList" v-loading="solLoading" border style="width: 100%">
           <el-table-column prop="id" label="ID" width="70" />
@@ -459,8 +565,14 @@ function openEdit(row: any) {
                          :loading="featuredLoadingId === row.id" @click="toggleFeatured(row)">
                 {{ isSolutionFeatured(row) ? '取消精选' : '设为精选' }}
               </el-button>
-              <el-button size="small" type="success" :icon="Check" @click="passSolution(row.id)">通过</el-button>
-              <el-button size="small" type="danger" :icon="Close" @click="rejectSolution(row.id)">驳回</el-button>
+              <template v-if="isPendingAudit(row.auditStatus)">
+                <el-button size="small" type="success" :icon="Check" @click="passSolution(row.id)">通过</el-button>
+                <el-button size="small" type="danger" :icon="Close" @click="rejectSolution(row.id)">驳回</el-button>
+              </template>
+              <el-button v-else-if="isRejectedAudit(row.auditStatus)" size="small" type="success" :icon="Check"
+                         @click="resetSolutionToPending(row)">通过</el-button>
+              <el-button v-else size="small" type="danger" :icon="Close"
+                         @click="resetSolutionToPending(row)">驳回</el-button>
             </template>
           </el-table-column>
           <template #empty>
@@ -552,6 +664,7 @@ function openEdit(row: any) {
             <el-option label="仅记录" value="logonly" />
           </el-select>
           <el-button :icon="Refresh" @click="loadComments">刷新</el-button>
+          <el-button type="success" :icon="Check" :loading="cmtPassAllLoading" @click="passAllComments">一键审核通过</el-button>
         </div>
         <el-table :data="cmtList" v-loading="cmtLoading" border style="width: 100%">
           <el-table-column prop="id" label="ID" width="70" />
@@ -568,8 +681,14 @@ function openEdit(row: any) {
           <el-table-column prop="createdAt" label="时间" width="160" />
           <el-table-column label="操作" width="180" fixed="right">
             <template #default="{ row }">
-              <el-button size="small" type="success" :icon="Check" @click="passComment(row.id)">通过</el-button>
-              <el-button size="small" type="danger" :icon="Close" @click="rejectComment(row.id)">驳回</el-button>
+              <template v-if="isPendingAudit(row.auditStatus)">
+                <el-button size="small" type="success" :icon="Check" @click="passComment(row.id)">通过</el-button>
+                <el-button size="small" type="danger" :icon="Close" @click="rejectComment(row.id)">驳回</el-button>
+              </template>
+              <el-button v-else-if="isRejectedAudit(row.auditStatus)" size="small" type="success" :icon="Check"
+                         @click="resetCommentToPending(row)">通过</el-button>
+              <el-button v-else size="small" type="danger" :icon="Close"
+                         @click="resetCommentToPending(row)">驳回</el-button>
             </template>
           </el-table-column>
           <template #empty>

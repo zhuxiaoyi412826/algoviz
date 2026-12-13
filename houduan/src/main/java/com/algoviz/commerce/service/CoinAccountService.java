@@ -1,6 +1,8 @@
 package com.algoviz.commerce.service;
 
 import com.algoviz.commerce.mapper.CoinAccountMapper;
+import com.algoviz.common.enums.ErrorCode;
+import com.algoviz.common.exception.BusinessException;
 import com.algoviz.entity.OJProblem;
 import com.algoviz.entity.OJSolution;
 import com.algoviz.entity.User;
@@ -80,7 +82,7 @@ public class CoinAccountService {
         OJSolution solution=solutionMapper.selectById(solutionId);
         if(solution==null || !"PUBLISHED".equals(solution.getStatus())) throw new IllegalArgumentException("题解不存在或不可打赏");
         Long receiverId=solution.getUserId();
-        if(Objects.equals(senderId,receiverId)) throw new IllegalArgumentException("不能打赏自己的题解");
+        if(Objects.equals(senderId,receiverId)) throw new BusinessException(ErrorCode.BAD_REQUEST,"不能打赏自己的题解");
         try {
             coinMapper.insertTransfer(requestId,senderId,receiverId,"SOLUTION",solutionId,amount);
         } catch(DuplicateKeyException e) {

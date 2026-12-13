@@ -109,6 +109,12 @@ const routes: RouteRecordRaw[] = [
             name: 'Security',
             component: () => import('@/views/system/Security.vue'),
             meta: { title: '安全设置', roles: ['super_admin'] }
+          },
+          {
+            path: 'third-party',
+            name: 'ThirdParty',
+            component: () => import('@/views/extension/ThirdParty.vue'),
+            meta: { title: '第三方集成', roles: ['super_admin'] }
           }
         ]
       },
@@ -277,6 +283,12 @@ const routes: RouteRecordRaw[] = [
             name: 'SolutionReview',
             component: () => import('@/views/audit/SolutionReview.vue'),
             meta: { title: '题解审核' }
+          },
+          {
+            path: 'problem-submission',
+            name: 'ProblemSubmissionReview',
+            component: () => import('@/views/audit/ProblemSubmissionReview.vue'),
+            meta: { title: '题目审核' }
           }
         ]
       },
@@ -423,7 +435,7 @@ const routes: RouteRecordRaw[] = [
         path: 'extension',
         name: 'Extension',
         redirect: '/extension/announcement',
-        meta: { title: '扩展功能', icon: 'Extension' },
+        meta: { title: '运营管理', icon: 'Management' },
         children: [
           {
             path: 'announcement',
@@ -448,12 +460,6 @@ const routes: RouteRecordRaw[] = [
             name: 'Backup',
             component: () => import('@/views/extension/Backup.vue'),
             meta: { title: '数据备份', roles: ['super_admin'] }
-          },
-          {
-            path: 'third-party',
-            name: 'ThirdParty',
-            component: () => import('@/views/extension/ThirdParty.vue'),
-            meta: { title: '第三方集成', roles: ['super_admin'] }
           }
         ]
       },

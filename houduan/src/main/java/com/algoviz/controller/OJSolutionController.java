@@ -214,16 +214,32 @@ public class OJSolutionController {
         return result;
     }
 
-    private static Long optionalUserId(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        Object value = session == null ? null : session.getAttribute(AuthInterceptor.SESSION_USER);
-        return value instanceof User user ? user.getId().longValue() : null;
+    private Long optionalUserId(HttpServletRequest request) {
+        User user = resolveUser(request);
+        return user == null ? null : user.getId().longValue();
     }
 
-    private static User requireUser(HttpServletRequest request) {
+    private User requireUser(HttpServletRequest request) {
+        User user = resolveUser(request);
+        if (user == null) throw new UnauthorizedException();
+        return user;
+    }
+
+    /**
+     * 解析当前用户：优先 Session，其次 X-User-Id 请求头。
+     * /api/solutions/** 被排除在登录拦截器之外，前端页面与接口端口不同时 Cookie 可能不带，
+     * 此时只能依赖前端统一携带的 X-User-Id。
+     */
+    private User resolveUser(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         Object value = session == null ? null : session.getAttribute(AuthInterceptor.SESSION_USER);
         if (value instanceof User user) return user;
-        throw new UnauthorizedException();
+        String headerUid = request.getHeader("X-User-Id");
+        if (headerUid == null || headerUid.isEmpty()) return null;
+        try {
+            return userMapper.findById(Integer.parseInt(headerUid.trim()));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

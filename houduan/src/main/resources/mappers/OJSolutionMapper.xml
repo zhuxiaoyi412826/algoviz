@@ -63,7 +63,11 @@
         JOIN oj_problem p ON p.problem_no COLLATE utf8mb4_unicode_ci = CAST(s.problem_id AS CHAR) COLLATE utf8mb4_unicode_ci
         WHERE s.problem_id = #{problemId}
           AND s.status = 'PUBLISHED'
-          AND COALESCE(s.audit_status, 'none') IN ('none', 'logonly', 'passed')
+          AND (COALESCE(s.audit_status, 'none') IN ('none', 'logonly', 'passed')
+          <if test="currentUserId != null">
+               OR s.user_id = #{currentUserId}
+          </if>
+          )
         <if test="tag != null and tag != ''">
           AND FIND_IN_SET(#{tag}, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.tags,
               '[', ''), ']', ''), '"', ''), '，', ','), ', ', ',')) &gt; 0
@@ -106,7 +110,11 @@
         JOIN oj_problem p ON p.problem_no COLLATE utf8mb4_unicode_ci = CAST(s.problem_id AS CHAR) COLLATE utf8mb4_unicode_ci
         WHERE s.problem_id = #{problemId}
           AND s.status = 'PUBLISHED'
-          AND COALESCE(s.audit_status, 'none') IN ('none', 'logonly', 'passed')
+          AND (COALESCE(s.audit_status, 'none') IN ('none', 'logonly', 'passed')
+          <if test="currentUserId != null">
+               OR s.user_id = #{currentUserId}
+          </if>
+          )
         <if test="tag != null and tag != ''">
           AND FIND_IN_SET(#{tag}, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.tags,
               '[', ''), ']', ''), '"', ''), '，', ','), ', ', ',')) &gt; 0
@@ -227,6 +235,31 @@
     <update id="updateStatus">
         UPDATE oj_solution SET status = #{status}, updated_at = CURRENT_TIMESTAMP
         WHERE id = #{id}
+    </update>
+
+    <!-- 后台：已通过/已驳回的题解退回待审核 -->
+    <update id="resetToPending">
+        UPDATE oj_solution SET
+            audit_status = 'pending',
+            status = 'PUBLISHED',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <!-- 后台：一键通过所有待审核题解 -->
+    <update id="passAllPending">
+        UPDATE oj_solution SET
+            audit_status = 'passed',
+            risk_level = 'NONE',
+            status = 'PUBLISHED',
+            updated_at = CURRENT_TIMESTAMP
+        WHERE audit_status = 'pending'
+          AND status != 'DELETED'
+        <if test="keyword != null and keyword != ''">
+            AND (title LIKE CONCAT('%', #{keyword}, '%')
+                 OR problem_title LIKE CONCAT('%', #{keyword}, '%')
+                 OR username LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
     </update>
 
     <update id="incrementViewCount">

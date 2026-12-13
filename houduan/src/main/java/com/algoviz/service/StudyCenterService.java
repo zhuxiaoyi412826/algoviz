@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -289,10 +290,26 @@ public class StudyCenterService {
     // ==================== AI 导师 ====================
 
     public Map<String, Object> aiTutor(Map<String, Object> body) {
+        String content = callAi(buildAiTutorRequest(body));
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("content", content);
+        return result;
+    }
+
+    public SseEmitter aiTutorStream(Map<String, Object> body) {
+        return aiChatService.stream(buildAiTutorRequest(body), AI_READ_TIMEOUT_MILLIS, content -> {
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("content", content.trim());
+            return result;
+        });
+    }
+
+    private ChatRequest buildAiTutorRequest(Map<String, Object> body) {
         Long problemId = toLong(body.get("problemId"));
         String code = Objects.toString(body.get("code"), "");
         String language = Objects.toString(body.get("language"), "java");
         String question = Objects.toString(body.get("question"), "").trim();
+        String followUp = aiChatService.getFollowUp(body);
         if (code.isBlank()) throw new IllegalArgumentException("请先在编辑器中编写代码");
         OJProblem problem = problemId == null ? null : problemMapper.getProblemById(problemId);
 
@@ -306,19 +323,23 @@ public class StudyCenterService {
             }
         }
         user.append("语言：").append(language).append('\n');
-        user.append("用户问题：").append(question.isEmpty() ? "请帮我定位代码问题并给出优化方向" : question).append('\n');
-        user.append("用户代码：\n```").append(language).append('\n').append(truncate(code, MAX_CODE_LENGTH)).append("\n```");
+        user.append("最初问题：").append(question.isEmpty() ? "请帮我定位代码问题并给出优化方向" : question).append('\n');
+        user.append("用户当前代码：\n```").append(language).append('\n').append(truncate(code, MAX_CODE_LENGTH)).append("\n```");
 
-        ChatRequest request = new ChatRequest(Arrays.asList(
-                new ChatRequest.Message("system",
-                        "你是 AlgoViz 算法导师。只做错误定位、复杂度提示和解题思路引导，"
-                                + "必须遵守：不输出完整可直接提交的答案代码，最多给出不超过 5 行的伪代码或局部片段；"
-                                + "回答用简体中文，条理清晰，先指出问题再给提示。"),
-                new ChatRequest.Message("user", user.toString())));
-        String content = callAi(request);
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("content", content);
-        return result;
+        String systemPrompt = "你是 AlgoViz 算法导师。只做错误定位、复杂度提示和解题思路引导，"
+                + "必须遵守：不输出完整可直接提交的答案代码，最多给出不超过 5 行的伪代码或局部片段；"
+                + "回答用简体中文，条理清晰，先指出问题再给提示。";
+        if (!followUp.isEmpty()) {
+            systemPrompt += "当前是对此前评判结果的连续追问，请结合对话历史直接解释用户不理解的部分，不要重复整套分析。";
+        }
+        List<ChatRequest.Message> messages = new ArrayList<>();
+        messages.add(new ChatRequest.Message("system", systemPrompt));
+        messages.add(new ChatRequest.Message("user", user.toString()));
+        if (!followUp.isEmpty()) {
+            aiChatService.appendConversationHistory(messages, body);
+            messages.add(new ChatRequest.Message("user", followUp));
+        }
+        return new ChatRequest(messages);
     }
 
     // ==================== 复杂度分析 ====================
@@ -356,6 +377,80 @@ public class StudyCenterService {
             result.put("riskCases", Collections.emptyList());
         }
         return result;
+    }
+
+    public SseEmitter analyzeComplexityStream(Map<String, Object> body) {
+        Long problemId = toLong(body.get("problemId"));
+        String code = Objects.toString(body.get("code"), "");
+        String language = Objects.toString(body.get("language"), "java");
+        String followUp = aiChatService.getFollowUp(body);
+        if (code.isBlank()) throw new IllegalArgumentException("请先在编辑器中编写代码");
+        OJProblem problem = problemId == null ? null : problemMapper.getProblemById(problemId);
+
+        String context = (problem == null ? "" : "题目：" + problem.getTitle() + "，难度 " + problem.getDifficulty() + "\n")
+                + "语言：" + language + "\n代码：\n```" + language + "\n" + truncate(code, MAX_CODE_LENGTH) + "\n```";
+        List<ChatRequest.Message> messages = new ArrayList<>();
+        if (followUp.isEmpty()) {
+            String prompt = "请分析下面这段算法代码，严格按以下 Markdown 格式输出，不要输出 JSON，不要增加其他章节：\n"
+                    + "时间复杂度：O(...)\n空间复杂度：O(...)\n"
+                    + "### 优化建议\n用简体中文给出具体建议\n### 风险场景\n每行一个可能的超时或边界场景\n\n" + context;
+            messages.add(new ChatRequest.Message("system", "你是算法复杂度分析专家，严格按用户指定的 Markdown 格式输出。"));
+            messages.add(new ChatRequest.Message("user", prompt));
+        } else {
+            messages.add(new ChatRequest.Message("system", "你是算法复杂度分析专家，正在回答用户对此前分析结果的追问。"
+                    + "结合代码和对话历史，用简洁中文 Markdown 直接解释推导过程，不要重复整套指标卡片，不要输出完整代码。"));
+            messages.add(new ChatRequest.Message("user", "以下是最初复杂度分析对应的代码上下文：\n" + context));
+            aiChatService.appendConversationHistory(messages, body);
+            messages.add(new ChatRequest.Message("user", followUp));
+        }
+        return aiChatService.stream(new ChatRequest(messages), AI_READ_TIMEOUT_MILLIS,
+                followUp.isEmpty() ? this::parseComplexityStream : content -> {
+                    Map<String, Object> result = new LinkedHashMap<>();
+                    result.put("content", content.trim());
+                    return result;
+                });
+    }
+
+    private Map<String, Object> parseComplexityStream(String content) {
+        String normalized = content.replace("\r\n", "\n").replace('\r', '\n').trim();
+        String time = extractComplexityMetric(normalized, "时间复杂度");
+        String space = extractComplexityMetric(normalized, "空间复杂度");
+        String suggestions = extractMarkdownSection(normalized, "优化建议").trim();
+        List<String> risks = new ArrayList<>();
+        String riskSection = extractMarkdownSection(normalized, "风险场景");
+        if (!riskSection.isBlank()) {
+            for (String line : riskSection.split("\\n")) {
+                String risk = line.trim().replaceFirst("^([-*+]\\s+|\\d+[.、)]\\s*)", "").trim();
+                if (!risk.isEmpty()) risks.add(risk);
+            }
+        }
+        if (time.isEmpty() && space.isEmpty() && suggestions.isEmpty() && risks.isEmpty()) {
+            suggestions = normalized;
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("timeComplexity", time);
+        result.put("spaceComplexity", space);
+        result.put("suggestions", suggestions);
+        result.put("riskCases", risks);
+        return result;
+    }
+
+    private String extractComplexityMetric(String content, String label) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(
+                "(?m)^\\s*(?:[#*]+\\s*)?" + java.util.regex.Pattern.quote(label)
+                        + "\\s*[：:]\\s*([^\\n]+)").matcher(content);
+        if (!matcher.find()) return "";
+        return matcher.group(1).replaceAll("^[*\\s]+|[*\\s]+$", "");
+    }
+
+    private String extractMarkdownSection(String content, String title) {
+        java.util.regex.Matcher heading = java.util.regex.Pattern.compile(
+                "(?m)^\\s*#{1,6}\\s*" + java.util.regex.Pattern.quote(title) + "\\s*$").matcher(content);
+        if (!heading.find()) return "";
+        String rest = content.substring(heading.end()).replaceFirst("^\\n", "");
+        java.util.regex.Matcher next = java.util.regex.Pattern.compile(
+                "(?m)^\\s*#{1,6}\\s+[^\\n]+$").matcher(rest);
+        return next.find() ? rest.substring(0, next.start()) : rest;
     }
 
     // ==================== AI 复盘周报 ====================

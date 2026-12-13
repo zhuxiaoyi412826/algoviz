@@ -92,6 +92,20 @@ class PaymentFulfillmentServiceTest {
         verify(marketingMapper).markGroupFulfilled(5L);
     }
 
+    @Test
+    void pathPurchaseGrantsPermanentEntitlement() {
+        CommerceOrder order=order("P1","PENDING",null,"PATH","12");
+        when(orderMapper.findByOrderIdForUpdate("P1")).thenReturn(order);
+        when(orderMapper.markPaid("P1")).thenReturn(1);
+        when(orderMapper.findByOrderId("P1")).thenReturn(order);
+
+        service.fulfill("P1");
+
+        verify(entitlementMapper).grant(3L,"PATH",12L,"ORDER","P1");
+        verify(entitlementMapper).insertFulfillment("P1",3L,"PATH","支付履约完成");
+        verify(orderMapper).markFulfilled("P1");
+    }
+
     private CommerceOrder order(String id,String status,Long groupId,String itemType,String itemId) {
         CommerceOrder order=new CommerceOrder();
         order.setOrderId(id);order.setUserId(3L);order.setStatus(status);order.setGroupId(groupId);

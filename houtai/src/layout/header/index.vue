@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed, inject, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElDropdown, ElDropdownMenu, ElDropdownItem, ElAvatar, ElIcon, ElBadge, ElTag } from 'element-plus'
-import { User, Setting, SwitchButton, Bell } from '@element-plus/icons-vue'
+import { ElDropdown, ElDropdownMenu, ElDropdownItem, ElAvatar, ElIcon, ElBadge, ElTag, ElTooltip } from 'element-plus'
+import { User, Setting, SwitchButton, Bell, Refresh } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import request from '@/api/request'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -11,6 +12,57 @@ const userStore = useUserStore()
 const layoutState = inject<any>('layoutState')
 const sidebarCollapsed = computed(() => layoutState.sidebarCollapsed.value)
 const toggleSidebar = () => layoutState.toggleSidebar()
+
+// 刷新按钮：通知当前页面重新拉取数据，避免整页刷新
+const refreshing = ref(false)
+const handleRefresh = () => {
+  refreshing.value = true
+  window.dispatchEvent(new CustomEvent('admin:refresh'))
+  loadPending()
+  window.setTimeout(() => { refreshing.value = false }, 800)
+}
+
+// 顶栏通知：展示待审核待办数量，点击跳转对应审核页面
+const pending = ref({ solutionPending: 0, commentPending: 0, submissionPending: 0 })
+const pendingTotal = computed(() =>
+  Number(pending.value.solutionPending || 0) +
+  Number(pending.value.commentPending || 0) +
+  Number(pending.value.submissionPending || 0)
+)
+const pendingItems = computed(() => [
+  { key: 'solution', label: '题解待审核', count: Number(pending.value.solutionPending || 0), path: '/audit/solution-review' },
+  { key: 'comment', label: '评论待审核', count: Number(pending.value.commentPending || 0), path: '/audit/solution-review?tab=comments' },
+  { key: 'submission', label: '题目投稿待审核', count: Number(pending.value.submissionPending || 0), path: '/audit/problem-submission' }
+])
+
+let pendingTimer: number | undefined
+
+const loadPending = async () => {
+  try {
+    const data: any = await request.get('/dashboard/pending')
+    pending.value = {
+      solutionPending: Number(data?.solutionPending || 0),
+      commentPending: Number(data?.commentPending || 0),
+      submissionPending: Number(data?.submissionPending || 0)
+    }
+  } catch {
+    // 获取待办失败不打扰用户，保持上一次数据
+  }
+}
+
+const goPending = (path: string) => {
+  if (path) router.push(path)
+}
+
+onMounted(() => {
+  loadPending()
+  // 每分钟同步一次待办数量
+  pendingTimer = window.setInterval(loadPending, 60000)
+})
+
+onBeforeUnmount(() => {
+  if (pendingTimer) window.clearInterval(pendingTimer)
+})
 
 // 角色编码到中文显示的映射
 const roleDisplayMap: Record<string, { label: string; level: number }> = {
@@ -107,9 +159,28 @@ const handleCommand = (command: string) => {
       </el-breadcrumb>
     </div>
     <div class="header-right">
-      <el-badge :value="3" class="header-icon">
-        <el-icon :size="20"><Bell /></el-icon>
-      </el-badge>
+      <el-tooltip content="刷新数据" placement="bottom">
+        <div class="header-icon" :class="{ spinning: refreshing }" @click="handleRefresh">
+          <el-icon :size="20"><Refresh /></el-icon>
+        </div>
+      </el-tooltip>
+      <el-dropdown trigger="click" @command="goPending">
+        <div class="header-icon notice-trigger" title="待审核待办">
+          <el-badge :value="pendingTotal" :hidden="pendingTotal === 0" :max="99">
+            <el-icon :size="20"><Bell /></el-icon>
+          </el-badge>
+        </div>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item v-for="item in pendingItems" :key="item.key" :command="item.path">
+              <div class="pending-item">
+                <span>{{ item.label }}</span>
+                <span class="pending-count" :class="{ zero: item.count === 0 }">{{ item.count }}</span>
+              </div>
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
       <el-dropdown @command="handleCommand">
         <div class="user-info">
           <el-avatar :size="32" :icon="User" />
@@ -202,10 +273,46 @@ const handleCommand = (command: string) => {
 .header-icon {
   cursor: pointer;
   padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color 0.3s;
 
   &:hover {
     background-color: #f5f7fa;
-    border-radius: 4px;
+  }
+
+  &.spinning .el-icon {
+    animation: header-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes header-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.notice-trigger {
+  outline: none;
+}
+
+/* el-dropdown 弹层挂载在 body 下，需用全局样式 */
+:global(.pending-item) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  min-width: 180px;
+}
+
+:global(.pending-count) {
+  font-weight: 600;
+  color: #f56c6c;
+
+  &.zero {
+    color: #909399;
+    font-weight: 400;
   }
 }
 

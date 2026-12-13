@@ -2266,3 +2266,63 @@ CREATE TABLE IF NOT EXISTS `oj_solution_incentive` (
     KEY `idx_solution_incentive_user` (`user_id`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='OJ题解精选激励记录';
 
+
+-- ============================================================================
+-- 17 用户题目投稿与题目审核
+--   用户端「上传题目」只提交题面，后台内容审核 → 题目审核通过后写入题库草稿，
+--   由管理员补充测试用例并上线，同时给投稿用户发送站内信。
+--   幂等：CREATE TABLE IF NOT EXISTS + 权限注册前先 DELETE。
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS `problem_submission` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT,
+    `type` VARCHAR(20) NOT NULL COMMENT 'OJ / INTERVIEW',
+    `title` VARCHAR(200) NOT NULL COMMENT '题目标题',
+    `difficulty` VARCHAR(20) DEFAULT 'medium' COMMENT 'easy/medium/hard',
+    `tags` VARCHAR(500) DEFAULT NULL COMMENT '标签，英文逗号分隔',
+    `category` VARCHAR(50) DEFAULT NULL COMMENT '面试题分类（仅 INTERVIEW）',
+    `description` MEDIUMTEXT COMMENT '题面（Markdown）',
+    `input_format` TEXT COMMENT '输入格式（Markdown）',
+    `output_format` TEXT COMMENT '输出格式（Markdown）',
+    `code_template` MEDIUMTEXT COMMENT '代码模板（仅 OJ）',
+    `solution` MEDIUMTEXT COMMENT '参考答案（仅 INTERVIEW，可空）',
+    `user_id` BIGINT NOT NULL COMMENT '投稿用户ID',
+    `username` VARCHAR(100) DEFAULT NULL COMMENT '投稿用户名',
+    `status` VARCHAR(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PASSED/REJECTED',
+    `review_comment` VARCHAR(1000) DEFAULT NULL COMMENT '审核意见',
+    `reviewed_by` VARCHAR(100) DEFAULT NULL COMMENT '审核人',
+    `reviewed_at` DATETIME DEFAULT NULL COMMENT '审核时间',
+    `target_id` BIGINT DEFAULT NULL COMMENT '通过后生成的题目ID',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_problem_submission_type_status` (`type`, `status`, `created_at`),
+    KEY `idx_problem_submission_user` (`user_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户题目投稿';
+
+-- 权限码：题目审核（超级管理员 id=1 自动通配，无需执行以下绑定）
+SET @role_problem_audit_id = (SELECT id FROM sys_role WHERE role_code = 'SOLUTION_COMMENT_AUDITOR' LIMIT 1);
+
+DELETE FROM sys_role_menu
+ WHERE role_id = @role_problem_audit_id
+   AND menu_id IN (SELECT id FROM sys_menu WHERE perms = 'oj:problem:submission:audit');
+DELETE FROM sys_menu WHERE perms = 'oj:problem:submission:audit';
+
+INSERT INTO sys_menu (parent_id, menu_name, menu_type, path, component, perms, icon, sort_order, visible, status, created_at, updated_at)
+VALUES (0, '题目审核权限', 3, NULL, NULL, 'oj:problem:submission:audit', NULL, 0, 1, 1, NOW(), NOW());
+
+INSERT INTO sys_role_menu (role_id, menu_id)
+SELECT @role_problem_audit_id, id FROM sys_menu WHERE perms = 'oj:problem:submission:audit';
+
+DELETE FROM sys_role_permission
+ WHERE role_id = @role_problem_audit_id
+   AND permission_id IN (SELECT id FROM sys_permission WHERE perm_code = 'oj:problem:submission:audit');
+DELETE FROM sys_permission WHERE perm_code = 'oj:problem:submission:audit';
+
+SET @menu_problem_audit_id = (SELECT id FROM sys_menu WHERE perms = 'oj:problem:submission:audit' LIMIT 1);
+
+INSERT INTO sys_permission (menu_id, perm_code, perm_name, perm_type, api_method, api_path, status, created_at, updated_at)
+VALUES (@menu_problem_audit_id, 'oj:problem:submission:audit', '题目投稿审核', 5, 'GET/PUT', '/api/admin/problem-submissions', 1, NOW(), NOW());
+
+INSERT INTO sys_role_permission (role_id, permission_id)
+SELECT @role_problem_audit_id, id FROM sys_permission WHERE perm_code = 'oj:problem:submission:audit';

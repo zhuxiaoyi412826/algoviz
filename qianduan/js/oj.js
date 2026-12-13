@@ -146,7 +146,12 @@ const OJState = {
     reportSubmitting: false,
     versionProblemId: null,
     versionRequestId: 0,
-    submissionTimeline: []
+    submissionTimeline: [],
+    tutorSessions: new Map(),
+    tutorActiveView: 'review',
+    tutorFloating: false,
+    // 仅当用户停留在底部时才跟随流式输出自动滚动
+    tutorStickBottom: true
 };
 
 // HTML 转义函数
@@ -572,14 +577,14 @@ function renderSolutionContent() {
 
         content.innerHTML = `
             <div style="margin-bottom: 16px;">
-                <div style="font-size: 12px; color: #858585; margin-bottom: 8px;">
-                    <span style="background: rgba(102,126,234,0.15); color: #a5b4fc; padding: 2px 8px; border-radius: 4px; margin-right: 8px;">${langLabel} 参考解法</span>
-                    <span style="color: #666;">以下是该题的参考解法</span>
+                <div style="font-size: 12px; color: var(--oj-solution-muted); margin-bottom: 8px;">
+                    <span style="background: rgba(102,126,234,0.15); color: var(--oj-solution-accent-text); padding: 2px 8px; border-radius: 4px; margin-right: 8px;">${langLabel} 参考解法</span>
+                    <span style="color: var(--oj-solution-muted);">以下是该题的参考解法</span>
                 </div>
-                <pre style="background: #1e1e1e; border: 1px solid #3c3c3c; border-radius: 6px; padding: 12px; font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.6; color: #d4d4d4; overflow-x: auto; white-space: pre-wrap; word-break: break-all;">${escapeHtml(solutionHtml)}</pre>
+                <pre style="background: var(--oj-solution-surface); border: 1px solid var(--oj-solution-border); border-radius: 6px; padding: 12px; font-family: 'Fira Code', monospace; font-size: 13px; line-height: 1.6; color: var(--oj-solution-text); overflow-x: auto; white-space: pre-wrap; word-break: break-all;">${escapeHtml(solutionHtml)}</pre>
                 <div style="margin-top: 12px; display: flex; gap: 8px;">
-                    <button onclick="copyReferenceSolution()" style="padding: 6px 12px; background: rgba(102,126,234,0.15); border: 1px solid rgba(102,126,234,0.3); border-radius: 4px; color: #a5b4fc; cursor: pointer; font-size: 12px;">📋 复制解法</button>
-                    <button onclick="applyReferenceSolution()" style="padding: 6px 12px; background: rgba(78,201,176,0.15); border: 1px solid rgba(78,201,176,0.3); border-radius: 4px; color: #4ec9b0; cursor: pointer; font-size: 12px;">✅ 应用到编辑器</button>
+                    <button onclick="copyReferenceSolution()" style="padding: 6px 12px; background: rgba(102,126,234,0.15); border: 1px solid rgba(102,126,234,0.3); border-radius: 4px; color: var(--oj-solution-accent-text); cursor: pointer; font-size: 12px;">📋 复制解法</button>
+                    <button onclick="applyReferenceSolution()" style="padding: 6px 12px; background: rgba(78,201,176,0.15); border: 1px solid rgba(78,201,176,0.3); border-radius: 4px; color: var(--oj-solution-success-text); cursor: pointer; font-size: 12px;">✅ 应用到编辑器</button>
                 </div>
             </div>
         `;
@@ -679,6 +684,7 @@ function selectProblem(problem) {
 
     OJState.currentProblem = problem;
     OJState.currentProblemId = problem.id;
+    renderTutorSession();
 
     const runButton = document.getElementById('ojRunBtn');
     const submitButton = document.getElementById('ojSubmitBtn');
@@ -935,10 +941,11 @@ function initOJControls() {
     document.getElementById('ojCopyBtn2')?.addEventListener('click', copyCode);
     document.getElementById('ojFullscreenCopyBtn')?.addEventListener('click', copyFullscreenCode);
 
-    // 全屏
-    document.getElementById('ojFullscreenBtn')?.addEventListener('click', enterFullscreen);
+    // 最右侧按钮切换浏览器全屏，编辑器内部全屏逻辑保持独立
+    document.getElementById('ojFullscreenBtn')?.addEventListener('click', toggleBrowserFullscreen);
     document.getElementById('ojFullscreenBtn2')?.addEventListener('click', enterFullscreen);
     document.getElementById('ojExitFullscreenBtn')?.addEventListener('click', exitFullscreen);
+    document.addEventListener('fullscreenchange', updateBrowserFullscreenButton);
 
     // 收藏、举报与历史版本
     document.getElementById('ojFavoriteBtn')?.addEventListener('click', toggleFavorite);
@@ -960,6 +967,7 @@ function initOJControls() {
     });
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
+        if (document.fullscreenElement) toggleBrowserFullscreen();
         closeReportModal();
         closeHistoryModal();
     });
@@ -991,27 +999,49 @@ function initStudyTools() {
     document.getElementById('ojTutorBtn')?.addEventListener('click', openTutorModal);
     document.getElementById('ojTutorCloseBtn')?.addEventListener('click', closeTutorModal);
     document.getElementById('ojTutorAskBtn')?.addEventListener('click', askTutor);
+    document.querySelectorAll('[data-tutor-view]').forEach(button => {
+        button.addEventListener('click', () => switchTutorView(button.dataset.tutorView));
+    });
+    document.getElementById('ojTutorQuestion')?.addEventListener('input', event => {
+        getTutorSession().question = event.target.value;
+    });
     document.getElementById('ojTutorClearBtn')?.addEventListener('click', () => {
-        document.getElementById('ojTutorAnswer').innerHTML = '';
-        document.getElementById('ojTutorError').textContent = '';
+        const session = getTutorSession();
+        session.answer = '';
+        session.error = '';
+        session.messages = [];
+        session.followUpDraft = '';
+        session.followUpActive = false;
+        renderTutorSession();
     });
-    document.getElementById('ojTutorModal')?.addEventListener('click', event => {
-        if (event.target === event.currentTarget) closeTutorModal();
+    document.getElementById('ojTutorFollowupBtn')?.addEventListener('click', sendTutorFollowUp);
+    document.getElementById('ojTutorFollowupInput')?.addEventListener('input', event => {
+        const state = getTutorViewState(getTutorSession(), OJState.tutorActiveView);
+        state.followUpDraft = event.target.value;
     });
+    document.getElementById('ojTutorFollowupInput')?.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || !event.ctrlKey) return;
+        event.preventDefault();
+        sendTutorFollowUp();
+    });
+    document.getElementById('ojTutorDockBtn')?.addEventListener('click', () => {
+        setTutorFloating(!OJState.tutorFloating);
+    });
+    // 用户手动向上滚动即停止自动跟随，滚回底部或发送新问题后再恢复
+    const tutorBody = document.querySelector('.oj-tutor-body');
+    tutorBody?.addEventListener('scroll', () => {
+        OJState.tutorStickBottom = tutorBody.scrollHeight - tutorBody.scrollTop - tutorBody.clientHeight <= 16;
+    }, { passive: true });
+    initTutorPanelMovement();
 
-    document.getElementById('ojComplexityBtn')?.addEventListener('click', openComplexityModal);
-    document.getElementById('ojComplexityCloseBtn')?.addEventListener('click', closeComplexityModal);
     document.getElementById('ojComplexityAnalyzeBtn')?.addEventListener('click', analyzeComplexity);
-    document.getElementById('ojComplexityModal')?.addEventListener('click', event => {
-        if (event.target === event.currentTarget) closeComplexityModal();
-    });
-
-    document.getElementById('ojAiGenBtn')?.addEventListener('click', openAiGenModal);
-    document.getElementById('ojAiGenCloseBtn')?.addEventListener('click', closeAiGenModal);
     document.getElementById('ojAiGenRunBtn')?.addEventListener('click', generateAiCode);
     document.getElementById('ojAiGenApplyBtn')?.addEventListener('click', applyAiGeneratedCode);
-    document.getElementById('ojAiGenModal')?.addEventListener('click', event => {
-        if (event.target === event.currentTarget) closeAiGenModal();
+    document.getElementById('ojAiGenMode')?.addEventListener('change', event => {
+        getTutorSession().generation.mode = event.target.value;
+    });
+    document.getElementById('ojAiGenDescription')?.addEventListener('input', event => {
+        getTutorSession().generation.description = event.target.value;
     });
 
     document.getElementById('ojAiTransformBtn')?.addEventListener('click', openAiTransformModal);
@@ -1026,8 +1056,6 @@ function initStudyTools() {
         if (event.key !== 'Escape') return;
         closeSubmissionHistoryModal();
         closeTutorModal();
-        closeComplexityModal();
-        closeAiGenModal();
         closeAiTransformModal();
     });
 }
@@ -1158,194 +1186,686 @@ function renderLineDiff(currentCode, oldCode) {
         <tbody>${body}</tbody></table>`;
 }
 
-function openTutorModal() {
+function getTutorSessionKey() {
     const problem = OJState.currentProblem;
+    return problem ? String(problem.databaseId || problem.id) : 'global';
+}
+
+function getTutorSession() {
+    const key = getTutorSessionKey();
+    if (!OJState.tutorSessions.has(key)) {
+        OJState.tutorSessions.set(key, {
+            question: '',
+            answer: '',
+            error: '',
+            loading: false,
+            messages: [],
+            followUpDraft: '',
+            followUpActive: false,
+            complexity: {
+                result: null,
+                streamText: '',
+                error: '',
+                loading: false,
+                messages: [],
+                followUpDraft: '',
+                followUpActive: false
+            },
+            generation: {
+                mode: 'new',
+                description: '',
+                code: '',
+                explanation: '',
+                complexity: '',
+                streamText: '',
+                error: '',
+                loading: false,
+                messages: [],
+                followUpDraft: '',
+                followUpActive: false
+            }
+        });
+    }
+    return OJState.tutorSessions.get(key);
+}
+
+function getTutorViewState(session, view) {
+    if (view === 'complexity') return session.complexity;
+    if (view === 'generate') return session.generation;
+    return session;
+}
+
+function buildTutorHistory(messages) {
+    return messages
+        .filter(message => !message.initial || message.role === 'assistant')
+        .filter(message => message.content && message.content.trim())
+        .map(message => ({ role: message.role, content: message.content }));
+}
+
+function renderTutorConversation(session) {
+    const containers = {
+        review: document.getElementById('ojReviewMessages'),
+        complexity: document.getElementById('ojComplexityMessages'),
+        generate: document.getElementById('ojGenerateMessages')
+    };
+    Object.entries(containers).forEach(([view, container]) => {
+        if (!container) return;
+        const state = getTutorViewState(session, view);
+        const messages = state.messages.filter(message => !message.initial);
+        container.innerHTML = messages.map((message, index) => {
+            const streaming = state.loading && state.followUpActive
+                && index === messages.length - 1 && message.role === 'assistant';
+            let content;
+            if (message.role === 'user') {
+                content = escapeHtml(message.content);
+            } else if (message.content) {
+                content = renderMarkdownSafe(message.content);
+            } else {
+                content = '<span class="oj-tool-empty">AI 正在组织回答...</span>';
+            }
+            return `<div class="oj-tutor-message ${message.role}">
+                <div class="oj-tutor-message-role">${message.role === 'user' ? '你' : 'AI 导师'}</div>
+                <div class="oj-tutor-message-content ${message.role === 'assistant' ? 'markdown-body' : ''}">${content}${streaming ? '<span class="oj-stream-cursor" aria-hidden="true">▍</span>' : ''}</div>
+            </div>`;
+        }).join('');
+    });
+
+    const state = getTutorViewState(session, OJState.tutorActiveView);
+    const composer = document.getElementById('ojTutorFollowup');
+    const input = document.getElementById('ojTutorFollowupInput');
+    const button = document.getElementById('ojTutorFollowupBtn');
+    if (!composer || !input || !button) return;
+    composer.hidden = !state.messages.some(message => message.role === 'assistant' && message.content.trim());
+    if (input.value !== state.followUpDraft) input.value = state.followUpDraft;
+    input.disabled = state.loading;
+    button.disabled = state.loading;
+    button.textContent = state.loading && state.followUpActive ? '回答中...' : '发送追问';
+    input.placeholder = OJState.tutorActiveView === 'generate'
+        ? '询问代码原理，或明确要求修改、补全、重写代码'
+        : '输入你对本次回答不理解或想继续了解的地方';
+}
+
+function shouldUpdateGeneratedCode(question) {
+    const text = question.trim();
+    if (/^(请)?(解释|说明|分析|为什么|怎么|如何)/.test(text)
+        && !/(帮我|直接|同时).{0,12}(修改|改一下|重写|修复|优化)/.test(text)) return false;
+    return /^(请|帮我|麻烦|直接|重新|继续|再)?\s*(修改|改一下|改成|改为|重写|补全|完善|修复|优化|调整|替换)/
+        .test(text)
+        || /(请|帮我|麻烦|直接|重新|继续).{0,12}(修改|改一下|改成|改为|重写|补全|完善|修复|优化|调整|替换)/.test(text)
+        || /(把|将).{0,24}(改成|改为|重写|修复|优化|调整|替换)/.test(text);
+}
+
+function updateTutorPanelMode() {
+    const dockButton = document.getElementById('ojTutorDockBtn');
+    const handle = document.getElementById('ojTutorDragHandle');
+    if (dockButton) {
+        dockButton.textContent = OJState.tutorFloating ? '停靠' : '浮动';
+        dockButton.title = OJState.tutorFloating ? '停靠到编辑器右侧' : '切换为浮动面板';
+    }
+    if (handle) handle.title = OJState.tutorFloating ? '按住标题栏拖动' : '按住拖动为浮动面板';
+}
+
+function switchTutorView(view) {
+    if (!['review', 'complexity', 'generate'].includes(view)) return;
+    OJState.tutorActiveView = view;
+    OJState.tutorStickBottom = true;
+    renderTutorSession();
+}
+
+function renderTutorSession() {
+    const session = getTutorSession();
+    const problem = OJState.currentProblem;
+    const question = document.getElementById('ojTutorQuestion');
+    const answer = document.getElementById('ojTutorAnswer');
+    const error = document.getElementById('ojTutorError');
+    const askButton = document.getElementById('ojTutorAskBtn');
+    const clearButton = document.getElementById('ojTutorClearBtn');
+    if (!question || !answer || !error || !askButton || !clearButton) return;
+
     document.getElementById('ojTutorProblem').textContent = problem ? `#${problem.id} ${problem.title}` : '';
-    document.getElementById('ojTutorError').textContent = '';
-    document.getElementById('ojTutorModal').classList.add('active');
-    document.getElementById('ojTutorModal').setAttribute('aria-hidden', 'false');
+    document.querySelectorAll('[data-tutor-view]').forEach(button => {
+        const active = button.dataset.tutorView === OJState.tutorActiveView;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+    });
+    document.querySelectorAll('[data-tutor-view-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.tutorViewPanel !== OJState.tutorActiveView;
+    });
+    document.querySelectorAll('[data-tutor-footer]').forEach(footer => {
+        footer.hidden = footer.dataset.tutorFooter !== OJState.tutorActiveView;
+    });
+
+    question.value = session.question;
+    const initialReviewLoading = session.loading && !session.followUpActive;
+    answer.innerHTML = initialReviewLoading && !session.answer
+        ? '<div class="oj-tool-empty">AI 正在评判你的代码...</div>'
+        : renderMarkdownSafe(session.answer) + (initialReviewLoading ? '<span class="oj-stream-cursor" aria-hidden="true">▍</span>' : '');
+    error.textContent = session.error;
+    askButton.disabled = session.loading;
+    askButton.textContent = initialReviewLoading ? '评判中...' : '评判当前代码';
+    clearButton.disabled = session.loading;
+    renderComplexitySession(session);
+    renderAiGenSession(session);
+    renderTutorConversation(session);
+    updateTutorPanelMode();
+    if (OJState.tutorStickBottom) {
+        const body = document.querySelector('.oj-tutor-body');
+        if (body) body.scrollTop = body.scrollHeight;
+    }
+}
+
+function openTutorModal() {
+    const modal = document.getElementById('ojTutorModal');
+    if (!modal) return;
+    renderTutorSession();
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    document.getElementById('ojTutorBtn')?.setAttribute('aria-expanded', 'true');
+    keepTutorPanelInViewport();
+    requestAnimationFrame(() => OJState.editor?.refresh());
 }
 
 function closeTutorModal() {
     const modal = document.getElementById('ojTutorModal');
     if (!modal) return;
+    const tutorButton = document.getElementById('ojTutorBtn');
+    getTutorSession().question = document.getElementById('ojTutorQuestion').value;
+    if (modal.contains(document.activeElement)) tutorButton?.focus({ preventScroll: true });
     modal.classList.remove('active');
     modal.setAttribute('aria-hidden', 'true');
+    tutorButton?.setAttribute('aria-expanded', 'false');
+    requestAnimationFrame(() => OJState.editor?.refresh());
+}
+
+function setTutorFloating(floating) {
+    const panel = document.getElementById('ojTutorModal');
+    if (!panel) return;
+    if (floating) {
+        const rect = panel.getBoundingClientRect();
+        const width = Math.min(400, window.innerWidth - 24);
+        const height = Math.min(640, window.innerHeight - 24);
+        const left = Math.min(Math.max(rect.left || window.innerWidth - width - 24, 8), Math.max(8, window.innerWidth - width - 8));
+        const top = Math.min(Math.max(rect.top || 64, 8), Math.max(8, window.innerHeight - height - 8));
+        OJState.tutorFloating = true;
+        panel.classList.remove('docked');
+        panel.classList.add('floating');
+        panel.style.width = `${width}px`;
+        panel.style.height = `${height}px`;
+        panel.style.left = `${left}px`;
+        panel.style.top = `${top}px`;
+        panel.style.right = 'auto';
+        panel.style.bottom = 'auto';
+    } else {
+        OJState.tutorFloating = false;
+        panel.classList.remove('floating');
+        panel.classList.add('docked');
+        ['left', 'top', 'right', 'bottom', 'width', 'height'].forEach(property => panel.style.removeProperty(property));
+    }
+    updateTutorPanelMode();
+    keepTutorPanelInViewport();
+    requestAnimationFrame(() => OJState.editor?.refresh());
+}
+
+function keepTutorPanelInViewport() {
+    const panel = document.getElementById('ojTutorModal');
+    if (!panel || !OJState.tutorFloating || !panel.classList.contains('active')) return;
+    const rect = panel.getBoundingClientRect();
+    const width = Math.min(rect.width, Math.max(240, window.innerWidth - 16));
+    const height = Math.min(rect.height, Math.max(280, window.innerHeight - 16));
+    panel.style.width = `${width}px`;
+    panel.style.height = `${height}px`;
+    const left = Math.min(Math.max(rect.left, 8), Math.max(8, window.innerWidth - width - 8));
+    const top = Math.min(Math.max(rect.top, 8), Math.max(8, window.innerHeight - height - 8));
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+}
+
+function initTutorPanelMovement() {
+    const handle = document.getElementById('ojTutorDragHandle');
+    const panel = document.getElementById('ojTutorModal');
+    if (!handle || !panel) return;
+    let drag = null;
+
+    handle.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || event.target.closest('button, input, textarea, select') || !panel.classList.contains('active')) return;
+        if (!OJState.tutorFloating) setTutorFloating(true);
+        const rect = panel.getBoundingClientRect();
+        drag = { pointerId: event.pointerId, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
+        handle.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    });
+    handle.addEventListener('pointermove', event => {
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        const left = Math.min(Math.max(event.clientX - drag.offsetX, 8), Math.max(8, window.innerWidth - panel.offsetWidth - 8));
+        const top = Math.min(Math.max(event.clientY - drag.offsetY, 8), Math.max(8, window.innerHeight - panel.offsetHeight - 8));
+        panel.style.left = `${left}px`;
+        panel.style.top = `${top}px`;
+        event.preventDefault();
+    });
+    const stopDrag = event => {
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        drag = null;
+        if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    };
+    handle.addEventListener('pointerup', stopDrag);
+    handle.addEventListener('pointercancel', stopDrag);
+
+    let resize = null;
+    panel.querySelectorAll('[data-tutor-resize]').forEach(resizeHandle => {
+        const direction = resizeHandle.getAttribute('data-tutor-resize');
+        resizeHandle.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || !OJState.tutorFloating || !panel.classList.contains('active')) return;
+            const rect = panel.getBoundingClientRect();
+            resize = {
+                pointerId: event.pointerId,
+                direction,
+                startX: event.clientX,
+                startY: event.clientY,
+                left: rect.left,
+                top: rect.top,
+                width: rect.width,
+                height: rect.height,
+                bodyCursor: document.body.style.cursor,
+                bodyUserSelect: document.body.style.userSelect
+            };
+            resizeHandle.setPointerCapture(event.pointerId);
+            document.body.style.cursor = direction === 'right' ? 'ew-resize' : direction === 'bottom' ? 'ns-resize' : 'nwse-resize';
+            document.body.style.userSelect = 'none';
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        resizeHandle.addEventListener('pointermove', event => {
+            if (!resize || resize.pointerId !== event.pointerId) return;
+            if (resize.direction === 'right' || resize.direction === 'corner') {
+                const maxWidth = Math.max(240, window.innerWidth - resize.left - 8);
+                const minWidth = Math.min(320, maxWidth);
+                const width = Math.min(Math.max(resize.width + event.clientX - resize.startX, minWidth), maxWidth);
+                panel.style.width = `${Math.round(width)}px`;
+            }
+            if (resize.direction === 'bottom' || resize.direction === 'corner') {
+                const maxHeight = Math.max(280, window.innerHeight - resize.top - 8);
+                const minHeight = Math.min(360, maxHeight);
+                const height = Math.min(Math.max(resize.height + event.clientY - resize.startY, minHeight), maxHeight);
+                panel.style.height = `${Math.round(height)}px`;
+            }
+            event.preventDefault();
+        });
+        const stopResize = event => {
+            if (!resize || resize.pointerId !== event.pointerId) return;
+            document.body.style.cursor = resize.bodyCursor;
+            document.body.style.userSelect = resize.bodyUserSelect;
+            resize = null;
+            if (resizeHandle.hasPointerCapture(event.pointerId)) resizeHandle.releasePointerCapture(event.pointerId);
+        };
+        resizeHandle.addEventListener('pointerup', stopResize);
+        resizeHandle.addEventListener('pointercancel', stopResize);
+    });
+
+    window.addEventListener('resize', keepTutorPanelInViewport);
 }
 
 async function askTutor() {
-    const button = document.getElementById('ojTutorAskBtn');
-    const answer = document.getElementById('ojTutorAnswer');
-    const error = document.getElementById('ojTutorError');
+    const sessionKey = getTutorSessionKey();
+    const session = getTutorSession();
     const code = OJState.editor.getValue();
     if (!code || !code.trim()) {
-        error.textContent = '请先在编辑器中编写代码';
+        session.error = '请先在编辑器中编写代码';
+        renderTutorSession();
         return;
     }
-    button.disabled = true;
-    button.textContent = '分析中...';
-    error.textContent = '';
-    answer.innerHTML = '<span style="color:#858585;">AI 正在分析你的代码...</span>';
+    const problem = OJState.currentProblem;
+    session.question = document.getElementById('ojTutorQuestion').value;
+    session.answer = '';
+    session.error = '';
+    session.loading = true;
+    OJState.tutorStickBottom = true;
+    session.followUpActive = false;
+    session.followUpDraft = '';
+    const initialAnswer = { role: 'assistant', content: '', initial: true };
+    session.messages = [
+        { role: 'user', content: session.question.trim() || '请评判当前代码', initial: true },
+        initialAnswer
+    ];
+    const renderer = createTutorStreamRenderer(sessionKey);
+    renderTutorSession();
     try {
-        const problem = OJState.currentProblem;
-        const result = await requestProblemTool('/study/ai/tutor', {
-            method: 'POST',
-            body: {
-                problemId: problem && problem.databaseId ? problem.databaseId : null,
-                code: code,
-                language: OJState.currentLanguage,
-                question: document.getElementById('ojTutorQuestion').value.trim()
-            }
+        const data = await requestProblemToolStream('/study/ai/tutor/stream', {
+            problemId: problem && problem.databaseId ? problem.databaseId : null,
+            code: code,
+            language: OJState.currentLanguage,
+            question: session.question.trim()
+        }, delta => {
+            session.answer += delta;
+            initialAnswer.content = session.answer;
+            renderer.schedule();
         });
-        answer.innerHTML = renderMarkdownSafe(result.data && result.data.content);
+        session.answer = String(data.content || session.answer).trim();
+        initialAnswer.content = session.answer;
     } catch (e) {
-        answer.innerHTML = '';
-        error.textContent = e.message;
+        session.error = e.message;
     } finally {
-        button.disabled = false;
-        button.textContent = '询问 AI 导师';
+        session.loading = false;
+        session.followUpActive = false;
+        renderer.flush();
     }
 }
 
-function openComplexityModal() {
-    const problem = OJState.currentProblem;
-    document.getElementById('ojComplexityProblem').textContent = problem ? `#${problem.id} ${problem.title}` : '';
-    document.getElementById('ojComplexityError').textContent = '';
-    document.getElementById('ojComplexityModal').classList.add('active');
-    document.getElementById('ojComplexityModal').setAttribute('aria-hidden', 'false');
-}
-
-function closeComplexityModal() {
-    const modal = document.getElementById('ojComplexityModal');
-    if (!modal) return;
-    modal.classList.remove('active');
-    modal.setAttribute('aria-hidden', 'true');
-}
-
-async function analyzeComplexity() {
+function renderComplexitySession(session) {
+    const state = session.complexity;
     const button = document.getElementById('ojComplexityAnalyzeBtn');
     const container = document.getElementById('ojComplexityResult');
     const error = document.getElementById('ojComplexityError');
+    if (!button || !container || !error) return;
+
+    const initialLoading = state.loading && !state.followUpActive;
+    const result = state.result || (state.streamText ? parseComplexityStreamText(state.streamText) : null);
+    container.innerHTML = result
+        ? renderComplexityResult(result, initialLoading)
+            + (initialLoading ? '<span class="oj-stream-cursor" aria-hidden="true">▍</span>' : '')
+        : initialLoading
+            ? '<div class="oj-tool-empty">AI 正在分析复杂度...</div>'
+            : state.error && !state.messages.length
+                ? '<div class="oj-tool-empty">分析失败</div>'
+                : '<div class="oj-tool-empty">点击下方按钮分析当前编辑器中的代码</div>';
+    error.textContent = state.error;
+    button.disabled = state.loading;
+    button.textContent = initialLoading ? '分析中...' : '开始分析';
+}
+
+function parseComplexityStreamText(content) {
+    const normalized = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    const extractMetric = label => {
+        const match = new RegExp(`^[ \\t]*(?:[#*]+[ \\t]*)?${label}[ \\t]*[：:][ \\t]*([^\\n]+)`, 'm').exec(normalized);
+        return match ? match[1].replace(/^[*_\s]+|[*_\s]+$/g, '') : '';
+    };
+    const timeComplexity = extractMetric('时间复杂度');
+    const spaceComplexity = extractMetric('空间复杂度');
+    let suggestions = extractTutorMarkdownSection(normalized, '优化建议').trim();
+    const riskCases = extractTutorMarkdownSection(normalized, '风险场景').split('\n')
+        .map(line => line.trim().replace(/^([-*+]\s+|\d+[.、)]\s*)/, '').trim())
+        .filter(Boolean);
+    if (!timeComplexity && !spaceComplexity && !suggestions && !riskCases.length) {
+        suggestions = normalized;
+    }
+    return { timeComplexity, spaceComplexity, suggestions, riskCases };
+}
+
+function renderComplexityResult(data, streaming = false) {
+    const risks = Array.isArray(data.riskCases) ? data.riskCases : [];
+    const suggestions = String(data.suggestions || '').trim();
+    const emptySuggestions = streaming ? '正在生成优化建议...' : '未检测到需要补充的优化建议。';
+    return `
+        <div class="oj-complexity-metrics">
+            <div class="oj-complexity-metric">
+                <div class="oj-complexity-metric-label">时间复杂度</div>
+                <div class="oj-complexity-metric-value time">${escapeHtml(data.timeComplexity || '--')}</div>
+            </div>
+            <div class="oj-complexity-metric">
+                <div class="oj-complexity-metric-label">空间复杂度</div>
+                <div class="oj-complexity-metric-value space">${escapeHtml(data.spaceComplexity || '--')}</div>
+            </div>
+        </div>
+        <section class="oj-complexity-section">
+            <h4 class="oj-complexity-section-title">优化建议</h4>
+            <div class="oj-complexity-suggestions markdown-body">${suggestions ? renderMarkdownSafe(suggestions) : `<p>${emptySuggestions}</p>`}</div>
+        </section>
+        ${risks.length ? `<section class="oj-complexity-section oj-complexity-risks"><h4 class="oj-complexity-section-title">风险场景</h4><ul class="oj-complexity-risk-list">${risks.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul></section>` : ''}
+    `;
+}
+
+async function analyzeComplexity() {
+    const sessionKey = getTutorSessionKey();
+    const state = getTutorSession().complexity;
     const code = OJState.editor.getValue();
     if (!code || !code.trim()) {
-        error.textContent = '请先在编辑器中编写代码';
+        state.error = '请先在编辑器中编写代码';
+        renderTutorSession();
         return;
     }
-    button.disabled = true;
-    button.textContent = '分析中...';
-    error.textContent = '';
-    container.innerHTML = '<div class="oj-tool-empty">AI 正在分析复杂度...</div>';
+    const problem = OJState.currentProblem;
+    state.result = null;
+    state.streamText = '';
+    state.error = '';
+    state.loading = true;
+    OJState.tutorStickBottom = true;
+    state.followUpActive = false;
+    state.followUpDraft = '';
+    const initialAnswer = { role: 'assistant', content: '', initial: true };
+    state.messages = [
+        { role: 'user', content: '请分析当前代码的复杂度', initial: true },
+        initialAnswer
+    ];
+    const renderer = createTutorStreamRenderer(sessionKey);
+    renderTutorSession();
     try {
-        const problem = OJState.currentProblem;
-        const result = await requestProblemTool('/study/ai/complexity', {
-            method: 'POST',
-            body: {
-                problemId: problem && problem.databaseId ? problem.databaseId : null,
-                code: code,
-                language: OJState.currentLanguage
-            }
+        state.result = await requestProblemToolStream('/study/ai/complexity/stream', {
+            problemId: problem && problem.databaseId ? problem.databaseId : null,
+            code: code,
+            language: OJState.currentLanguage
+        }, delta => {
+            state.streamText += delta;
+            initialAnswer.content = state.streamText;
+            renderer.schedule();
         });
-        const data = result.data || {};
-        const risks = Array.isArray(data.riskCases) ? data.riskCases : [];
-        container.innerHTML = `
-            <div style="display:flex;gap:24px;margin-bottom:12px;">
-                <div><div style="font-size:11px;color:#858585;">时间复杂度</div><div style="font-size:20px;font-weight:700;color:#4ec9b0;">${escapeHtml(data.timeComplexity || '--')}</div></div>
-                <div><div style="font-size:11px;color:#858585;">空间复杂度</div><div style="font-size:20px;font-weight:700;color:#9cdcfe;">${escapeHtml(data.spaceComplexity || '--')}</div></div>
-            </div>
-            <div style="font-size:13px;line-height:1.7;color:#d4d4d4;">${renderMarkdownSafe(data.suggestions || '')}</div>
-            ${risks.length ? `<div style="margin-top:10px;"><div style="font-size:12px;color:#858585;margin-bottom:4px;">风险场景</div><ul style="margin:0;padding-left:18px;font-size:12px;color:#f48771;">${risks.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul></div>` : ''}
-        `;
     } catch (e) {
-        container.innerHTML = '<div class="oj-tool-empty">分析失败</div>';
-        error.textContent = e.message;
+        state.error = e.message;
     } finally {
-        button.disabled = false;
-        button.textContent = '开始分析';
+        state.loading = false;
+        state.followUpActive = false;
+        renderer.flush();
     }
 }
 
-// ==================== AI 生成代码 / 代码互译 ====================
-function openAiGenModal() {
-    const problem = OJState.currentProblem;
-    document.getElementById('ojAiGenProblem').textContent = problem
-        ? `#${problem.id} ${problem.title}`
-        : '未选择题目（可在下方填写需求描述）';
-    document.getElementById('ojAiGenError').textContent = '';
-    const modeSelect = document.getElementById('ojAiGenMode');
-    const hasCode = !!(OJState.editor && OJState.editor.getValue().trim());
-    if (modeSelect && !hasCode && modeSelect.value === 'complete') modeSelect.value = 'new';
-    OJState.aiGeneratedCode = '';
-    document.getElementById('ojAiGenApplyBtn').disabled = true;
-    document.getElementById('ojAiGenResult').innerHTML = '';
-    document.getElementById('ojAiGenModal').classList.add('active');
-    document.getElementById('ojAiGenModal').setAttribute('aria-hidden', 'false');
+// ==================== AI 生成代码 ====================
+function parseAiGenerationStream(content) {
+    const normalized = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const explanation = extractTutorMarkdownSection(normalized, '思路说明').trim();
+    const complexity = extractTutorMarkdownSection(normalized, '复杂度').trim();
+    const heading = /^[ \t]*#{1,6}[ \t]*完整代码[ \t]*$/m.exec(normalized);
+    const codeSection = heading ? normalized.slice(heading.index + heading[0].length) : '';
+    const fenceStart = codeSection.indexOf('```');
+    const codeStart = fenceStart < 0 ? -1 : codeSection.indexOf('\n', fenceStart);
+    let code = '';
+    if (codeStart >= 0) {
+        const codeContent = codeSection.slice(codeStart + 1);
+        const fenceEnd = codeContent.indexOf('```');
+        code = fenceEnd < 0 ? codeContent : codeContent.slice(0, fenceEnd);
+    }
+    return { explanation, complexity, code };
 }
 
-function closeAiGenModal() {
-    const modal = document.getElementById('ojAiGenModal');
-    if (!modal) return;
-    modal.classList.remove('active');
-    modal.setAttribute('aria-hidden', 'true');
-}
-
-async function generateAiCode() {
+function renderAiGenSession(session) {
+    const state = session.generation;
     const button = document.getElementById('ojAiGenRunBtn');
     const resultBox = document.getElementById('ojAiGenResult');
     const error = document.getElementById('ojAiGenError');
     const applyBtn = document.getElementById('ojAiGenApplyBtn');
-    const description = document.getElementById('ojAiGenDescription').value.trim();
-    const mode = document.getElementById('ojAiGenMode').value;
+    const modeSelect = document.getElementById('ojAiGenMode');
+    const descriptionInput = document.getElementById('ojAiGenDescription');
+    if (!button || !resultBox || !error || !applyBtn || !modeSelect || !descriptionInput) return;
+
+    modeSelect.value = state.mode;
+    descriptionInput.value = state.description;
+    const initialLoading = state.loading && !state.followUpActive;
+    const partial = !state.code && state.streamText ? parseAiGenerationStream(state.streamText) : null;
+    const displayState = partial ? { ...state, ...partial } : state;
+    const hasContent = displayState.explanation || displayState.complexity || displayState.code;
+    resultBox.innerHTML = hasContent
+        ? renderAiGenResult(displayState)
+            + (initialLoading ? '<span class="oj-stream-cursor" aria-hidden="true">▍</span>' : '')
+        : initialLoading
+            ? '<div class="oj-tool-empty">AI 正在生成代码，请稍候...</div>'
+            : state.error
+                ? '<div class="oj-tool-empty">生成失败</div>'
+                : '';
+    error.textContent = state.error;
+    applyBtn.disabled = state.loading || !state.code;
+    button.disabled = state.loading;
+    button.textContent = initialLoading ? '生成中...' : '开始生成';
+}
+
+function renderAiGenResult(state) {
+    const explanation = state.explanation
+        ? `<div class="oj-ai-gen-explanation markdown-body">${renderMarkdownSafe(state.explanation)}</div>`
+        : '';
+    const complexity = state.complexity
+        ? `<div class="oj-ai-gen-complexity">复杂度：${escapeHtml(state.complexity)}</div>`
+        : '';
+    const codeBlock = state.code
+        ? `<pre class="oj-ai-gen-code">${escapeHtml(state.code)}</pre>`
+        : '';
+    return explanation + complexity + codeBlock;
+}
+
+async function generateAiCode() {
+    const sessionKey = getTutorSessionKey();
+    const state = getTutorSession().generation;
+    state.mode = document.getElementById('ojAiGenMode').value;
+    state.description = document.getElementById('ojAiGenDescription').value;
+    const description = state.description.trim();
     const problem = OJState.currentProblem;
     const problemId = problem && problem.databaseId ? problem.databaseId : null;
 
     if (!problemId && !description) {
-        error.textContent = '请先打开一道题目，或填写需求描述';
+        state.error = '请先打开一道题目，或填写需求描述';
+        renderTutorSession();
         return;
     }
-    button.disabled = true;
-    button.textContent = '生成中...';
-    error.textContent = '';
-    applyBtn.disabled = true;
-    resultBox.innerHTML = '<div class="oj-tool-empty">AI 正在生成代码，请稍候...</div>';
+    state.code = '';
+    state.explanation = '';
+    state.complexity = '';
+    state.streamText = '';
+    state.error = '';
+    state.loading = true;
+    OJState.tutorStickBottom = true;
+    state.followUpActive = false;
+    state.followUpDraft = '';
+    const initialAnswer = { role: 'assistant', content: '', initial: true };
+    state.messages = [
+        { role: 'user', content: description || (state.mode === 'complete' ? '请补全当前代码' : '请生成当前题目的完整代码'), initial: true },
+        initialAnswer
+    ];
+    const renderer = createTutorStreamRenderer(sessionKey);
+    renderTutorSession();
     try {
-        const result = await requestProblemTool('/ai/code/generate', {
-            method: 'POST',
-            body: {
-                problemId: problemId,
-                language: OJState.currentLanguage,
-                description: description,
-                currentCode: OJState.editor.getValue(),
-                mode: description ? 'describe' : mode
-            }
+        const data = await requestProblemToolStream('/ai/code/generate/stream', {
+            problemId: problemId,
+            language: OJState.currentLanguage,
+            description: description,
+            currentCode: OJState.editor.getValue(),
+            mode: description ? 'describe' : state.mode
+        }, delta => {
+            state.streamText += delta;
+            initialAnswer.content = state.streamText;
+            renderer.schedule();
         });
-        const data = result.data || {};
-        OJState.aiGeneratedCode = data.code || '';
-        applyBtn.disabled = !OJState.aiGeneratedCode;
-        const explanation = data.explanation ? `<div style="margin-bottom:8px;">${renderMarkdownSafe(data.explanation)}</div>` : '';
-        const complexity = data.complexity
-            ? `<div style="color:#858585;font-size:12px;margin-bottom:8px;">复杂度：${escapeHtml(data.complexity)}</div>`
-            : '';
-        const codeBlock = data.code
-            ? `<pre style="background:#1e1e1e;border:1px solid #3c3c3c;border-radius:8px;padding:12px;overflow:auto;font-family:'Fira Code',monospace;font-size:12.5px;line-height:1.6;white-space:pre;">${escapeHtml(data.code)}</pre>`
-            : '';
-        resultBox.innerHTML = explanation + complexity + codeBlock;
+        state.code = data.code || '';
+        state.explanation = data.explanation || '';
+        state.complexity = data.complexity || '';
     } catch (e) {
-        resultBox.innerHTML = '';
-        error.textContent = e.message;
+        state.error = e.message;
     } finally {
-        button.disabled = false;
-        button.textContent = '开始生成';
+        state.loading = false;
+        state.followUpActive = false;
+        renderer.flush();
+    }
+}
+
+async function sendTutorFollowUp() {
+    const input = document.getElementById('ojTutorFollowupInput');
+    if (!input) return;
+    const followUp = input.value.trim();
+    if (!followUp) {
+        showToast('请输入追问内容');
+        input.focus();
+        return;
+    }
+
+    const sessionKey = getTutorSessionKey();
+    const session = getTutorSession();
+    const view = OJState.tutorActiveView;
+    const state = getTutorViewState(session, view);
+    if (state.loading || !state.messages.length) return;
+    const history = buildTutorHistory(state.messages);
+    if (!history.some(message => message.role === 'assistant')) {
+        showToast('请先获得 AI 回答后再追问');
+        return;
+    }
+
+    const problem = OJState.currentProblem;
+    const problemId = problem && problem.databaseId ? problem.databaseId : null;
+    const language = OJState.currentLanguage;
+    const updateCode = view === 'generate' && shouldUpdateGeneratedCode(followUp);
+    let path;
+    let body;
+    if (view === 'generate') {
+        path = '/ai/code/generate/stream';
+        body = {
+            problemId,
+            language,
+            description: state.description.trim(),
+            currentCode: state.code || OJState.editor.getValue(),
+            mode: state.mode,
+            followUp,
+            history,
+            updateCode
+        };
+    } else {
+        const code = OJState.editor.getValue();
+        if (!code || !code.trim()) {
+            state.error = '请先在编辑器中编写代码';
+            renderTutorSession();
+            return;
+        }
+        path = view === 'complexity' ? '/study/ai/complexity/stream' : '/study/ai/tutor/stream';
+        body = { problemId, code, language, followUp, history };
+        if (view === 'review') body.question = session.question.trim();
+    }
+
+    state.error = '';
+    state.loading = true;
+    state.followUpActive = true;
+    OJState.tutorStickBottom = true;
+    state.followUpDraft = '';
+    const assistantMessage = { role: 'assistant', content: '' };
+    state.messages.push({ role: 'user', content: followUp }, assistantMessage);
+    const renderer = createTutorStreamRenderer(sessionKey);
+    renderTutorSession();
+    try {
+        const data = await requestProblemToolStream(path, body, delta => {
+            assistantMessage.content += delta;
+            renderer.schedule();
+        });
+        if (view === 'generate' && updateCode) {
+            if (!data.code) throw new Error('AI 未返回完整代码，当前代码保持不变');
+            state.code = String(data.code);
+            state.explanation = String(data.explanation || '');
+            state.complexity = String(data.complexity || '');
+            state.streamText = assistantMessage.content;
+        } else {
+            assistantMessage.content = String(data.content || assistantMessage.content).trim();
+        }
+    } catch (e) {
+        state.error = e.message;
+    } finally {
+        state.loading = false;
+        state.followUpActive = false;
+        renderer.flush();
     }
 }
 
 function applyAiGeneratedCode() {
-    const code = OJState.aiGeneratedCode;
-    if (!code) {
-        showToast('还没有生成代码');
+    const state = getTutorSession().generation;
+    if (state.loading) {
+        showToast('请等待代码完整生成');
         return;
     }
-    applyCodeToEditor(code);
-    closeAiGenModal();
+    if (!state.code) {
+        showToast(state.error || '还没有生成代码');
+        return;
+    }
+    applyCodeToEditor(state.code);
+    closeTutorModal();
     showToast('AI 代码已插入编辑器');
 }
 
@@ -1485,6 +2005,34 @@ function copyCode() {
 function copyFullscreenCode() {
     const code = OJState.fullscreenEditor.getValue();
     navigator.clipboard.writeText(code).then(() => showToast('代码已复制')).catch(() => showToast('复制失败'));
+}
+
+// 切换浏览器原生全屏，效果与 F11 一致
+async function toggleBrowserFullscreen() {
+    try {
+        if (document.fullscreenElement) {
+            await document.exitFullscreen();
+        } else if (document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+        } else {
+            showToast('当前浏览器不支持全屏模式，请使用 F11');
+        }
+    } catch (error) {
+        console.error('浏览器全屏切换失败:', error);
+        showToast('浏览器拒绝了全屏请求，请使用 F11');
+    }
+}
+
+function updateBrowserFullscreenButton() {
+    const button = document.getElementById('ojFullscreenBtn');
+    if (!button) return;
+    const isBrowserFullscreen = Boolean(document.fullscreenElement);
+    const label = isBrowserFullscreen ? '退出浏览器全屏（Esc）' : '进入浏览器全屏（F11 同效）';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(isBrowserFullscreen));
+    if (OJState.editor) OJState.editor.refresh();
+    if (OJState.fullscreenEditor) OJState.fullscreenEditor.refresh();
 }
 
 // 进入全屏
@@ -1857,6 +2405,95 @@ async function requestProblemTool(path, options = {}) {
         throw new Error(result.message || (response.status === 401 ? '请先登录后再操作' : `请求失败（${response.status}）`));
     }
     return result;
+}
+
+async function requestProblemToolStream(path, body, onDelta) {
+    const curUser = getCurrentUser();
+    const response = await fetch(`${API_BASE}${path}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+            'X-User-Id': String(curUser.id),
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream'
+        },
+        body: JSON.stringify(body)
+    });
+    const contentType = response.headers.get('content-type') || '';
+    if (!response.ok || !contentType.includes('text/event-stream')) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || result.error
+            || (response.status === 401 ? '请先登录后再操作' : `请求失败（${response.status}）`));
+    }
+    if (!response.body) throw new Error('当前浏览器不支持流式响应');
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let completed = false;
+    let finalData = {};
+    const consumeLine = rawLine => {
+        const line = rawLine.replace(/\r$/, '');
+        if (!line.startsWith('data:')) return;
+        const data = line.slice(5).trim();
+        if (!data) return;
+        let event;
+        try { event = JSON.parse(data); } catch (e) { return; }
+        if (event.error) throw new Error(event.error);
+        if (event.done) {
+            completed = true;
+            finalData = event.data || {};
+            return;
+        }
+        if (typeof event.d === 'string') onDelta(event.d);
+    };
+
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            let newlineIndex;
+            while ((newlineIndex = buffer.indexOf('\n')) >= 0) {
+                const line = buffer.slice(0, newlineIndex);
+                buffer = buffer.slice(newlineIndex + 1);
+                consumeLine(line);
+            }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) consumeLine(buffer);
+    } catch (error) {
+        await reader.cancel().catch(() => {});
+        throw error;
+    }
+    if (!completed) throw new Error('AI 响应中断，请重新生成');
+    return finalData;
+}
+
+function createTutorStreamRenderer(sessionKey) {
+    let timer = null;
+    const flush = () => {
+        timer = null;
+        if (getTutorSessionKey() !== sessionKey) return;
+        renderTutorSession();
+    };
+    return {
+        schedule() {
+            if (timer === null) timer = setTimeout(flush, 50);
+        },
+        flush() {
+            if (timer !== null) clearTimeout(timer);
+            flush();
+        }
+    };
+}
+
+function extractTutorMarkdownSection(content, title) {
+    const heading = new RegExp(`^[ \\t]*#{1,6}[ \\t]*${title}[ \\t]*$`, 'm').exec(content);
+    if (!heading) return '';
+    const rest = content.slice(heading.index + heading[0].length).replace(/^\n/, '');
+    const next = /^[ \t]*#{1,6}[ \t]+[^\n]+$/m.exec(rest);
+    return next ? rest.slice(0, next.index) : rest;
 }
 
 function currentDatabaseProblemId() {
