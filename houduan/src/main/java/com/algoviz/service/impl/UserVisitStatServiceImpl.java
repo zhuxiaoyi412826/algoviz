@@ -28,26 +28,33 @@ public class UserVisitStatServiceImpl implements UserVisitStatService {
             return false;
         }
         String m = module.toLowerCase();
-        boolean valid;
+        Date today = Date.valueOf(LocalDate.now());
+        // 匿名访客（userId 为 null）只累计全局与当日访问量，不写个人统计行
+        boolean hasUser = userId != null;
         switch (m) {
-            case "ds":   userVisitStatMapper.recordDsVisit(userId);   valid = true; break;
-            case "algo": userVisitStatMapper.recordAlgoVisit(userId); valid = true; break;
-            case "oj":   userVisitStatMapper.recordOjVisit(userId);   valid = true; break;
-            case "ai":   userVisitStatMapper.recordAiVisit(userId);   valid = true; break;
-            default:     valid = false; break;
+            case "ds":
+                if (hasUser) userVisitStatMapper.recordDsVisit(userId);
+                statAccumulatorMapper.incTotalDs();
+                statAccumulatorMapper.incDailyDs(today);
+                return true;
+            case "algo":
+                if (hasUser) userVisitStatMapper.recordAlgoVisit(userId);
+                statAccumulatorMapper.incTotalAlgo();
+                statAccumulatorMapper.incDailyAlgo(today);
+                return true;
+            case "oj":
+                if (hasUser) userVisitStatMapper.recordOjVisit(userId);
+                statAccumulatorMapper.incTotalOj();
+                statAccumulatorMapper.incDailyOj(today);
+                return true;
+            case "ai":
+                if (hasUser) userVisitStatMapper.recordAiVisit(userId);
+                statAccumulatorMapper.incTotalAi();
+                statAccumulatorMapper.incDailyAi(today);
+                return true;
+            default:
+                return false;
         }
-        if (valid) {
-            // 写时累加：全量 stat_total +1（单行原子） 且 当日 stat_daily +1（同一事务，与 per-user 自增同生共死）
-            Date today = Date.valueOf(LocalDate.now());
-            switch (m) {
-                case "ds":   statAccumulatorMapper.incTotalDs();  statAccumulatorMapper.incDailyDs(today);  break;
-                case "algo": statAccumulatorMapper.incTotalAlgo(); statAccumulatorMapper.incDailyAlgo(today); break;
-                case "oj":   statAccumulatorMapper.incTotalOj();  statAccumulatorMapper.incDailyOj(today);  break;
-                case "ai":   statAccumulatorMapper.incTotalAi();  statAccumulatorMapper.incDailyAi(today);  break;
-                default: break;
-            }
-        }
-        return valid;
     }
 
     @Override

@@ -14,7 +14,7 @@ import java.sql.Date;
  * 设计动机：把 Dashboard / 用户总数等「读时全表 COUNT/SUM」改为「写时累加」，
  * 读时仅 1~2 行主键查询。命中规则：
  *  - stat_total.total_users：有效用户(user.is_deleted=0)实时计数，注册 +1 / 后台删除 -1，每日校准兜底
- *  - stat_total.total_*：模块访问/AI 对话累计事件；用户被删除时按其在 stat 行的累计贡献扣减
+ *  - stat_total.total_*：模块访问/AI 对话累计事件（含匿名访客）；用户被删除时按其在 stat 行的累计贡献扣减
  *  - stat_daily：自然日事件计数（ds/algo/oj/ai），只增不删，不做历史回填
  * 全部用 INSERT...ON DUPLICATE KEY UPDATE 原子自增，无读-改-写竞态
  */
@@ -61,13 +61,12 @@ public interface StatAccumulatorMapper {
     int decByUserDelete(@Param("ds") long ds, @Param("algo") long algo,
                         @Param("oj") long oj, @Param("ai") long ai);
 
-    /** 每日 03:10 校准 stat_total（防写时累加漂移；以 user_visit_stat is_deleted=0 为唯一真源） */
+    /**
+     * 每日 03:10 校准 stat_total.total_users（防写时累加漂移；以 user_visit_stat is_deleted=0 为唯一真源）
+     * 模块访问量包含匿名访客（无个人统计行），无法由 user_visit_stat 复原，作为纯事件累计只增不减，不参与校准
+     */
     @Update("UPDATE stat_total SET " +
             "total_users = (SELECT COUNT(*) FROM user_visit_stat WHERE is_deleted = 0), " +
-            "total_ds_visits = (SELECT IFNULL(SUM(ds_visits), 0) FROM user_visit_stat WHERE is_deleted = 0), " +
-            "total_algo_visits = (SELECT IFNULL(SUM(algo_visits), 0) FROM user_visit_stat WHERE is_deleted = 0), " +
-            "total_oj_visits = (SELECT IFNULL(SUM(oj_visits), 0) FROM user_visit_stat WHERE is_deleted = 0), " +
-            "total_ai_dialogues = (SELECT IFNULL(SUM(ai_dialogues), 0) FROM user_visit_stat WHERE is_deleted = 0), " +
             "updated_at = NOW() WHERE id = 1")
     int reconcileTotals();
 

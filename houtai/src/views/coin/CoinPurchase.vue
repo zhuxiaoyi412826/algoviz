@@ -3,7 +3,7 @@
     <el-card shadow="never">
       <template #header>
         <div class="card-header">
-          <span>🪙 硬币购买记录</span>
+          <span>金币购买记录</span>
           <el-button type="primary" size="small" @click="loadData">刷新</el-button>
         </div>
       </template>
@@ -12,8 +12,8 @@
       <el-row :gutter="20" style="margin-bottom: 20px;">
         <el-col :span="6">
           <el-card shadow="hover" class="stat-card">
-            <div class="stat-label">总消耗硬币</div>
-            <div class="stat-value" style="color: #f59e0b;">{{ stats.totalSpent || 0 }} 🪙</div>
+            <div class="stat-label">总消耗金币</div>
+            <div class="stat-value" style="color: #f59e0b;">{{ stats.totalSpent || 0 }}<el-icon class="coin-unit"><Coin /></el-icon></div>
           </el-card>
         </el-col>
         <el-col :span="6">
@@ -31,7 +31,7 @@
         <el-col :span="6">
           <el-card shadow="hover" class="stat-card">
             <div class="stat-label">客单价</div>
-            <div class="stat-value">{{ avgPrice }} 🪙</div>
+            <div class="stat-value">{{ avgPrice }}<el-icon class="coin-unit"><Coin /></el-icon></div>
           </el-card>
         </el-col>
       </el-row>
@@ -55,9 +55,9 @@
         <el-table-column prop="userId" label="用户ID" width="90" />
         <el-table-column prop="username" label="用户名" min-width="140" show-overflow-tooltip />
         <el-table-column prop="productName" label="商品名称" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="coinPrice" label="消耗硬币" width="110" align="center">
+        <el-table-column prop="coinPrice" label="消耗金币" width="110" align="center">
           <template #default="{ row }">
-            <span style="color: #f59e0b; font-weight: 600;">{{ row.coinPrice }} 🪙</span>
+            <span style="color: #f59e0b; font-weight: 600;">{{ row.coinPrice }}<el-icon class="coin-unit"><Coin /></el-icon></span>
           </template>
         </el-table-column>
         <el-table-column prop="coinBefore" label="购买前余额" width="110" align="center" />
@@ -113,7 +113,7 @@ watch([page, pageSize], () => {
 async function loadData() {
   loading.value = true
   try {
-    const [purchRes, statRes] = await Promise.all([
+    const [purchRes, statRes]: any[] = await Promise.all([
       getCoinPurchases({
         keyword: searchForm.keyword || undefined,
         page: page.value,
@@ -125,8 +125,8 @@ async function loadData() {
     total.value = purchRes.total || 0
     stats.value = statRes || {}
   } catch (e: any) {
-    console.error('加载硬币数据失败', e)
-    ElMessage.error(e?.message || '加载硬币数据失败')
+    console.error('加载金币数据失败', e)
+    ElMessage.error(e?.message || '加载金币数据失败')
     purchases.value = []
     total.value = 0
   } finally {

@@ -5,7 +5,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-@Schema(description = "硬币商品实体")
+@Schema(description = "金币商品实体")
 @Data
 public class CoinProduct {
 
@@ -17,7 +17,7 @@ public class CoinProduct {
     private String productName;
     @Schema(description = "商品描述")
     private String description;
-    @Schema(description = "硬币价格")
+    @Schema(description = "金币价格")
     private Integer coinPrice;
     @Schema(description = "分类")
     private String category;

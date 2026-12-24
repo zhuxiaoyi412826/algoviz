@@ -318,6 +318,12 @@ const routes: RouteRecordRaw[] = [
             meta: { title: '封禁申诉' }
           },
           {
+            path: 'consumption',
+            name: 'UserConsumption',
+            component: () => import('@/views/user/UserConsumption.vue'),
+            meta: { title: '用户消费' }
+          },
+          {
             path: 'login-record',
             name: 'UserLoginRecord',
             component: () => import('@/views/user/UserLoginRecord.vue'),
@@ -351,16 +357,34 @@ const routes: RouteRecordRaw[] = [
             meta: { title: '商业管理' }
           },
           {
+            path: 'coin-manage',
+            name: 'CoinManage',
+            component: () => import('@/views/coin/CoinManage.vue'),
+            meta: { title: '金币管理' }
+          },
+          {
             path: 'coin-dashboard',
-            name: 'CoinDashboard',
-            component: () => import('@/views/coin/CoinDashboard.vue'),
-            meta: { title: '硬币收入看板' }
+            redirect: to => ({ path: '/order/coin-manage', query: { ...to.query, tab: 'dashboard' } })
           },
           {
             path: 'coin-purchase',
-            name: 'CoinPurchase',
-            component: () => import('@/views/coin/CoinPurchase.vue'),
-            meta: { title: '硬币购买记录' }
+            redirect: to => ({ path: '/order/coin-manage', query: { ...to.query, tab: 'purchases' } })
+          },
+          {
+            path: 'coin-transaction',
+            redirect: to => ({ path: '/order/coin-manage', query: { ...to.query, tab: 'transactions' } })
+          },
+          {
+            path: 'coin-transfer',
+            name: 'CoinTransfer',
+            component: () => import('@/views/coin/CoinTransfer.vue'),
+            meta: { title: '打赏记录' }
+          },
+          {
+            path: 'coin-rule',
+            name: 'CoinRule',
+            component: () => import('@/views/coin/CoinRule.vue'),
+            meta: { title: '金币规则配置' }
           }
         ]
       },

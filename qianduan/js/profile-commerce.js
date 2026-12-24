@@ -136,6 +136,7 @@
         document.getElementById('userCoinEarned').textContent = C().coins(summary.earned) + ' 金币';
         document.getElementById('userCoinSpent').textContent = C().coins(summary.spent) + ' 金币';
         var rules = account.rules || [];
+        document.getElementById('coinRechargePanel').hidden = account.coinRechargeMockEnabled !== true;
         document.getElementById('commerceCoinRules').innerHTML = rules.length ? rules.map(C().esc).join('<br>') : '金币可用于解锁内容与打赏优质题解。';
         var list = C().asList(account.transactions);
         state.coinHasNext = list.length >= state.coinSize;
@@ -179,6 +180,36 @@
         catch (error) { errorBox(document.getElementById('coinPurchaseList'), error); }
     }
 
+    function switchCoinTab(tab) {
+        document.getElementById('coinBalancePanel').hidden = tab !== 'balance';
+        document.getElementById('coinLogsPanel').hidden = tab !== 'logs';
+        document.querySelectorAll('[data-coin-tab]').forEach(function (button) {
+            var selected = button.dataset.coinTab === tab;
+            button.classList.toggle('primary', selected);
+            button.setAttribute('aria-selected', String(selected));
+        });
+    }
+
+    function openCoinRecharge() {
+        var input = document.getElementById('coinRechargeAmount');
+        var amount = Number(input.value);
+        if (!Number.isInteger(amount) || amount < 1 || amount > 100000) {
+            C().toast('请输入 1～100000 之间的整数金币数量', 'error');
+            input.focus();
+            return;
+        }
+        C().openPurchase({
+            itemType: 'COIN_RECHARGE',
+            itemId: String(amount),
+            title: amount + ' 金币',
+            onSuccess: function () {
+                state.coinPage = 1;
+                loadCoins();
+                loadOverview();
+            }
+        });
+    }
+
     function openInvoiceForm(orderId) {
         var link = document.querySelector('.profile-menu-link[data-section="benefits"]');
         if (link) link.click();
@@ -220,6 +251,10 @@
         loadCoins();
         document.getElementById('commerceOrdersRefresh').addEventListener('click', function () { C().busy(this, loadOverview); });
         document.getElementById('commerceCoinsRefresh').addEventListener('click', function () { C().busy(this, loadCoins); });
+        document.getElementById('coinRechargeBtn').addEventListener('click', openCoinRecharge);
+        document.querySelectorAll('[data-coin-tab]').forEach(function (button) {
+            button.addEventListener('click', function () { switchCoinTab(this.dataset.coinTab); });
+        });
         document.getElementById('commerceOrders').addEventListener('click', function (event) {
             var button = event.target.closest('[data-invoice-order]');
             if (button) openInvoiceForm(button.dataset.invoiceOrder);

@@ -180,6 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function sendMessage() {
+        if (!window.AccessControl.requireLogin('使用 AI 助手')) return;
         const text = chatInput.value.trim();
         if (!text) return;
 

@@ -3,6 +3,7 @@ package com.algoviz.commerce.controller;
 import com.algoviz.commerce.CommerceSession;
 import com.algoviz.commerce.mapper.MembershipMapper;
 import com.algoviz.commerce.service.*;
+import com.algoviz.service.PaymentService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 import java.util.LinkedHashMap;
@@ -17,10 +18,13 @@ public class CommerceController {
     private final MarketingService marketingService;
     private final CoinAccountService coinService;
     private final InvoiceService invoiceService;
+    private final PaymentService paymentService;
     public CommerceController(MembershipMapper membershipMapper,EntitlementService entitlementService,CommerceOrderService orderService,
-                              MarketingService marketingService,CoinAccountService coinService,InvoiceService invoiceService){
+                              MarketingService marketingService,CoinAccountService coinService,InvoiceService invoiceService,
+                              PaymentService paymentService){
         this.membershipMapper=membershipMapper;this.entitlementService=entitlementService;this.orderService=orderService;
         this.marketingService=marketingService;this.coinService=coinService;this.invoiceService=invoiceService;
+        this.paymentService=paymentService;
     }
     @GetMapping("/overview") public Map<String,Object> overview(HttpServletRequest request){
         Long userId=CommerceSession.requireUserId(request);Map<String,Object> result=new LinkedHashMap<>();
@@ -41,7 +45,11 @@ public class CommerceController {
     @GetMapping("/orders/{orderId}") public Object order(@PathVariable String orderId,HttpServletRequest request){return orderService.ownedOrder(CommerceSession.requireUserId(request),orderId);}
     @GetMapping("/coupons") public Object coupons(HttpServletRequest request){return marketingService.userCoupons(CommerceSession.requireUserId(request));}
     @PostMapping("/coupons/claim") public Object claim(@RequestBody Map<String,Object> body,HttpServletRequest request){return marketingService.claim(CommerceSession.requireUserId(request),text(body,"code"));}
-    @GetMapping("/coins") public Object coins(@RequestParam(defaultValue="1")int page,@RequestParam(defaultValue="20")int size,HttpServletRequest request){return coinService.account(CommerceSession.requireUserId(request),page,size);}
+    @GetMapping("/coins") public Object coins(@RequestParam(defaultValue="1")int page,@RequestParam(defaultValue="20")int size,HttpServletRequest request){
+        Map<String,Object> result=coinService.account(CommerceSession.requireUserId(request),page,size);
+        result.put("coinRechargeMockEnabled",paymentService.isCoinRechargeMockEnabled());
+        return result;
+    }
     @PostMapping("/coins/tip") public Object tip(@RequestBody Map<String,Object> body,HttpServletRequest request){
         return coinService.tip(CommerceSession.requireUserId(request),longValue(body.get("solutionId")),((Number)body.get("amount")).intValue(),text(body,"requestId"));
     }

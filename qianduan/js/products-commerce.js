@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var state = { plans: [], currentGroup: null };
+    var state = { plans: [], currentGroup: null, membership: null, vip: false };
 
     function planName(id) {
         var plan = state.plans.find(function (item) { return String(item.id) === String(id); });
@@ -16,7 +16,8 @@
             itemId: String(plan.id),
             title: plan.name,
             priceCash: plan.priceCash,
-            priceCoin: plan.priceCoin
+            priceCoin: plan.priceCoin,
+            onSuccess: function () { loadMembershipStatus(); }
         });
     }
 
@@ -28,6 +29,7 @@
             select.innerHTML = '<option value="">暂无套餐</option>';
             return;
         }
+        var actionLabel = state.vip ? '续费会员' : '查看优惠并购买';
         container.innerHTML = state.plans.map(function (plan) {
             var days = Number(plan.durationDays);
             var period = days === 365 ? '年会员 · 365 天' : days === 30 ? '月会员 · 30 天' : days + ' 天会员';
@@ -37,11 +39,39 @@
                 + '<div class="membership-price">' + window.Commerce.money(plan.priceCash) + '</div>'
                 + '<div class="membership-coin">或 ' + window.Commerce.coins(plan.priceCoin) + ' 金币</div>'
                 + '<p style="min-height:44px;color:var(--text-secondary);line-height:1.65;">' + window.Commerce.esc(plan.description || '会员期内畅学会员内容并使用专属学习工具。') + '</p>'
-                + '<div class="membership-actions"><button type="button" class="commerce-btn primary" data-buy-plan="' + window.Commerce.esc(plan.id) + '">查看优惠并购买</button></div></article>';
+                + '<div class="membership-actions"><button type="button" class="commerce-btn primary" data-buy-plan="' + window.Commerce.esc(plan.id) + '">' + actionLabel + '</button></div></article>';
         }).join('');
         select.innerHTML = state.plans.map(function (plan) {
             return '<option value="' + window.Commerce.esc(plan.id) + '">' + window.Commerce.esc(plan.name) + '（' + window.Commerce.esc(plan.durationDays) + ' 天）</option>';
         }).join('');
+    }
+
+    function renderMembershipStatus() {
+        var target = document.getElementById('membershipStatus');
+        if (!state.vip || !state.membership) {
+            target.hidden = true;
+            target.innerHTML = '';
+            return;
+        }
+        var membership = state.membership;
+        var endsAt = membership.endsAt || membership.ends_at;
+        target.innerHTML = '<h2 style="color:var(--primary);margin-bottom:.5rem;">会员已生效</h2>'
+            + '<div style="font-size:1.1rem;font-weight:700;">到期时间：' + window.Commerce.esc(window.Commerce.date(endsAt)) + '</div>'
+            + '<p style="margin:.55rem 0 0;color:var(--text-secondary);">续费将在当前有效期结束后继续累加。</p>';
+        target.hidden = false;
+    }
+
+    async function loadMembershipStatus() {
+        try {
+            var overview = await window.Commerce.api('/api/commerce/overview');
+            state.vip = overview.vip === true;
+            state.membership = overview.membership || null;
+        } catch (error) {
+            state.vip = false;
+            state.membership = null;
+        }
+        renderMembershipStatus();
+        if (state.plans.length) renderPlans();
     }
 
     async function loadPlans() {
@@ -112,7 +142,8 @@
             itemId: String(planId),
             title: planName(planId),
             groupPromotionId: promotionId,
-            groupId: groupId || null
+            groupId: groupId || null,
+            onSuccess: function () { loadMembershipStatus(); }
         });
     }
 
@@ -139,6 +170,7 @@
 
     function init() {
         loadPlans();
+        loadMembershipStatus();
         loadCoupons();
         document.getElementById('membershipPlans').addEventListener('click', function (event) {
             var button = event.target.closest('[data-buy-plan]');

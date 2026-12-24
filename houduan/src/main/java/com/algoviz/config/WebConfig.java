@@ -64,15 +64,15 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/login/verification-code",
                         "/api/login/check-status",
                         "/api/login/logout",
-                        // AI 聊天/生成接口：前台可直接调用；限流仍由 RateLimitInterceptor 生效
-                        "/api/ai",
-                        "/api/ai/**",
+                        // 后台 AI 生成题目保留原管理端调用方式；AI 助手与 AI 代码能力必须登录
+                        "/api/ai/generate-problems",
+                        "/api/ai/generate-problems/**",
                         // 密码重置（忘记密码、重置密码，不需要登录）
                         "/api/password",
                         "/api/password/**",
                         // 测试接口
                         "/api/password/test-generate-token",
-                        // 硬币商品浏览（公开，购买需登录）
+                        // 金币商品浏览（公开，购买需登录）
                         "/api/coin/products",
                         "/api/coin/products/**",
                         // 人民币商品浏览（公开，前台商品中心展示，购买走支付流程）
@@ -94,6 +94,9 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/orders/**",
                         "/api/coin/admin",
                         "/api/coin/admin/**",
+                        // 用户消费与金币统计（后台管理接口，Sa-Token 鉴权）
+                        "/api/user-consumption",
+                        "/api/user-consumption/**",
                         "/api/interview",
                         "/api/interview/**",
                         "/api/users",
@@ -135,6 +138,9 @@ public class WebConfig implements WebMvcConfigurer {
                         // 仪表盘数据（后台接口）
                         "/api/dashboard",
                         "/api/dashboard/**",
+                        // 模块访问埋点（公开：未登录访客也计入实时访问量；/api/visit/me 在 Controller 内校验登录）
+                        "/api/visit",
+                        "/api/visit/**",
                         // 前台公开接口（页脚动态配置等）
                         "/api/public",
                         "/api/public/**",

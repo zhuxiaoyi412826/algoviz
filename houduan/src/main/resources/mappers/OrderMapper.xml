@@ -20,6 +20,7 @@
         <result column="refund_status" property="refundStatus" />
         <result column="refund_time" property="refundTime" />
         <result column="refund_reason" property="refundReason" />
+        <result column="item_type" property="itemType" />
     </resultMap>
     
     <select id="getOrderById" resultMap="OrderResultMap">
@@ -118,5 +119,198 @@
     <select id="countByProduct" resultType="long">
         SELECT COUNT(*) FROM orders
         WHERE product_id = #{productId} OR product_id_ref = #{productRefId}
+    </select>
+    <sql id="CommerceOrderJoin">
+        LEFT JOIN commerce_order c ON c.order_id = o.order_id COLLATE utf8mb4_unicode_ci
+    </sql>
+
+    <sql id="OrderCategory">
+        CASE
+            WHEN c.item_type IN ('MEMBERSHIP', 'COIN_RECHARGE', 'PROBLEM', 'PATH') THEN c.item_type
+            WHEN c.item_type IS NOT NULL AND c.item_type != '' THEN 'OTHER'
+            WHEN o.product_id LIKE 'MEMBERSHIP:%' THEN 'MEMBERSHIP'
+            WHEN o.product_id LIKE 'COIN_RECHARGE:%' THEN 'COIN_RECHARGE'
+            WHEN o.product_id LIKE 'PROBLEM:%' THEN 'PROBLEM'
+            WHEN o.product_id LIKE 'PATH:%' THEN 'PATH'
+            ELSE 'OTHER'
+        END
+    </sql>
+
+    <sql id="OrderCategoryFilter">
+        <if test="itemType != null and itemType != ''">
+            AND <include refid="OrderCategory" /> = #{itemType}
+        </if>
+    </sql>
+
+    <sql id="CashOrderCondition">
+        AND (c.payment_method IS NULL OR c.payment_method != 'COIN')
+        AND (o.wechat_trade_no IS NULL OR o.wechat_trade_no != 'COIN')
+    </sql>
+
+    <sql id="OrderListFilters">
+        <if test="keyword != null and keyword != ''">
+            AND (o.order_id LIKE CONCAT('%', #{keyword}, '%')
+                OR o.product_name LIKE CONCAT('%', #{keyword}, '%')
+                OR u.username LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status != null and status != ''">
+            AND o.status = #{status}
+        </if>
+        <if test="refundStatus != null and refundStatus != ''">
+            AND o.refund_status = #{refundStatus}
+        </if>
+        <include refid="OrderCategoryFilter" />
+        <if test="startTime != null">
+            AND
+            <choose>
+                <when test="timeType == 'pay'">o.pay_time</when>
+                <when test="timeType == 'refund'">o.refund_time</when>
+                <otherwise>o.create_time</otherwise>
+            </choose>
+            &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND
+            <choose>
+                <when test="timeType == 'pay'">o.pay_time</when>
+                <when test="timeType == 'refund'">o.refund_time</when>
+                <otherwise>o.create_time</otherwise>
+            </choose>
+            &lt; #{endTime}
+        </if>
+    </sql>
+
+    <select id="searchOrders" resultMap="OrderResultMap">
+        SELECT o.*, u.username, u.email, c.item_type
+        FROM orders o
+        <include refid="CommerceOrderJoin" />
+        LEFT JOIN user u ON o.user_id = u.id AND u.is_deleted = 0
+        WHERE 1 = 1
+        <include refid="OrderListFilters" />
+        ORDER BY o.create_time DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM orders o
+        <include refid="CommerceOrderJoin" />
+        LEFT JOIN user u ON o.user_id = u.id AND u.is_deleted = 0
+        WHERE 1 = 1
+        <include refid="OrderListFilters" />
+    </select>
+
+    <select id="summarizeRevenue" resultType="map">
+        SELECT
+            IFNULL((SELECT SUM(o.amount)
+                FROM orders o
+                <include refid="CommerceOrderJoin" />
+                WHERE o.pay_time &gt;= #{startTime} AND o.pay_time &lt; #{endTime}
+                <include refid="CashOrderCondition" />
+                <include refid="OrderCategoryFilter" />), 0) AS gross,
+            IFNULL((SELECT SUM(COALESCE(NULLIF(c.refund_amount, 0), o.amount))
+                FROM orders o
+                <include refid="CommerceOrderJoin" />
+                WHERE o.refund_time &gt;= #{startTime} AND o.refund_time &lt; #{endTime}
+                <include refid="CashOrderCondition" />
+                <include refid="OrderCategoryFilter" />), 0) AS refund,
+            (SELECT COUNT(*)
+                FROM orders o
+                <include refid="CommerceOrderJoin" />
+                WHERE o.pay_time &gt;= #{startTime} AND o.pay_time &lt; #{endTime}
+                <include refid="CashOrderCondition" />
+                <include refid="OrderCategoryFilter" />) AS orderCount,
+            (SELECT COUNT(DISTINCT o.user_id)
+                FROM orders o
+                <include refid="CommerceOrderJoin" />
+                WHERE o.pay_time &gt;= #{startTime} AND o.pay_time &lt; #{endTime}
+                <include refid="CashOrderCondition" />
+                <include refid="OrderCategoryFilter" />) AS paidUsers
+    </select>
+
+    <select id="getRevenueTrend" resultType="map">
+        SELECT revenue.bucket AS date,
+            SUM(revenue.gross) AS gross,
+            SUM(revenue.refund) AS refund,
+            SUM(revenue.gross) - SUM(revenue.refund) AS net,
+            SUM(revenue.orderCount) AS orderCount
+        FROM (
+            SELECT
+                <choose>
+                    <when test="groupBy == 'month'">DATE_FORMAT(o.pay_time, '%Y-%m')</when>
+                    <otherwise>DATE_FORMAT(o.pay_time, '%Y-%m-%d')</otherwise>
+                </choose> AS bucket,
+                SUM(o.amount) AS gross, 0 AS refund, COUNT(*) AS orderCount
+            FROM orders o
+            <include refid="CommerceOrderJoin" />
+            WHERE o.pay_time &gt;= #{startTime} AND o.pay_time &lt; #{endTime}
+            <include refid="CashOrderCondition" />
+            <include refid="OrderCategoryFilter" />
+            GROUP BY bucket
+            UNION ALL
+            SELECT
+                <choose>
+                    <when test="groupBy == 'month'">DATE_FORMAT(o.refund_time, '%Y-%m')</when>
+                    <otherwise>DATE_FORMAT(o.refund_time, '%Y-%m-%d')</otherwise>
+                </choose> AS bucket,
+                0 AS gross, SUM(COALESCE(NULLIF(c.refund_amount, 0), o.amount)) AS refund, 0 AS orderCount
+            FROM orders o
+            <include refid="CommerceOrderJoin" />
+            WHERE o.refund_time &gt;= #{startTime} AND o.refund_time &lt; #{endTime}
+            <include refid="CashOrderCondition" />
+            <include refid="OrderCategoryFilter" />
+            GROUP BY bucket
+        ) revenue
+        GROUP BY revenue.bucket
+        ORDER BY revenue.bucket
+    </select>
+
+    <select id="getRevenueCategories" resultType="map">
+        SELECT revenue.itemType AS itemType,
+            SUM(revenue.gross) AS gross,
+            SUM(revenue.refund) AS refund,
+            SUM(revenue.gross) - SUM(revenue.refund) AS net,
+            SUM(revenue.orderCount) AS orderCount
+        FROM (
+            SELECT <include refid="OrderCategory" /> AS itemType,
+                SUM(o.amount) AS gross, 0 AS refund, COUNT(*) AS orderCount
+            FROM orders o
+            <include refid="CommerceOrderJoin" />
+            WHERE o.pay_time &gt;= #{startTime} AND o.pay_time &lt; #{endTime}
+            <include refid="CashOrderCondition" />
+            <include refid="OrderCategoryFilter" />
+            GROUP BY itemType
+            UNION ALL
+            SELECT <include refid="OrderCategory" /> AS itemType,
+                0 AS gross, SUM(COALESCE(NULLIF(c.refund_amount, 0), o.amount)) AS refund, 0 AS orderCount
+            FROM orders o
+            <include refid="CommerceOrderJoin" />
+            WHERE o.refund_time &gt;= #{startTime} AND o.refund_time &lt; #{endTime}
+            <include refid="CashOrderCondition" />
+            <include refid="OrderCategoryFilter" />
+            GROUP BY itemType
+        ) revenue
+        GROUP BY revenue.itemType
+        ORDER BY net DESC
+    </select>
+
+    <!-- 全部时间统计的时间边界：最早支付时间、最晚支付/退款时间 -->
+    <select id="getRevenueBounds" resultType="map">
+        SELECT MIN(bounds.event_time) AS minTime, MAX(bounds.event_time) AS maxTime
+        FROM (
+            SELECT o.pay_time AS event_time
+            FROM orders o
+            <include refid="CommerceOrderJoin" />
+            WHERE o.pay_time IS NOT NULL
+            <include refid="CashOrderCondition" />
+            <include refid="OrderCategoryFilter" />
+            UNION ALL
+            SELECT o.refund_time AS event_time
+            FROM orders o
+            <include refid="CommerceOrderJoin" />
+            WHERE o.refund_time IS NOT NULL
+            <include refid="CashOrderCondition" />
+            <include refid="OrderCategoryFilter" />
+        ) bounds
     </select>
 </mapper>

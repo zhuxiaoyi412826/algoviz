@@ -9,7 +9,8 @@ import org.springframework.stereotype.Component;
 /**
  * 写时累加汇总表每日校准任务：
  * 写时累加在极端场景（脚本批量插删、DB 直改、异步补单）下可能与真源漂移，
- * 每天 03:10 以 user_visit_stat(is_deleted=0) 为唯一真源重算 stat_total 单行。
+ * 每天 03:10 以 user_visit_stat(is_deleted=0) 为唯一真源重算 stat_total.total_users。
+ * 模块访问量含匿名访客，无法由 user_visit_stat 复原，按纯事件累计处理，不参与校准。
  * 注意：stat_daily 是自然日事件流水，只增不回滚，不参与校准。
  */
 @Slf4j

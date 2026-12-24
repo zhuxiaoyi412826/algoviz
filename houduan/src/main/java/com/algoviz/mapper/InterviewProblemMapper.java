@@ -16,6 +16,7 @@ public interface InterviewProblemMapper {
                                            @Param("category") String category,
                                            @Param("status") String status,
                                            @Param("isFrequent") Integer isFrequent,
+                                           @Param("isVip") Integer isVip,
                                            @Param("sortBy") String sortBy,
                                            @Param("order") String order,
                                            @Param("offset") int offset,
@@ -26,7 +27,8 @@ public interface InterviewProblemMapper {
                        @Param("difficulty") String difficulty,
                        @Param("category") String category,
                        @Param("status") String status,
-                       @Param("isFrequent") Integer isFrequent);
+                       @Param("isFrequent") Integer isFrequent,
+                       @Param("isVip") Integer isVip);
 
     // === 前台查询（仅 ACTIVE + is_deleted=0） ===
     List<InterviewProblem> selectFrontList(@Param("keyword") String keyword,
@@ -34,6 +36,7 @@ public interface InterviewProblemMapper {
                                            @Param("category") String category,
                                            @Param("tag") String tag,
                                            @Param("onlyFrequent") Integer onlyFrequent,
+                                           @Param("isVip") Integer isVip,
                                            @Param("sortBy") String sortBy,
                                            @Param("order") String order,
                                            @Param("offset") int offset,
@@ -43,7 +46,8 @@ public interface InterviewProblemMapper {
                        @Param("difficulty") String difficulty,
                        @Param("category") String category,
                        @Param("tag") String tag,
-                       @Param("onlyFrequent") Integer onlyFrequent);
+                       @Param("onlyFrequent") Integer onlyFrequent,
+                       @Param("isVip") Integer isVip);
 
     // === 前台全局搜索（扩展到 description 字段） ===
     List<InterviewProblem> selectFrontSearch(@Param("keyword") String keyword,

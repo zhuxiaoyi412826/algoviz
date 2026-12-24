@@ -32,6 +32,9 @@ interface InterviewProblem {
   solution: string
   isFrequent: boolean
   status: 'online' | 'offline'
+  isVip: 0 | 1
+  priceCash: number
+  priceCoin: number
   viewCount: number
   createTime: string
 }
@@ -438,7 +441,8 @@ const searchForm = reactive({
   difficulty: '',
   status: '',
   tag: '',
-  category: ''
+  category: '',
+  isVip: '' as '' | 0 | 1
 })
 
 const formData = reactive<Partial<InterviewProblem>>({
@@ -453,7 +457,10 @@ const formData = reactive<Partial<InterviewProblem>>({
   outputFormat: '',
   solution: '',
   isFrequent: false,
-  status: 'offline'
+  status: 'offline',
+  isVip: 0,
+  priceCash: 0,
+  priceCoin: 0
 })
 
 const formRef = ref()
@@ -603,6 +610,7 @@ const loadData = async () => {
       category: searchForm.category || undefined,
       tag: searchForm.tag || undefined,
       status: searchForm.status ? toBackendStatus(searchForm.status) : undefined,
+      isVip: searchForm.isVip === '' ? undefined : searchForm.isVip,
       page: page.value,
       pageSize: pageSize.value,
       sortBy: 'id',
@@ -633,6 +641,7 @@ const handleReset = () => {
   searchForm.status = ''
   searchForm.tag = ''
   searchForm.category = ''
+  searchForm.isVip = ''
   page.value = 1
   loadData()
 }
@@ -1119,6 +1128,10 @@ const saveAIEdit = () => {
         <el-select v-model="searchForm.status" placeholder="状态" clearable style="width: 100px">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
+        <el-select v-model="searchForm.isVip" placeholder="付费类型" clearable style="width: 120px">
+          <el-option label="免费题目" :value="0" />
+          <el-option label="付费题目" :value="1" />
+        </el-select>
         <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
         <el-button :icon="Refresh" @click="handleReset">重置</el-button>
       </div>
@@ -1131,6 +1144,16 @@ const saveAIEdit = () => {
             <el-tag :type="getDifficultyType(row.difficulty)" size="small">
               {{ getDifficultyLabel(row.difficulty) }}
             </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="isVip" label="付费类型" width="170">
+          <template #default="{ row }">
+            <el-tag :type="row.isVip === 1 ? 'warning' : 'success'" size="small">
+              {{ row.isVip === 1 ? '会员专属' : '免费' }}
+            </el-tag>
+            <div v-if="row.isVip === 1" style="margin-top: 4px; font-size: 12px; color: #909399">
+              ¥{{ (row.priceCash / 100).toFixed(2) }} / {{ row.priceCoin }}<el-icon class="coin-unit"><Coin /></el-icon>
+            </div>
           </template>
         </el-table-column>
         <el-table-column prop="tags" label="标签" min-width="160">
@@ -1273,6 +1296,10 @@ const saveAIEdit = () => {
             <span v-else>普通</span>
           </el-descriptions-item>
           <el-descriptions-item label="状态">{{ currentProblem.status === 'online' ? '上线' : '下线' }}</el-descriptions-item>
+          <el-descriptions-item label="付费类型">{{ currentProblem.isVip === 1 ? '会员专属' : '免费' }}</el-descriptions-item>
+          <el-descriptions-item label="单独购买价格">
+            ¥{{ (currentProblem.priceCash / 100).toFixed(2) }} / {{ currentProblem.priceCoin }}<el-icon class="coin-unit"><Coin /></el-icon>
+          </el-descriptions-item>
           <el-descriptions-item label="浏览数">{{ currentProblem.viewCount }}</el-descriptions-item>
           <el-descriptions-item label="创建时间">{{ currentProblem.createTime }}</el-descriptions-item>
           <el-descriptions-item label="标签" :span="2">

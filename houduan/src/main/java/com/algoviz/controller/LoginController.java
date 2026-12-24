@@ -394,7 +394,8 @@ public class LoginController {
     @PostMapping("/register")
     @Operation(summary = "用户注册", description = "通过用户名、邮箱、密码注册新用户")
     public Map<String, Object> register(@RequestBody Map<String, String> body,
-                                        HttpServletRequest httpRequest) {
+                                        HttpServletRequest httpRequest,
+                                        HttpServletResponse httpResponse) {
         Map<String, Object> result = new HashMap<>();
         String username = body.get("username");
         String email = body.get("email");
@@ -462,9 +463,27 @@ public class LoginController {
             userService.createUser(newUser);
             coinAccountService.recordRegistrationReward(newUser.getId().longValue());
 
-            logger.info("新用户注册成功: {}, {}", username, email);
+            newUser.setLoginStatus(0);
+            userService.updateLoginStatus(newUser.getId(), 0);
+            HttpSession session = httpRequest.getSession(true);
+            session.setAttribute(AuthInterceptor.SESSION_USER, newUser);
+            AuthInterceptor.setCookie(httpRequest, httpResponse,
+                    AuthInterceptor.COOKIE_USER_ID,
+                    String.valueOf(newUser.getId()),
+                    AuthInterceptor.COOKIE_MAX_AGE_DAYS_4);
+
+            LoginResponse.UserInfo userInfo = new LoginResponse.UserInfo();
+            userInfo.setId(newUser.getId());
+            userInfo.setUsername(newUser.getUsername());
+            userInfo.setEmail(newUser.getEmail());
+            userInfo.setAge(newUser.getAge());
+            userInfo.setNickname(newUser.getNickname());
+
+            logger.info("新用户注册成功并自动登录: {}, {}", username, email);
             result.put("success", true);
-            result.put("message", "注册成功，请登录");
+            result.put("message", "注册成功，已自动登录");
+            result.put("userInfo", userInfo);
+            result.put("token", "register_token_" + System.currentTimeMillis());
         } catch (Exception e) {
             logger.error("注册失败", e);
             result.put("success", false);

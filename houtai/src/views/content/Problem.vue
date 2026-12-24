@@ -34,7 +34,8 @@ const searchForm = reactive({
   difficulty: '',
   status: '',
   tag: '',
-  company: ''
+  company: '',
+  isVip: '' as '' | 0 | 1
 })
 
 const formData = reactive<Partial<OJProblem> & { templateLang?: string }>({
@@ -46,7 +47,10 @@ const formData = reactive<Partial<OJProblem> & { templateLang?: string }>({
   description: '',
   template: { java: '' },
   templateLang: 'java',
-  status: 'offline'
+  status: 'offline',
+  isVip: 0,
+  priceCash: 0,
+  priceCoin: 0
 })
 
 const formRef = ref()
@@ -144,6 +148,9 @@ const loadData = async () => {
     if (searchForm.company) {
       url += '&company=' + encodeURIComponent(searchForm.company)
     }
+    if (searchForm.isVip !== '') {
+      url += '&isVip=' + searchForm.isVip
+    }
     
     const data: any = await request.get(url)
     
@@ -166,6 +173,9 @@ const loadData = async () => {
           return { java: raw }
         })(),
         status: item.status === 'ACTIVE' ? 'online' : 'offline',
+        isVip: Number(item.isVip || 0) === 1 ? 1 : 0,
+        priceCash: Number(item.priceCash || 0),
+        priceCoin: Number(item.priceCoin || 0),
         submissionCount: item.submissionCount || 0,
         acceptedCount: item.acceptedCount || 0,
         acRate: item.acRate || 0,
@@ -229,6 +239,7 @@ const handleReset = () => {
   searchForm.status = ''
   searchForm.tag = ''
   searchForm.company = ''
+  searchForm.isVip = ''
   page.value = 1
   loadData()
 }
@@ -984,6 +995,10 @@ const saveAIEdit = () => {
         <el-select v-model="searchForm.status" placeholder="状态" clearable style="width: 100px">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
+        <el-select v-model="searchForm.isVip" placeholder="付费类型" clearable style="width: 120px">
+          <el-option label="免费题目" :value="0" />
+          <el-option label="付费题目" :value="1" />
+        </el-select>
         <el-select v-model="searchForm.company" placeholder="企业" clearable filterable style="width: 160px">
           <el-option
             v-for="item in companyOptions"
@@ -1010,6 +1025,16 @@ const saveAIEdit = () => {
             <el-tag :type="getDifficultyType(row.difficulty)" size="small">
               {{ getDifficultyLabel(row.difficulty) }}
             </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="isVip" label="付费类型" width="170">
+          <template #default="{ row }">
+            <el-tag :type="row.isVip === 1 ? 'warning' : 'success'" size="small">
+              {{ row.isVip === 1 ? '会员专属' : '免费' }}
+            </el-tag>
+            <div v-if="row.isVip === 1" style="margin-top: 4px; font-size: 12px; color: #909399">
+              ¥{{ (row.priceCash / 100).toFixed(2) }} / {{ row.priceCoin }}<el-icon class="coin-unit"><Coin /></el-icon>
+            </div>
           </template>
         </el-table-column>
         <el-table-column prop="tags" label="标签" min-width="160">
@@ -1151,6 +1176,10 @@ const saveAIEdit = () => {
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="状态">{{ currentProblem.status === 'online' ? '上线' : '下线' }}</el-descriptions-item>
+          <el-descriptions-item label="付费类型">{{ currentProblem.isVip === 1 ? '会员专属' : '免费' }}</el-descriptions-item>
+          <el-descriptions-item label="单独购买价格">
+            ¥{{ (currentProblem.priceCash / 100).toFixed(2) }} / {{ currentProblem.priceCoin }}<el-icon class="coin-unit"><Coin /></el-icon>
+          </el-descriptions-item>
           <el-descriptions-item label="提交数">{{ currentProblem.submissionCount }}</el-descriptions-item>
           <el-descriptions-item label="通过人数">{{ currentProblem.acceptedCount }}</el-descriptions-item>
           <el-descriptions-item label="通过率">{{ formatAcRate(currentProblem.acRate) }}%</el-descriptions-item>

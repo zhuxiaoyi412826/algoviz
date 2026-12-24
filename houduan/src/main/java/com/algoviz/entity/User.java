@@ -34,7 +34,7 @@ public class User {
     private LocalDateTime cancelAt;
     @Schema(description = "逻辑删除: 0=正常 1=已删除")
     private Integer isDeleted;
-    @Schema(description = "硬币余额")
+    @Schema(description = "金币余额")
     private Integer coins;
     @Schema(description = "创建时间")
     private LocalDateTime createdAt;

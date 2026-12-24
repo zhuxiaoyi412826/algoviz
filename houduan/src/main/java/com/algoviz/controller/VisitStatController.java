@@ -16,8 +16,8 @@ import java.util.Map;
 
 /**
  * 模块访问统计
- * /api/visit/** 未在 WebConfig 排除列表，由 AuthInterceptor 统一登录保护
- * （Session / Cookie / X-User-Id 三种认证均可，拦截器保证 SESSION_USER 必然存在）
+ * /api/visit/** 已在 WebConfig 排除登录拦截：匿名访客也计入实时访问量
+ * （登录用户额外累计到 user_visit_stat；/api/visit/me 仍需登录，在接口内校验）
  */
 @RestController
 @RequestMapping("/api/visit")
@@ -27,7 +27,7 @@ public class VisitStatController {
     @Autowired
     private UserVisitStatService userVisitStatService;
 
-    /** 从认证上下文取当前用户（AuthInterceptor 已保证登录） */
+    /** 从认证上下文取当前用户（匿名访问时为 null） */
     private User currentUser(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session != null) {
@@ -40,27 +40,26 @@ public class VisitStatController {
     }
 
     @PostMapping("/{module}")
-    @Operation(summary = "模块访问上报", description = "module: ds=数据结构 algo=算法 oj=OJ ai=AI助手；数据库原子自增计数并刷新最后访问时间")
+    @Operation(summary = "模块访问上报", description = "module: ds=数据结构 algo=算法 oj=OJ ai=AI助手；匿名访客同样计数，登录用户额外累计到个人统计")
     public Map<String, Object> recordVisit(@PathVariable String module, HttpServletRequest request) {
         Map<String, Object> result = new HashMap<>();
         User user = currentUser(request);
-        if (user == null || user.getId() == null) {
-            result.put("success", false);
-            result.put("message", "请先登录");
-            return result;
-        }
+        Long userId = (user != null && user.getId() != null) ? user.getId().longValue() : null;
 
-        boolean ok = userVisitStatService.recordVisit(user.getId().longValue(), module);
+        boolean ok = userVisitStatService.recordVisit(userId, module);
         if (!ok) {
             result.put("success", false);
             result.put("message", "无效的模块: " + module + "（可选 ds/algo/oj/ai）");
             return result;
         }
 
-        UserVisitStat stat = userVisitStatService.getStats(user.getId().longValue());
         result.put("success", true);
         result.put("message", "访问已记录");
-        result.put("data", statData(stat));
+        // 匿名访客没有个人统计行，只回传成功标记
+        if (userId != null) {
+            UserVisitStat stat = userVisitStatService.getStats(userId);
+            result.put("data", statData(stat));
+        }
         return result;
     }
 

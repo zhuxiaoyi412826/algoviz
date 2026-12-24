@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import { commerceApi } from '@/api/commerce'
@@ -9,6 +10,8 @@ type TabName = 'plans' | 'coupons' | 'promotions' | 'groups' | 'orders' | 'invoi
 type TagType = 'primary' | 'success' | 'warning' | 'info' | 'danger'
 
 const activeTab = ref<TabName>('plans')
+const route = useRoute()
+const tabNames: TabName[] = ['plans', 'coupons', 'promotions', 'groups', 'orders', 'invoices', 'reconcile']
 const loading = reactive<Record<TabName, boolean>>({
   plans: false,
   coupons: false,
@@ -537,7 +540,13 @@ async function exportReconcile() {
   }
 }
 
-onMounted(() => loadData('plans'))
+onMounted(() => {
+  // 支持首页快捷入口通过 ?tab= 直接定位到指定页签（如发票管理、商业订单、财务对账）
+  const queryTab = String(route.query.tab || '')
+  const initialTab = tabNames.includes(queryTab as TabName) ? (queryTab as TabName) : 'plans'
+  activeTab.value = initialTab
+  loadData(initialTab)
+})
 </script>
 
 <template>
@@ -747,7 +756,7 @@ onMounted(() => loadData('plans'))
             <el-table-column label="实收" width="110">
               <template #default="{ row }">
                 <strong>¥{{ formatMoney(row.payAmount) }}</strong>
-                <div v-if="row.coinAmount" class="muted">{{ row.coinAmount }} 金币</div>
+                <div v-if="row.coinAmount" class="muted">{{ row.coinAmount }}<el-icon class="coin-unit"><Coin /></el-icon></div>
               </template>
             </el-table-column>
             <el-table-column label="退款" width="100">

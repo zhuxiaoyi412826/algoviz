@@ -40,6 +40,7 @@ public interface OJProblemMapper {
         @Param("difficulty") String difficulty,
         @Param("company") String company,
         @Param("status") String status,
+        @Param("isVip") Integer isVip,
         @Param("sort") String sort,
         @Param("sortBy") String sortBy,
         @Param("offset") int offset,
@@ -53,7 +54,8 @@ public interface OJProblemMapper {
         @Param("keyword") String keyword,
         @Param("difficulty") String difficulty,
         @Param("company") String company,
-        @Param("status") String status
+        @Param("status") String status,
+        @Param("isVip") Integer isVip
     );
     
     @Insert("INSERT INTO oj_problem (problem_no, title, difficulty, tags, companies, description, template, status, is_vip, price_cash, price_coin, submission_count, accepted_count, ac_rate, created_at, updated_at) " +

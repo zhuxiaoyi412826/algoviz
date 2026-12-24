@@ -73,7 +73,7 @@ public class CoinServiceImpl implements CoinService {
         // 3. 校验余额
         if (currentCoins < price) {
             result.put("success", false);
-            result.put("message", "硬币不足，当前余额 " + currentCoins + "，需要 " + price);
+            result.put("message", "金币不足，当前余额 " + currentCoins + "，需要 " + price);
             result.put("currentCoins", currentCoins);
             return result;
         }
@@ -84,14 +84,14 @@ public class CoinServiceImpl implements CoinService {
                     "购买商品《" + product.getProductName() + "》");
         } catch (IllegalStateException e) {
             result.put("success", false);
-            result.put("message", "硬币余额不足或账户状态异常，请刷新余额后重试");
+            result.put("message", "金币余额不足或账户状态异常，请刷新余额后重试");
             result.put("currentCoins", currentCoins);
             return result;
         }
         // 以数据库扣减后的权威余额为准（并发场景下先前读取的内存值可能已过期）
         User latest = userMapper.findById(userId.intValue());
         int coinAfter = (latest != null && latest.getCoins() != null) ? latest.getCoins() : currentCoins - price;
-        logger.info("用户 {} 购买商品 {}，扣除 {} 硬币，余额 {} -> {}",
+        logger.info("用户 {} 购买商品 {}，扣除 {} 金币，余额 {} -> {}",
                 userId, productId, price, currentCoins, coinAfter);
 
         // 5. 写购买记录
@@ -109,11 +109,11 @@ public class CoinServiceImpl implements CoinService {
         // 6. cmd 控制台输出
         System.out.println();
         System.out.println("┌──────────────────────────────────────────────────────────┐");
-        System.out.println("│            🪙  硬币购买成功                               │");
+        System.out.println("│            🪙  金币购买成功                               │");
         System.out.println("├──────────────────────────────────────────────────────────┤");
         System.out.println("│  用户       : " + pad(user.getUsername(), 42) + "│");
         System.out.println("│  商品       : " + pad(product.getProductName(), 42) + "│");
-        System.out.println("│  消耗硬币   : " + pad(price + " 🪙", 42) + "│");
+        System.out.println("│  消耗金币   : " + pad(price + " 🪙", 42) + "│");
         System.out.println("│  余额变化   : " + pad(currentCoins + " -> " + coinAfter, 42) + "│");
         System.out.println("└──────────────────────────────────────────────────────────┘");
         System.out.println();
@@ -154,7 +154,7 @@ public class CoinServiceImpl implements CoinService {
     @Override
     public CoinProduct createProduct(CoinProduct product) {
         if (product.getStatus() == null) product.setStatus("ACTIVE");
-        if (product.getCategory() == null) product.setCategory("coin");
+        if (product.getCategory() == null) product.setCategory("金币商品");
         coinMapper.insertProduct(product);
         return coinMapper.getProductById(product.getProductId());
     }
@@ -170,8 +170,8 @@ public class CoinServiceImpl implements CoinService {
         // 删除保护：已有购买记录的商品不能物理删除（REST/Knife4j 与 GraphQL 同一口径），建议改为下架保留历史
         long bought = coinMapper.countPurchasesByProductId(productId);
         if (bought > 0) {
-            logger.warn("删除硬币商品被拒绝：{} 已有 {} 条购买记录，建议改为下架", productId, bought);
-            throw new BusinessException("该硬币商品已有 " + bought + " 条购买记录，不能删除（请改为下架处理）");
+            logger.warn("删除金币商品被拒绝：{} 已有 {} 条购买记录，建议改为下架", productId, bought);
+            throw new BusinessException("该金币商品已有 " + bought + " 条购买记录，不能删除（请改为下架处理）");
         }
         return coinMapper.deleteProduct(productId) > 0;
     }

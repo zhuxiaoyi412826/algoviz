@@ -21,7 +21,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/coin")
 @CrossOrigin(originPatterns = "*", allowCredentials = "true")
-@Tag(name = "硬币系统(前端)", description = "硬币商品浏览与购买")
+@Tag(name = "金币系统(前端)", description = "金币商品浏览与购买")
 public class CoinController {
 
     private static final Logger logger = LoggerFactory.getLogger(CoinController.class);
@@ -49,7 +49,7 @@ public class CoinController {
     }
 
     @GetMapping("/products")
-    @Operation(summary = "获取硬币商品列表", description = "获取所有上架的硬币商品")
+    @Operation(summary = "获取金币商品列表", description = "获取所有上架的金币商品")
     public Map<String, Object> getProducts() {
         Map<String, Object> result = new HashMap<>();
         List<CoinProduct> products = coinService.getActiveProducts();
@@ -75,7 +75,7 @@ public class CoinController {
     }
 
     @PostMapping("/purchase")
-    @Operation(summary = "购买商品", description = "用硬币购买商品，扣币并记录")
+    @Operation(summary = "购买商品", description = "用金币购买商品，扣币并记录")
     public Map<String, Object> purchase(@RequestBody Map<String, String> body, HttpServletRequest request) {
         Map<String, Object> result = new HashMap<>();
         Long userId = getCurrentUserId(request);
@@ -90,12 +90,12 @@ public class CoinController {
             result.put("message", "缺少商品ID");
             return result;
         }
-        logger.info("用户 {} 购买硬币商品 {}", userId, productId);
+        logger.info("用户 {} 购买金币商品 {}", userId, productId);
         return coinService.purchase(userId, productId);
     }
 
     @GetMapping("/balance")
-    @Operation(summary = "获取硬币余额", description = "获取当前用户硬币余额")
+    @Operation(summary = "获取金币余额", description = "获取当前用户金币余额")
     public Map<String, Object> getBalance(HttpServletRequest request) {
         Map<String, Object> result = new HashMap<>();
         Long userId = getCurrentUserId(request);
@@ -111,7 +111,7 @@ public class CoinController {
     }
 
     @GetMapping("/purchases")
-    @Operation(summary = "获取购买记录", description = "获取当前用户的硬币购买记录")
+    @Operation(summary = "获取购买记录", description = "获取当前用户的金币购买记录")
     public Map<String, Object> getPurchases(HttpServletRequest request) {
         Map<String, Object> result = new HashMap<>();
         Long userId = getCurrentUserId(request);

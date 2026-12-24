@@ -49,6 +49,15 @@ public class InterviewProblem {
     @Schema(description = "状态：ACTIVE/INACTIVE")
     private String status;
 
+    @Schema(description = "会员内容：0公开，1会员专属")
+    private Integer isVip;
+
+    @Schema(description = "单独购买价格（分）")
+    private Integer priceCash;
+
+    @Schema(description = "单独购买价格（金币）")
+    private Integer priceCoin;
+
     @Schema(description = "是否高频：1=是 0=否")
     private Integer isFrequent;
 

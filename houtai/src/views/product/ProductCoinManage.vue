@@ -29,9 +29,9 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="硬币价格" width="110">
+        <el-table-column label="金币价格" width="110">
           <template #default="{ row }">
-            <span class="price">{{ row.coinPrice }} 🪙</span>
+            <span class="price">{{ row.coinPrice }}<el-icon class="coin-unit"><Coin /></el-icon></span>
           </template>
         </el-table-column>
         <el-table-column label="图标" width="90" align="center">
@@ -44,7 +44,7 @@
               fit="contain"
               style="width: 36px; height: 36px"
             />
-            <span v-else class="icon-emoji">{{ row.icon || '-' }}</span>
+            <span v-else class="icon-emoji">{{ row.icon === '🪙' ? '💰' : (row.icon || '-') }}</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="90">
@@ -79,18 +79,18 @@
         <el-form-item label="商品名称" required>
           <el-input v-model="form.productName" placeholder="请输入商品名称" />
         </el-form-item>
-        <el-form-item label="硬币价格" required>
+        <el-form-item label="金币价格" required>
           <el-input-number v-model="form.coinPrice" :min="0" :step="10" style="width: 200px" />
-          <span class="tip">消耗的硬币数</span>
+          <span class="tip">消耗的金币数</span>
         </el-form-item>
         <el-form-item label="分类">
-          <el-select v-model="form.category" clearable filterable allow-create placeholder="默认 coin" style="width: 200px">
+          <el-select v-model="form.category" clearable filterable allow-create placeholder="默认 金币商品" style="width: 200px">
             <el-option v-for="c in catOptions" :key="c" :label="c" :value="c" />
           </el-select>
-          <div class="tip">可选分类字典中已启用的分类（默认 coin）</div>
+          <div class="tip">可选分类字典中已启用的分类（默认 金币商品）</div>
         </el-form-item>
         <el-form-item label="图标">
-          <el-input v-model="form.icon" placeholder="emoji（🪙）或图片 URL" style="width: 260px" />
+          <el-input v-model="form.icon" placeholder="emoji（如 💰）或图片 URL" style="width: 260px" />
           <el-image
             v-if="isImg(form.icon)"
             :src="form.icon"
@@ -143,10 +143,10 @@ const total = ref(0)
 const page = ref(1)
 const size = ref(20)
 
-/** 已启用分类（分类字典 categoriesEnabled + 历史默认 coin） */
+/** 已启用分类（分类字典 categoriesEnabled + 历史默认 金币商品） */
 const cats = ref<{ name: string }[]>([])
 const catOptions = computed<string[]>(() => {
-  const set = new Set<string>(['coin'])
+  const set = new Set<string>(['金币商品'])
   cats.value.forEach((c) => c.name && set.add(c.name))
   return Array.from(set)
 })
@@ -163,7 +163,7 @@ const filter = reactive<{ keyword: string; category: string; status: string; ran
 const dialogVisible = ref(false)
 const editingProductId = ref('')
 const form = reactive({
-  productId: '', productName: '', description: '', coinPrice: 0, category: 'coin', icon: '', status: 'ACTIVE'
+  productId: '', productName: '', description: '', coinPrice: 0, category: '金币商品', icon: '', status: 'ACTIVE'
 })
 
 async function gql(query: string, variables?: Record<string, unknown>) {
@@ -229,7 +229,7 @@ function handleReset() {
 }
 function resetForm() {
   form.productId = ''; form.productName = ''; form.description = ''
-  form.coinPrice = 0; form.category = 'coin'; form.icon = ''; form.status = 'ACTIVE'
+  form.coinPrice = 0; form.category = '金币商品'; form.icon = ''; form.status = 'ACTIVE'
 }
 function openCreate() { editingProductId.value = ''; resetForm(); dialogVisible.value = true }
 function openEdit(row: CoinRow) {
@@ -238,7 +238,7 @@ function openEdit(row: CoinRow) {
   form.productName = row.productName
   form.description = row.description || ''
   form.coinPrice = row.coinPrice
-  form.category = row.category || 'coin'
+  form.category = row.category || '金币商品'
   form.icon = row.icon || ''
   form.status = row.status
   dialogVisible.value = true
@@ -253,7 +253,7 @@ async function handleSave() {
       productName: form.productName.trim(),
       description: form.description || '',
       coinPrice: form.coinPrice,
-      category: form.category || 'coin',
+      category: form.category || '金币商品',
       icon: form.icon || '',
       status: form.status
     }

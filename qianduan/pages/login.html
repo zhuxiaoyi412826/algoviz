@@ -692,8 +692,9 @@
                 body.classList.remove('lamp-off');
                 body.classList.add('lamp-on');
                 setTimeout(function() {
+                    // 首次只生成当前可见的账号验证码，避免并行请求在匿名会话初始化时覆盖 Cookie；
+                    // 邮箱验证码会在切换到邮箱登录 Tab 时按需生成。
                     refreshCaptcha('account');
-                    refreshCaptcha('email');
                     // 微信验证码只在用户真正切到「微信」Tab 时才获取（switchTab 内触发）：
                     // 否则打开台灯就会启动每 2 秒一次的 check-status 轮询，
                     // 即使用户在账号/邮箱 Tab 也会一直在后台刷请求

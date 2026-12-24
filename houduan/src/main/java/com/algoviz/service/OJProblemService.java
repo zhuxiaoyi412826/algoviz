@@ -22,6 +22,7 @@ public interface OJProblemService {
         String difficulty,
         String company,
         String status,
+        Integer isVip,
         String sort, 
         String sortBy, 
         int page, 

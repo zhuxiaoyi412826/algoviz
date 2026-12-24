@@ -553,11 +553,11 @@ export const PARTIAL_MENUS: Record<string, string[]> = {
   'ORDER_ANALYST_SUB:statistics': ['/statistics/dashboard', '/statistics/oj-analysis'],
 
   // 订单财务 partial
-  'ORDER_ADMIN:order': ['/order/list', '/order/commerce', '/order/coin-dashboard', '/order/coin-purchase'],
-  'COIN_ADMIN:order': ['/order/coin-dashboard', '/order/coin-purchase'],
+  'ORDER_ADMIN:order': ['/order/list', '/order/commerce', '/order/coin-manage', '/order/coin-dashboard', '/order/coin-purchase', '/order/coin-transaction', '/order/coin-transfer', '/order/coin-rule'],
+  'COIN_ADMIN:order': ['/order/coin-manage', '/order/coin-dashboard', '/order/coin-purchase', '/order/coin-transaction', '/order/coin-transfer', '/order/coin-rule'],
   'FINANCE_ADMIN:order': ['/order/list', '/order/commerce'],
 
-  // 金币商品已迁移到 商品管理 → 金币商品（GraphQL）；硬币管理员可看金币商品子页
+  // 金币商品已迁移到 商品管理 → 金币商品（GraphQL）；金币管理员可看金币商品子页
   'COIN_ADMIN:product': ['/product/coin'],
 
   // 一级管理员系统管理 partial → 不能看审计日志（但其他都可看）

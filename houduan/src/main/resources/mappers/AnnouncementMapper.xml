@@ -48,7 +48,7 @@
           (
             CAST(COALESCE(status, '') AS CHAR) IN ('0', 'published', 'ONLINE', 'PUBLISHED', 'online')
           )
-        ORDER BY COALESCE(is_top, 0) DESC, COALESCE(sort_order, 0) ASC, COALESCE(publish_time, create_time) DESC
+        ORDER BY COALESCE(publish_time, create_time) DESC, id DESC
     </select>
 
     <select id="findById" resultMap="AnnouncementResultMap">

@@ -48,6 +48,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
                             "/api/extension/**",              // 扩展管理（公告/反馈）
                             "/api/interview/admin/**",        // 面试题管理
                             "/api/coin/admin/**",             // 金币商品管理
+                            "/api/user-consumption/**",       // 用户消费与金币统计（后台）
                             "/api/orders/**",                 // 订单管理
                             "/api/audit/**",                  // 内容审核
                             "/api/vector/admin/**"            // 向量管理（管理端）

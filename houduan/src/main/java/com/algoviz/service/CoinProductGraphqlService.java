@@ -112,7 +112,7 @@ public class CoinProductGraphqlService {
             throw new BusinessException("商品编号不能为空");
         }
         if (p.getCoinPrice() == null || p.getCoinPrice() < 0) {
-            throw new BusinessException("硬币价格必须 >= 0");
+            throw new BusinessException("金币价格必须 >= 0");
         }
         String s = p.getStatus();
         if (s != null && !Set.of("ACTIVE", "INACTIVE").contains(s)) {

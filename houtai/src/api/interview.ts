@@ -10,6 +10,7 @@ export interface AdminPagePayload {
   category?: string
   status?: string   // ACTIVE/INACTIVE（前端页面用 online/offline，会在 Vue 里映射）
   isFrequent?: 1 | 0
+  isVip?: 1 | 0
   sortBy?: string
   order?: 'asc' | 'desc'
   page: number
@@ -29,6 +30,9 @@ export interface BackendProblem {
   solution: string
   status: 'ACTIVE' | 'INACTIVE'
   isFrequent: 0 | 1
+  isVip: 0 | 1
+  priceCash: number
+  priceCoin: number
   isDeleted?: 0 | 1
   viewCount: number
   likeCount?: number
@@ -59,6 +63,9 @@ export interface ProblemSavePayload {
   solution?: string
   status?: string
   isFrequent?: 0 | 1 | boolean
+  isVip?: 0 | 1
+  priceCash?: number
+  priceCoin?: number
 }
 
 export interface BatchImportResult {
@@ -230,6 +237,9 @@ export function convertToFront(p: BackendProblem): any {
     outputFormat: p.outputFormat || '',
     solution: p.solution || '',
     isFrequent: toFrontFreq(p.isFrequent),
+    isVip: p.isVip === 1 ? 1 : 0,
+    priceCash: Number(p.priceCash || 0),
+    priceCoin: Number(p.priceCoin || 0),
     status: toFrontStatus(p.status),
     viewCount: p.viewCount || 0,
     createTime: p.createdAt ? new Date(p.createdAt).toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-') : ''
@@ -249,6 +259,9 @@ export function convertToBackend(form: any): ProblemSavePayload {
     outputFormat: form.outputFormat || '',
     solution: form.solution || '',
     status: toBackendStatus(form.status || 'offline'),
-    isFrequent: toBackendFreq(form.isFrequent)
+    isFrequent: toBackendFreq(form.isFrequent),
+    isVip: form.isVip === 1 ? 1 : 0,
+    priceCash: Number(form.priceCash || 0),
+    priceCoin: Number(form.priceCoin || 0)
   }
 }

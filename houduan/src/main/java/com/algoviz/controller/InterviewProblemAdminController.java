@@ -53,12 +53,13 @@ public class InterviewProblemAdminController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Integer isFrequent,
+            @RequestParam(required = false) Integer isVip,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "desc") String order,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize) {
         return InterviewResponse.ok(adminService.list(
-                keyword, tag, difficulty, category, status, isFrequent,
+                keyword, tag, difficulty, category, status, isFrequent, isVip,
                 sortBy, order, page, pageSize));
     }
 
@@ -242,7 +243,17 @@ public class InterviewProblemAdminController {
             if (ifr instanceof Boolean b) d.setIsFrequent(b ? 1 : 0);
             else d.setIsFrequent(Integer.parseInt(ifr.toString()) == 0 ? 0 : 1);
         }
+        d.setIsVip(intOrNull(m, "isVip"));
+        d.setPriceCash(intOrNull(m, "priceCash"));
+        d.setPriceCoin(intOrNull(m, "priceCoin"));
         return d;
+    }
+
+    private static Integer intOrNull(Map<String, Object> m, String key) {
+        Object v = m.get(key);
+        if (v == null) return null;
+        if (v instanceof Boolean b) return b ? 1 : 0;
+        return Integer.valueOf(v.toString());
     }
 
     private static String strOrNull(Map<String, Object> m, String key) {

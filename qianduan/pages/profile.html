@@ -1363,23 +1363,17 @@
                             </li>
                             <li class="profile-menu-item">
                                 <a href="#coins" class="profile-menu-link" data-section="coins">
-                                    <span class="profile-menu-icon">🪙</span>
-                                    <span>金币余额</span>
+                                    <span class="profile-menu-icon"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-0.15em;"><circle cx="12" cy="12" r="10" fill="#f5b301"/><circle cx="12" cy="12" r="7.6" fill="#ffd65c"/><path d="M12 7.1 9.9 10.2h1.4v1.1H9.5v.9h1.8v1.1h-1.4L12 16.4l2.1-3.1h-1.4v-1.1h1.8v-.9h-1.8v-1.1h1.4L12 7.1Z" fill="#b57900"/></svg></span>
+                                    <span>金币中心</span>
                                 </a>
                             </li>
-                            <li class="profile-menu-item">
-                                <a href="#coin-logs" class="profile-menu-link" data-section="coin-logs">
-                                    <span class="profile-menu-icon">📊</span>
-                                    <span>金币流水</span>
-                                </a>
-                            </li>
-                            <li class="profile-menu-item">
+                            <li class="profile-menu-item" hidden>
                                 <a href="#points" class="profile-menu-link" data-section="points">
                                     <span class="profile-menu-icon">💎</span>
                                     <span>积分</span>
                                 </a>
                             </li>
-                            <li class="profile-menu-item">
+                            <li class="profile-menu-item" hidden>
                                 <a href="#point-logs" class="profile-menu-link" data-section="point-logs">
                                     <span class="profile-menu-icon">📈</span>
                                     <span>积分变动日志</span>
@@ -1679,36 +1673,49 @@
                             </div>
                         </div>
                         
-                        <!-- 金币余额 -->
+                        <!-- 金币中心 -->
                         <div id="coins-section" class="profile-section-content" style="display: none;">
-                            <h2>金币余额</h2>
-                            <div class="profile-card" style="background:linear-gradient(135deg,#f59e0b,#f97316);color:white;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
-                                    <div>
-                                        <div style="font-size:0.9rem;opacity:0.9;">当前金币余额</div>
-                                        <div style="font-size:2.5rem;font-weight:700;" id="userCoinBalance">--</div>
-                                    </div>
-                                    <div style="text-align:right;">
-                                        <div style="font-size:0.9rem;opacity:0.9;">累计获得 / 消耗</div>
-                                        <div style="font-size:1.25rem;font-weight:600;"><span id="userCoinEarned">--</span> / <span id="userCoinSpent">--</span></div>
+                            <h2>金币中心</h2>
+                            <div style="display:flex;gap:8px;border-bottom:1px solid var(--border-color);margin-bottom:20px;" role="tablist" aria-label="金币中心">
+                                <button type="button" class="commerce-btn primary" id="coinBalanceTab" data-coin-tab="balance" role="tab" aria-selected="true" aria-controls="coinBalancePanel">金币余额</button>
+                                <button type="button" class="commerce-btn" id="coinLogsTab" data-coin-tab="logs" role="tab" aria-selected="false" aria-controls="coinLogsPanel">金币流水</button>
+                            </div>
+                            <div id="coinBalancePanel" role="tabpanel" aria-labelledby="coinBalanceTab">
+                                <div class="profile-card" style="background:linear-gradient(135deg,#f59e0b,#f97316);color:white;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+                                        <div>
+                                            <div style="font-size:0.9rem;opacity:0.9;">当前金币余额</div>
+                                            <div style="font-size:2.5rem;font-weight:700;" id="userCoinBalance">--</div>
+                                        </div>
+                                        <div style="text-align:right;">
+                                            <div style="font-size:0.9rem;opacity:0.9;">累计获得 / 消耗</div>
+                                            <div style="font-size:1.25rem;font-weight:600;"><span id="userCoinEarned">--</span> / <span id="userCoinSpent">--</span></div>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="profile-card">
-                                <div id="commerceCoinRules" style="color:var(--text-secondary);font-size:0.9rem;line-height:1.8;">金币可用于解锁会员、会员题目和学习题单，也可打赏优质题解。</div>
-                                <a href="products.html" style="color:#d97706;">前往商品中心</a>
-                            </div>
-                        </div>
-
-                        <!-- 金币流水 -->
-                        <div id="coin-logs-section" class="profile-section-content" style="display: none;">
-                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><h2 style="margin:0;">金币流水</h2><button type="button" class="commerce-btn" id="commerceCoinsRefresh">刷新流水</button></div>
-                            <div class="profile-card">
-                                <div id="coinPurchaseList" style="display:flex;flex-direction:column;gap:0.75rem;">
-                                    <p style="color:var(--text-secondary);">加载中...</p>
+                                <div class="profile-card" id="coinRechargePanel" hidden>
+                                    <h3 style="margin-top:0;">金币充值</h3>
+                                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                        <label for="coinRechargeAmount">充值数量</label>
+                                        <input class="form-input" id="coinRechargeAmount" type="number" min="1" max="100000" step="1" value="100" style="width:180px;" inputmode="numeric">
+                                        <button type="button" class="commerce-btn primary" id="coinRechargeBtn">充值金币</button>
+                                    </div>
+                                    <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:0;">1 元 = 100 金币，单次可充值 1～100000 金币。当前使用开发环境模拟支付，不会产生真实扣款。</p>
                                 </div>
-                                <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px;">
-                                    <button type="button" class="commerce-btn" id="coinLedgerPrev">上一页</button><span id="coinLedgerPage">第 1 页</span><button type="button" class="commerce-btn" id="coinLedgerNext">下一页</button>
+                                <div class="profile-card">
+                                    <div id="commerceCoinRules" style="color:var(--text-secondary);font-size:0.9rem;line-height:1.8;">金币可用于解锁会员、会员题目和学习题单，也可打赏优质题解。</div>
+                                    <a href="products.html" style="color:#d97706;">前往商品中心</a>
+                                </div>
+                            </div>
+                            <div id="coinLogsPanel" role="tabpanel" aria-labelledby="coinLogsTab" hidden>
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;"><h3 style="margin:0;">金币流水</h3><button type="button" class="commerce-btn" id="commerceCoinsRefresh">刷新流水</button></div>
+                                <div class="profile-card">
+                                    <div id="coinPurchaseList" style="display:flex;flex-direction:column;gap:0.75rem;">
+                                        <p style="color:var(--text-secondary);">加载中...</p>
+                                    </div>
+                                    <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px;">
+                                        <button type="button" class="commerce-btn" id="coinLedgerPrev">上一页</button><span id="coinLedgerPage">第 1 页</span><button type="button" class="commerce-btn" id="coinLedgerNext">下一页</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -2367,14 +2374,14 @@
             document.getElementById('avatarModal').style.display = 'none';
         }
         
-        // ===== 硬币系统 =====
+        // ===== 金币系统 =====
         async function loadCoinData() {
             try {
                 var resp = await fetch(getApiBaseUrl() + '/api/coin/balance', { credentials: 'include' });
                 var data = await resp.json();
                 if (data.success) {
                     document.getElementById('userCoinBalance').textContent = data.coins;
-                    document.getElementById('userCoinSpent').textContent = data.totalSpent + ' 🪙';
+                    document.getElementById('userCoinSpent').textContent = data.totalSpent + ' 金币';
                 }
             } catch (e) { /* 未登录忽略 */ }
             try {
@@ -2386,7 +2393,7 @@
                         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;border:1px solid var(--border-color);border-radius:10px;">' +
                             '<div><div style="font-weight:600;color:var(--text-primary);">' + (p.productName || '') + '</div>' +
                             '<div style="font-size:0.8rem;color:var(--text-secondary);">' + (p.createdAt || '') + '</div></div>' +
-                            '<div style="text-align:right;"><div style="color:#f59e0b;font-weight:700;">-' + p.coinPrice + ' 🪙</div>' +
+                            '<div style="text-align:right;"><div style="color:#f59e0b;font-weight:700;">-' + p.coinPrice + ' 金币</div>' +
                             '<div style="font-size:0.8rem;color:var(--text-secondary);">余额 ' + p.coinAfter + '</div></div></div>';
                     }).join('');
                 } else {

@@ -14,6 +14,10 @@ const ojDistribution = ref<any[]>([])
 const moduleVisits = ref<any[]>([])
 const topOJProblems = ref<any[]>([])
 const topInterviewProblems = ref<any[]>([])
+// 待办数量、商业化经营、OJ 质量（首页运营信息）
+const pending = ref<any>({})
+const commerce = ref<any>({})
+const ojQuality = ref<any>({})
 
 const trendChartRef = ref<HTMLDivElement>()
 const ojStatusChartRef = ref<HTMLDivElement>()
@@ -38,6 +42,9 @@ const loadData = async (silent = false) => {
       moduleVisits.value = data.moduleVisits || []
       topOJProblems.value = data.topOJProblems || []
       topInterviewProblems.value = data.topInterviewProblems || []
+      pending.value = data.pending || {}
+      commerce.value = data.commerce || {}
+      ojQuality.value = data.ojQuality || {}
 
       await nextTick()
       // 趋势按当前选择的天数实时拉取，保证 7 天 / 30 天切换与每分钟轮询口径一致
@@ -259,6 +266,39 @@ const quickActions = [
   { icon: Collection, title: '数据统计', desc: '查看运营数据', path: '/statistics/dashboard' }
 ]
 
+// 待办项：数量为 0 时置灰，点击跳转到对应处理页
+const todoItems = computed(() => [
+  { label: '待审题解', count: pending.value.solutionPending || 0, path: '/audit/solution-review' },
+  { label: '待审评论', count: pending.value.commentPending || 0, path: '/audit/solution-review?tab=comments' },
+  { label: '待审投稿', count: pending.value.submissionPending || 0, path: '/audit/problem-submission' },
+  { label: '题解举报', count: pending.value.solutionReportPending || 0, path: '/audit/solution-review?tab=reports' },
+  { label: '题目举报', count: pending.value.problemReportPending || 0, path: '/content/problem-reports' },
+  { label: '封禁申诉', count: pending.value.banAppealPending || 0, path: '/user/ban-appeal' },
+  { label: '待开发票', count: pending.value.invoicePending || 0, path: '/order/commerce?tab=invoices' }
+])
+const totalPending = computed(() => todoItems.value.reduce((sum, item) => sum + Number(item.count || 0), 0))
+
+// 金额单位：分 → 元
+const formatMoney = (fen: any) => (Number(fen || 0) / 100).toFixed(2)
+
+// 经营指标：点击跳转到订单收入、订单明细或金币流水的对应筛选结果
+const commerceItems = computed(() => [
+  { label: '今日实收', value: `¥${formatMoney(commerce.value.todayIncome)}`, tone: 'primary', path: '/order/list?tab=revenue&range=today' },
+  { label: '近30天实收', value: `¥${formatMoney(commerce.value.monthIncome)}`, tone: '', path: '/order/list?tab=revenue&range=30d' },
+  { label: '今日订单', value: commerce.value.todayOrders || 0, tone: '', path: '/order/list?tab=orders&range=today&timeType=pay' },
+  { label: '今日付费用户', value: commerce.value.todayPaidUsers || 0, tone: '', path: '/order/list?tab=orders&range=today&timeType=pay' },
+  { label: '今日退款', value: `¥${formatMoney(commerce.value.todayRefund)}`, tone: Number(commerce.value.todayRefund || 0) > 0 ? 'warn' : '', path: '/order/list?tab=orders&range=today&timeType=refund&refundStatus=REFUNDED' },
+  { label: '今日金币发放/消耗', value: `${commerce.value.todayCoinIssued || 0} / ${commerce.value.todayCoinConsumed || 0}`, tone: '', path: '/order/coin-manage?tab=transactions&range=today' }
+])
+
+// OJ 质量指标：点击跳转到对应分析页或审核页
+const ojQualityItems = computed(() => [
+  { label: 'AC平均用时', value: `${ojQuality.value.avgRuntime || 0} ms`, path: '/statistics/oj-analysis' },
+  { label: '今日提交 / AC', value: `${ojQuality.value.todaySubmissions || 0} / ${ojQuality.value.todayAcSubmissions || 0}`, path: '/statistics/oj-analysis' },
+  { label: '今日新增题解', value: ojQuality.value.todaySolutions || 0, path: '/audit/solution-review' },
+  { label: '今日新增评论', value: ojQuality.value.todayComments || 0, path: '/audit/solution-review?tab=comments' }
+])
+
 const formatChange = (val: number) => {
   if (val > 0) return `+${val}%`
   if (val < 0) return `${val}%`
@@ -325,6 +365,54 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
       </el-col>
     </el-row>
 
+    <!-- 待办提醒 + 今日经营 -->
+    <el-row :gutter="20" class="charts-row">
+      <el-col :xs="24" :lg="14">
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <span>待办提醒</span>
+              <el-tag v-if="totalPending > 0" type="danger" size="small">{{ totalPending }} 项待处理</el-tag>
+              <span v-else class="todo-all-done">暂无待处理事项</span>
+            </div>
+          </template>
+          <div class="todo-grid">
+            <div
+              v-for="item in todoItems"
+              :key="item.label"
+              class="todo-item"
+              :class="{ 'has-pending': item.count > 0 }"
+              @click="router.push(item.path)"
+            >
+              <div class="todo-count">{{ item.count }}</div>
+              <div class="todo-label">{{ item.label }}</div>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :lg="10">
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <span>今日经营</span>
+              <span class="card-sub">金额单位：元</span>
+            </div>
+          </template>
+          <div class="commerce-grid">
+            <div
+              v-for="item in commerceItems"
+              :key="item.label"
+              class="commerce-item clickable"
+              @click="router.push(item.path)"
+            >
+              <span class="c-label">{{ item.label }}</span>
+              <span class="c-value" :class="item.tone">{{ item.value }}</span>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
+
     <!-- 数据趋势 + OJ判题分布 -->
     <el-row :gutter="20" class="charts-row">
       <el-col :xs="24" :lg="16">
@@ -350,9 +438,23 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
       <el-col :xs="24" :lg="8">
         <el-card>
           <template #header>
-            <span>OJ判题分布</span>
+            <div class="card-header">
+              <span>OJ判题分布</span>
+              <span class="card-sub">AC率 {{ ojQuality.acRate || 0 }}%</span>
+            </div>
           </template>
-          <div ref="ojStatusChartRef" class="chart-container"></div>
+          <div class="oj-quality">
+            <div
+              v-for="item in ojQualityItems"
+              :key="item.label"
+              class="q-item clickable"
+              @click="router.push(item.path)"
+            >
+              <span>{{ item.label }}</span>
+              <b>{{ item.value }}</b>
+            </div>
+          </div>
+          <div ref="ojStatusChartRef" class="chart-container oj-status-chart"></div>
         </el-card>
       </el-col>
     </el-row>
@@ -535,4 +637,142 @@ const changeIcon = (val: number) => val >= 0 ? '↑' : '↓'
     color: var(--color-text-secondary);
   }
 }
+
+/* 待办提醒 */
+.todo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px;
+}
+
+.todo-item {
+  padding: 14px 12px;
+  border-radius: 8px;
+  background-color: #f5f7fa;
+  border: 1px solid transparent;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: #409eff;
+    background-color: #ecf5ff;
+  }
+
+  .todo-count {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #909399;
+  }
+
+  .todo-label {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
+  &.has-pending {
+    background-color: #fef0f0;
+
+    .todo-count,
+    .todo-label {
+      color: #f56c6c;
+    }
+
+    &:hover {
+      border-color: #f56c6c;
+      background-color: #fde2e2;
+    }
+  }
+}
+
+.todo-all-done {
+  font-size: 12px;
+  color: #67c23a;
+}
+
+.card-sub {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* 今日经营 */
+.commerce-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.commerce-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #f5f7fa;
+
+  &.clickable {
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background-color: #ecf5ff;
+      box-shadow: inset 0 0 0 1px #409eff;
+    }
+  }
+
+  .c-label {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
+  .c-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+
+    &.primary { color: #409eff; }
+    &.warn { color: #e6a23c; }
+  }
+}
+
+/* OJ 质量摘要 */
+.oj-quality {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 12px;
+  margin-bottom: 4px;
+
+  .q-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background-color: #f5f7fa;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+
+    &.clickable {
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background-color: #ecf5ff;
+        box-shadow: inset 0 0 0 1px #409eff;
+      }
+    }
+
+    b {
+      font-size: 14px;
+      color: var(--color-text-primary);
+    }
+  }
+}
+
+.oj-status-chart {
+  height: 240px;
+}
+
 </style>

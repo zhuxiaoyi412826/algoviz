@@ -226,6 +226,7 @@ function initVisualizers() {
 // 选择算法
 function selectAlgorithm(algo) {
     if (!document.getElementById('algoVisualizationCanvas')) return; // 如果没有画布则不执行后续渲染逻辑
+    if (window.AccessControl) window.AccessControl.notify('算法演示');
 
     // 更新按钮状态
     if (elements.algoButtons) {
@@ -650,7 +651,7 @@ function updateVariableWatch(variables) {
     
     let html = '<h4>�������</h4><div class="vars-grid">';
     for (const [key, value] of Object.entries(variables)) {
-        html += <div class="var-item"><span class="var-name"></span>: <span class="var-value"></span></div>;
+        html += `<div class="var-item"><span class="var-name">${key}</span>: <span class="var-value">${value}</span></div>`;
     }
     html += '</div>';
     panel.innerHTML = html;

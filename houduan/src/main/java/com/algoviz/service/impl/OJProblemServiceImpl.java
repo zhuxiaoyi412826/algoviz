@@ -40,13 +40,14 @@ public class OJProblemServiceImpl implements OJProblemService {
         String difficulty,
         String company,
         String status,
+        Integer isVip,
         String sort, 
         String sortBy, 
         int page, 
         int size
     ) {
-        logger.info("分页查询 - keyword={}, difficulty={}, company={}, status={}, sort={}, sortBy={}, page={}, size={}",
-            keyword, difficulty, company, status, sort, sortBy, page, size);
+        logger.info("分页查询 - keyword={}, difficulty={}, company={}, status={}, isVip={}, sort={}, sortBy={}, page={}, size={}",
+            keyword, difficulty, company, status, isVip, sort, sortBy, page, size);
         
         // 参数校验与默认值
         if (page <= 0) page = 1;
@@ -68,11 +69,11 @@ public class OJProblemServiceImpl implements OJProblemService {
         
         // 查询数据（数据库层面排序+分页）
         List<OJProblem> list = problemMapper.selectByCondition(
-            keyword, difficulty, company, status, safeSort, safeSortBy, offset, size
+            keyword, difficulty, company, status, isVip, safeSort, safeSortBy, offset, size
         );
 
         // 查询总数
-        int total = problemMapper.countByCondition(keyword, difficulty, company, status);
+        int total = problemMapper.countByCondition(keyword, difficulty, company, status, isVip);
         
         logger.info("分页查询结果 - total={}, page={}, size={}, list.size={}", total, page, size, list.size());
         

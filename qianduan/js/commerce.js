@@ -95,7 +95,7 @@
     }
 
     function itemLabel(type) {
-        return ({ MEMBERSHIP: '会员套餐', PROBLEM: '会员题目', PATH: '学习题单' })[type] || type || '商品';
+        return ({ MEMBERSHIP: '会员套餐', PROBLEM: '会员题目', PATH: '学习题单', COIN_RECHARGE: '金币充值' })[type] || type || '商品';
     }
 
     function injectStyle() {
@@ -116,7 +116,7 @@
             .commerce-form-row{display:flex;flex-direction:column;gap:6px;margin:12px 0}.commerce-form-row label{font-size:13px;color:var(--text-secondary)}.commerce-input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--border,#3c3c3c);border-radius:8px;background:var(--bg,#252526);color:var(--text-primary,#d4d4d4);font:inherit}
             .commerce-quote{padding:12px;border:1px solid var(--border,#3c3c3c);border-radius:10px;line-height:1.9;font-size:13px}.commerce-quote-line{display:flex;justify-content:space-between;gap:12px}.commerce-quote-total{font-size:18px;font-weight:700;color:var(--primary,#8b9cff)}
             .commerce-dialog-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.commerce-message{min-height:20px;margin-top:10px;color:#f87171;font-size:13px;line-height:1.6}.commerce-message.success{color:#34d399}
-            .commerce-qr{display:block;width:190px;height:190px;margin:14px auto;background:#fff;border-radius:8px}.commerce-qr-text{display:block;max-height:90px;overflow:auto;padding:9px;background:var(--bg,#252526);border-radius:7px;font-size:12px;word-break:break-all;text-align:left}
+            .commerce-qr{display:block;width:190px;height:190px;margin:14px auto;background:#fff;border-radius:8px}
             .commerce-group{margin-top:12px;padding:12px;border:1px dashed var(--primary,#667eea);border-radius:9px;font-size:13px;line-height:1.7}.commerce-progress{height:7px;margin:8px 0;border-radius:9px;background:var(--border,#3c3c3c);overflow:hidden}.commerce-progress>span{display:block;height:100%;background:linear-gradient(90deg,var(--primary,#667eea),var(--secondary,#764ba2))}
             .commerce-toast{position:fixed;left:50%;bottom:36px;z-index:13000;max-width:min(90vw,560px);padding:11px 20px;border-radius:10px;background:#1f2937;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.25);opacity:0;pointer-events:none;transform:translate(-50%,12px);transition:.2s ease}.commerce-toast.show{opacity:1;transform:translate(-50%,0)}.commerce-toast[data-type="error"]{background:#b91c1c}.commerce-toast[data-type="success"]{background:#047857}
             @media(max-width:600px){.commerce-dialog{padding:18px}.commerce-lock-actions,.commerce-dialog-actions{flex-direction:column}.commerce-btn{width:100%;box-sizing:border-box}}
@@ -152,6 +152,7 @@
     }
 
     function openPurchase(config) {
+        if (window.AccessControl && !window.AccessControl.requireLogin('购买或解锁内容')) return;
         injectStyle();
         closePurchase();
         var state = {
@@ -222,6 +223,7 @@
         }
 
         api('/api/commerce/coupons').then(function (result) {
+            if (state.config.itemType === 'COIN_RECHARGE') return;
             state.coupons = asList(result);
             var available = state.coupons.filter(function (c) { return (c.status || 'AVAILABLE') === 'AVAILABLE'; });
             if (!available.length) return;
@@ -267,7 +269,6 @@
             modal.querySelector('[data-buy-actions]').style.display = 'none';
             couponRow.style.display = 'none';
             payment.innerHTML = '<div style="text-align:center;margin-top:14px;"><strong>请使用微信扫码支付</strong><canvas class="commerce-qr" data-qr></canvas>'
-                + '<code class="commerce-qr-text">' + esc(result.qrCodeText || '') + '</code>'
                 + (result.mockPaymentEnabled ? '<button type="button" class="commerce-btn" data-mock-pay style="margin-top:12px;">开发环境模拟支付</button>' : '')
                 + '<div data-pay-status style="margin-top:10px;">订单 ' + esc(order.orderId) + '，等待支付...</div></div>'
                 + '<div data-group>' + groupHtml(result.group, result.group && result.group.members) + '</div>';
@@ -277,7 +278,8 @@
                     try {
                         await api('/api/payment/order/' + encodeURIComponent(order.orderId) + '/mock-pay', { method: 'POST' });
                         mockButton.remove();
-                        payment.querySelector('[data-pay-status]').textContent = '模拟支付已确认，正在发放权益...';
+                        payment.querySelector('[data-pay-status]').textContent = state.config.itemType === 'COIN_RECHARGE'
+                            ? '模拟支付已确认，正在充值金币...' : '模拟支付已确认，正在发放权益...';
                     } catch (error) {
                         payment.querySelector('[data-pay-status]').textContent = error.message;
                     }
@@ -310,9 +312,9 @@
                     if (commerceOrder.status === 'FULFILLED') {
                         stopped = true;
                         clearInterval(state.timer);
-                        status.textContent = '支付成功，权益已发放。';
+                        status.textContent = config.itemType === 'COIN_RECHARGE' ? '支付成功，金币已到账。' : '支付成功，权益已发放。';
                         status.style.color = '#34d399';
-                        toast('支付成功，权益已生效', 'success');
+                        toast(config.itemType === 'COIN_RECHARGE' ? '金币充值成功' : '支付成功，权益已生效', 'success');
                         if (typeof config.onSuccess === 'function') config.onSuccess(result);
                         return;
                     }
@@ -351,13 +353,26 @@
     function lockHtml(config) {
         var cash = Number(config.priceCash || config.price_cash || 0);
         var coin = Number(config.priceCoin || config.price_coin || 0);
-        return '<section class="commerce-lock" aria-label="内容解锁">'
-            + '<h3>' + (config.itemType === 'PATH' ? '此学习题单需要解锁' : '此会员题目需要解锁') + '</h3>'
-            + '<p>解锁后可永久查看完整内容；开通会员也可直接学习会员题目和题单。</p>'
+        var isPath = config.itemType === 'PATH';
+        var contentName = isPath ? '学习题单' : '会员题目';
+        var loggedIn = window.AccessControl
+            ? window.AccessControl.isLoggedIn()
+            : localStorage.getItem('isLoggedIn') === 'true';
+        if (!loggedIn) {
+            return '<section class="commerce-lock" aria-label="登录后解锁">'
+                + '<h3>请先登录后查看' + contentName + '</h3>'
+                + '<p>登录后即可开通会员或单独解锁该内容，当前页面不会自动跳转。</p>'
+                + '<div class="commerce-lock-actions">'
+                + '<a class="commerce-btn primary" href="login.html">前往登录</a>'
+                + '<a class="commerce-btn" href="products.html#membershipTitle">查看会员套餐</a></div></section>';
+        }
+        return '<section class="commerce-lock" aria-label="会员内容解锁">'
+            + '<h3>此' + contentName + '需要开通会员或单独解锁</h3>'
+            + '<p>当前账号尚未开通会员，充值会员后即可学习会员内容；也可以只解锁当前' + (isPath ? '题单' : '题目') + '。</p>'
             + '<p>' + (cash > 0 ? '单独解锁 ' + money(cash) : '暂未设置人民币价格') + (coin > 0 ? '，或 ' + coins(coin) + ' 金币' : '') + '</p>'
             + '<div class="commerce-lock-actions">'
-            + '<button type="button" class="commerce-btn primary" data-commerce-unlock data-item-type="' + esc(config.itemType) + '" data-item-id="' + esc(config.itemId) + '" data-title="' + esc(config.title) + '">查看报价并解锁</button>'
-            + '<a class="commerce-btn" href="products.html">开通会员</a></div></section>';
+            + '<a class="commerce-btn primary" href="products.html#membershipTitle">立即充值会员</a>'
+            + '<button type="button" class="commerce-btn" data-commerce-unlock data-item-type="' + esc(config.itemType) + '" data-item-id="' + esc(config.itemId) + '" data-title="' + esc(config.title) + '">单独解锁</button></div></section>';
     }
 
     document.addEventListener('click', function (event) {

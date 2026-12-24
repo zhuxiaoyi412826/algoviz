@@ -260,6 +260,7 @@ function mapProblem(problem, index) {
         id: problemId,
         databaseId: problem.id,
         locked: problem.locked === true || problem.locked === 1 || problem.locked === '1' || problem.locked === 'true',
+        entitlementChecked: problem.locked !== undefined && problem.locked !== null,
         isVip: problem.isVip === true || problem.isVip === 1 || problem.isVip === '1' || problem.isVip === 'true',
         priceCash: Number(problem.priceCash != null ? problem.priceCash : problem.price_cash) || 0,
         priceCoin: Number(problem.priceCoin != null ? problem.priceCoin : problem.price_coin) || 0,
@@ -312,7 +313,10 @@ async function fetchProblemById(id) {
             });
             const data = await response.json();
             if (data.success && data.problem) {
-                return mapProblem(data.problem);
+                const mapped = mapProblem(data.problem);
+                mapped.locked = data.locked === true || data.locked === 1 || data.locked === '1' || data.locked === 'true';
+                mapped.entitlementChecked = true;
+                return mapped;
             }
         } catch (e) { /* 尝试下一个接口 */ }
     }
@@ -679,8 +683,26 @@ async function runUserSolutionInIDE(options) {
 window.runUserSolutionInIDE = runUserSolutionInIDE;
 
 // 选择题目并显示详情
-function selectProblem(problem) {
+async function selectProblem(problem) {
     if (!problem) return;
+    if (window.AccessControl) window.AccessControl.notify('OJ 题目详情');
+    if (problem.isVip && !problem.entitlementChecked) {
+        const detail = await fetchProblemById(problem.id);
+        if (detail) {
+            problem = detail;
+        } else {
+            // 无法确认会员权益时按锁定处理，避免题面泄露或编辑器被绕过
+            problem = Object.assign({}, problem, {
+                locked: true,
+                description: '',
+                inputFormat: '',
+                outputFormat: '',
+                sampleInput: '',
+                sampleOutput: '',
+                referenceSolution: ''
+            });
+        }
+    }
 
     OJState.currentProblem = problem;
     OJState.currentProblemId = problem.id;
@@ -890,6 +912,7 @@ function resetResultPanel() {
 function updateNavButtons() {
     const currentIndex = OJState.problems.findIndex(p => p.id === OJState.currentProblemId);
     document.getElementById('ojPrevBtn').disabled = currentIndex <= 0;
+    document.getElementById('ojRandomBtn').disabled = OJState.problems.length < 2;
     document.getElementById('ojNextBtn').disabled = currentIndex >= OJState.problems.length - 1;
 }
 
@@ -904,6 +927,9 @@ function initOJControls() {
     document.getElementById('ojPrevBtn')?.addEventListener('click', () => {
         switchToProblem(-1);
     });
+
+    // 随机一题
+    document.getElementById('ojRandomBtn')?.addEventListener('click', switchToRandomProblem);
 
     // 下一题
     document.getElementById('ojNextBtn')?.addEventListener('click', () => {
@@ -1355,6 +1381,7 @@ function renderTutorSession() {
 }
 
 function openTutorModal() {
+    if (!window.AccessControl.requireLogin('使用 OJ AI 功能')) return;
     const modal = document.getElementById('ojTutorModal');
     if (!modal) return;
     renderTutorSession();
@@ -1505,6 +1532,7 @@ function initTutorPanelMovement() {
 }
 
 async function askTutor() {
+    if (!window.AccessControl.requireLogin('使用 OJ AI 功能')) return;
     const sessionKey = getTutorSessionKey();
     const session = getTutorSession();
     const code = OJState.editor.getValue();
@@ -1614,6 +1642,7 @@ function renderComplexityResult(data, streaming = false) {
 }
 
 async function analyzeComplexity() {
+    if (!window.AccessControl.requireLogin('使用 OJ AI 功能')) return;
     const sessionKey = getTutorSessionKey();
     const state = getTutorSession().complexity;
     const code = OJState.editor.getValue();
@@ -1718,6 +1747,7 @@ function renderAiGenResult(state) {
 }
 
 async function generateAiCode() {
+    if (!window.AccessControl.requireLogin('使用 OJ AI 功能')) return;
     const sessionKey = getTutorSessionKey();
     const state = getTutorSession().generation;
     state.mode = document.getElementById('ojAiGenMode').value;
@@ -1772,6 +1802,7 @@ async function generateAiCode() {
 }
 
 async function sendTutorFollowUp() {
+    if (!window.AccessControl.requireLogin('使用 OJ AI 功能')) return;
     const input = document.getElementById('ojTutorFollowupInput');
     if (!input) return;
     const followUp = input.value.trim();
@@ -1870,6 +1901,7 @@ function applyAiGeneratedCode() {
 }
 
 function openAiTransformModal() {
+    if (!window.AccessControl.requireLogin('使用 OJ AI 功能')) return;
     const problem = OJState.currentProblem;
     document.getElementById('ojAiTransformProblem').textContent = problem
         ? `#${problem.id} ${problem.title}`
@@ -1892,6 +1924,7 @@ function closeAiTransformModal() {
 }
 
 async function runAiTransform() {
+    if (!window.AccessControl.requireLogin('使用 OJ AI 功能')) return;
     const button = document.getElementById('ojAiTransformRunBtn');
     const resultBox = document.getElementById('ojAiTransformResult');
     const error = document.getElementById('ojAiTransformError');
@@ -1974,6 +2007,18 @@ function switchToProblem(direction) {
         selectProblem(OJState.problems[newIndex]);
         window.scrollTo(0, 0);
     }
+}
+
+// 在当前前后导航的题目列表中随机切换，避免重复当前题
+function switchToRandomProblem() {
+    if (OJState.problems.length < 2) return;
+    const currentIndex = OJState.problems.findIndex(p => p.id === OJState.currentProblemId);
+    let newIndex;
+    do {
+        newIndex = Math.floor(Math.random() * OJState.problems.length);
+    } while (newIndex === currentIndex);
+    selectProblem(OJState.problems[newIndex]);
+    window.scrollTo(0, 0);
 }
 
 // 格式化代码
@@ -2060,6 +2105,7 @@ function exitFullscreen() {
 
 // 运行代码（调用后端真实接口）
 async function runCode() {
+    if (!window.AccessControl.requireLogin('运行代码')) return;
     if (OJState.isRunning) return;
     if (OJState.currentProblem && OJState.currentProblem.locked) {
         displayRunResult({ status: 'error', message: '请先解锁此会员题目，再运行代码' });
@@ -2144,6 +2190,7 @@ async function runCode() {
 
 // 提交代码（调用后端真实接口 + 轮询判题结果）
 async function submitCode() {
+    if (!window.AccessControl.requireLogin('提交代码')) return;
     if (OJState.isSubmitting) return;
     if (OJState.currentProblem && OJState.currentProblem.locked) {
         displayJudgeResult({ status: 'ce', message: '请先解锁此会员题目，再提交代码', results: [], passedCount: 0, totalCount: 0 });

@@ -11,7 +11,7 @@ import java.util.List;
 public interface InterviewUserService {
     // F1 前台列表
     PageResult<InterviewProblem> listProblems(String keyword, String difficulty, String category,
-                                              String tag, Integer onlyFrequent,
+                                              String tag, Integer onlyFrequent, Integer isVip,
                                               String sortBy, String order, int page, int pageSize);
 
     // F2 按 id 查看详情（含阅读量累加 + 浏览历史记录）

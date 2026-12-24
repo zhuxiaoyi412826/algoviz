@@ -31,14 +31,14 @@ public class InterviewUserServiceImpl implements InterviewUserService {
     // =================== F1 列表 ===================
     @Override
     public PageResult<InterviewProblem> listProblems(String keyword, String difficulty, String category,
-                                                     String tag, Integer onlyFrequent,
+                                                     String tag, Integer onlyFrequent, Integer isVip,
                                                      String sortBy, String order, int page, int pageSize) {
         page = Math.max(page, 1);
         pageSize = pageSize <= 0 ? 10 : Math.min(pageSize, 500);
         int offset = (page - 1) * pageSize;
         List<InterviewProblem> list = problemMapper.selectFrontList(
-                keyword, difficulty, category, tag, onlyFrequent, sortBy, order, offset, pageSize);
-        int total = problemMapper.countFrontList(keyword, difficulty, category, tag, onlyFrequent);
+                keyword, difficulty, category, tag, onlyFrequent, isVip, sortBy, order, offset, pageSize);
+        int total = problemMapper.countFrontList(keyword, difficulty, category, tag, onlyFrequent, isVip);
         return PageResult.of(list, total, page, pageSize);
     }
 

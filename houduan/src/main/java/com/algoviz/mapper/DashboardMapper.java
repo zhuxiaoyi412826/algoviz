@@ -15,7 +15,7 @@ public interface DashboardMapper {
      *   totalUsers, totalAIDialogues, todayAIDialogues, yesterdayAIDialogues,
      *   dsVisits, algoVisits, ojVisits
      * 口径说明：
-     *   - totalUsers/totalAIDialogues/ds/algo/ojVisits = stat_total（注册+1、删除-1/扣贡献、每日校准）
+     *   - totalUsers/totalAIDialogues/ds/algo/ojVisits = stat_total（注册+1、删除-1/扣贡献、访问实时累加）
      *   - todayAIDialogues/yesterdayAIDialogues = ai_call_log 真实调用次数（stat_daily 依赖前端上报，容易漏计）
      */
     @Select("SELECT t.total_users AS totalUsers, " +
@@ -40,14 +40,38 @@ public interface DashboardMapper {
     Map<String, Object> getSubmissionStats();
 
     /**
-     * 待审核待办数量：题解 / 题解评论 / 题目投稿
-     * 供后台顶栏通知铃铛展示，登录管理员即可查询，具体操作入口再按权限控制
+     * 待审核待办数量：题解 / 题解评论 / 题目投稿 / 题解举报 / 题目举报 / 封禁申诉 / 待开票
+     * 供后台首页待办卡片与顶栏通知铃铛展示，登录管理员即可查询，具体操作入口再按权限控制
      */
     @Select("SELECT " +
             "(SELECT COUNT(*) FROM oj_solution WHERE audit_status = 'pending') AS solutionPending, " +
             "(SELECT COUNT(*) FROM oj_solution_comment WHERE audit_status = 'pending' AND status != 'DELETED') AS commentPending, " +
-            "(SELECT COUNT(*) FROM problem_submission WHERE status = 'PENDING') AS submissionPending")
+            "(SELECT COUNT(*) FROM problem_submission WHERE status = 'PENDING') AS submissionPending, " +
+            "(SELECT COUNT(*) FROM oj_solution_report WHERE status = 'PENDING') AS solutionReportPending, " +
+            "(SELECT COUNT(*) FROM oj_problem_report WHERE status = 'PENDING') AS problemReportPending, " +
+            "(SELECT COUNT(*) FROM ban_appeal WHERE status = 'pending') AS banAppealPending, " +
+            "(SELECT COUNT(*) FROM commerce_invoice WHERE status = 'APPLIED') AS invoicePending")
     Map<String, Object> getPendingReviewCounts();
+
+    /** 今日金币收支，人民币收入统一由 OrderMapper 按订单口径统计。 */
+    @Select("SELECT " +
+            "IFNULL((SELECT SUM(delta) FROM coin_transaction WHERE delta > 0 AND created_at >= CURDATE()), 0) AS todayCoinIssued, " +
+            "IFNULL((SELECT -SUM(delta) FROM coin_transaction WHERE delta < 0 AND created_at >= CURDATE()), 0) AS todayCoinConsumed")
+    Map<String, Object> getTodayCoinStats();
+
+    /**
+     * OJ 质量与内容增长：AC 率、AC 平均用时、今日提交/AC、今日新增题解/评论、非 AC 提交数
+     */
+    @Select("SELECT COUNT(*) AS totalSubmissions, " +
+            "IFNULL(SUM(CASE WHEN status = 'AC' THEN 1 ELSE 0 END), 0) AS acSubmissions, " +
+            "IFNULL(ROUND(AVG(CASE WHEN status = 'AC' THEN NULLIF(runtime, 0) END)), 0) AS avgAcRuntime, " +
+            "IFNULL(SUM(CASE WHEN submit_time >= CURDATE() THEN 1 ELSE 0 END), 0) AS todaySubmissions, " +
+            "IFNULL(SUM(CASE WHEN submit_time >= CURDATE() AND status = 'AC' THEN 1 ELSE 0 END), 0) AS todayAcSubmissions, " +
+            "IFNULL(SUM(CASE WHEN status <> 'AC' THEN 1 ELSE 0 END), 0) AS failedSubmissions, " +
+            "(SELECT COUNT(*) FROM oj_solution WHERE created_at >= CURDATE()) AS todaySolutions, " +
+            "(SELECT COUNT(*) FROM oj_solution_comment WHERE created_at >= CURDATE() AND status <> 'DELETED') AS todayComments " +
+            "FROM submission")
+    Map<String, Object> getOJQualityStats();
 
     // === 今日活跃用户（走 login_log 索引） ===
     @Select("SELECT COUNT(DISTINCT user_id) FROM login_log WHERE login_time >= DATE_SUB(NOW(), INTERVAL 1 DAY) AND status = 'success'")

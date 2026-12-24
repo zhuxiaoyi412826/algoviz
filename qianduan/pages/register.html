@@ -308,10 +308,12 @@
                 });
                 var result = await res.json();
                 if (result.success) {
-                    successEl.textContent = '注册成功！即将跳转登录页...';
-                    setTimeout(function() {
-                        window.location.href = 'login.html';
-                    }, 1500);
+                    localStorage.setItem('isLoggedIn', 'true');
+                    localStorage.setItem('userAvatar', '👤');
+                    localStorage.setItem('userInfo', JSON.stringify(result.userInfo || {}));
+                    localStorage.setItem('token', result.token || '');
+                    successEl.textContent = '注册成功，已自动登录！';
+                    window.location.href = 'profile.html';
                 } else {
                     errorEl.textContent = result.message || '注册失败';
                     refreshCaptcha();

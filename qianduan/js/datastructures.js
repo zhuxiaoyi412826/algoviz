@@ -215,10 +215,12 @@ function selectDataStructure(ds) {
     
     // 检查是否有对应的独立页面
     if (pageMap[ds]) {
-        // 跳转到独立页面
+        // 独立演示页会在加载后显示匿名访问提示
         window.location.href = pageMap[ds];
         return;
     }
+
+    if (window.AccessControl) window.AccessControl.notify('数据结构演示');
     
     // 对于没有独立页面的数据结构，保持原有的页面内可视化功能
     // 更新按钮状态

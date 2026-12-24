@@ -177,6 +177,7 @@
     }
 
     async function openPath(id) {
+        if (window.AccessControl) window.AccessControl.notify('学习板块内容');
         try {
             const res = await api('/public/learning/paths/' + id);
             if (!res.success) { toast(res.message || '学习计划加载失败'); return; }
@@ -283,6 +284,7 @@
     }
 
     async function openCourse(id) {
+        if (window.AccessControl) window.AccessControl.notify('学习板块内容');
         try {
             const res = await api('/public/learning/courses/' + id);
             if (!res.success) { toast(res.message || '专栏加载失败'); return; }
@@ -344,8 +346,9 @@
     }
 
     async function openChapter(courseId, chapterId) {
+        if (window.AccessControl) window.AccessControl.notify('学习板块内容');
         try {
-            const res = await api('/learning/courses/' + courseId + '/chapters/' + chapterId);
+            const res = await api('/public/learning/courses/' + courseId + '/chapters/' + chapterId);
             if (!res.success) { toast(res.message || '章节加载失败'); return; }
             const chapter = res.data;
             openModal(
@@ -355,7 +358,10 @@
             );
             document.getElementById('backCourseBtn').addEventListener('click', function () { openCourse(courseId); });
         } catch (e) {
-            if (e.needLogin) { needLogin(); return; }
+            if (e.needLogin) {
+                if (window.AccessControl) window.AccessControl.notify('学习板块内容');
+                return;
+            }
             toast(e.message || '章节加载失败');
         }
     }
@@ -383,6 +389,7 @@
     }
 
     async function openVideo(id) {
+        if (window.AccessControl) window.AccessControl.notify('学习板块内容');
         try {
             const res = await api('/public/learning/videos/' + id);
             if (!res.success) { toast(res.message || '视频加载失败'); return; }

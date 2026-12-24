@@ -120,7 +120,7 @@
         '# ================= 商品管理 GraphQL 调试 =================\n' +
         '# ▶ 点击右上角「测试示例」可一键填入各种查询/变更\n' +
         '# 说明：钱商品 -> product 表（price 单位:分）\n' +
-        '#      金币商品 -> coin_product 表（coinPrice 即前端硬币🪙）\n\n' +
+        '#      金币商品 -> coin_product 表（coinPrice 即前端金币🪙）\n\n' +
         'query ProductList {\n' +
         '  # 钱商品分页列表\n' +
         '  products(page: 1, size: 5) {\n' +
@@ -141,7 +141,7 @@
         '    list {\n' +
         '      productId\n' +
         '      productName\n' +
-        '      coinPrice     # 前端硬币价格\n' +
+        '      coinPrice     # 前端金币价格\n' +
         '      status\n' +
         '    }\n' +
         '  }\n' +
@@ -221,15 +221,15 @@
         { group: '钱商品（product / price 单位:分）', kind: 'm', title: '⑥ 删除商品', query:
             '# 钱商品：删除（返回 true；id 换成真实 id）\nmutation {\n  deleteProduct(id: "1")\n}' },
 
-        { group: '金币商品（coin_product / coinPrice = 前端硬币🪙）', kind: 'q', title: '⑦ 金币商品列表', query:
-            '# 金币商品：分页 + 状态/分类/时间筛选（status: ACTIVE上架 / INACTIVE下架）\nquery {\n  coinProducts(\n    keyword: ""\n    category: "coin"\n    status: "ACTIVE"\n    page: 1\n    size: 10\n  ) {\n    total\n    list {\n      id\n      productId\n      productName\n      coinPrice\n      category\n      icon\n      status\n      createdAt\n    }\n  }\n}' },
-        { group: '金币商品（coin_product / coinPrice = 前端硬币🪙）', kind: 'q', title: '⑧ 金币商品详情', query:
+        { group: '金币商品（coin_product / coinPrice = 前端金币🪙）', kind: 'q', title: '⑦ 金币商品列表', query:
+            '# 金币商品：分页 + 状态/分类/时间筛选（status: ACTIVE上架 / INACTIVE下架）\nquery {\n  coinProducts(\n    keyword: ""\n    category: "金币商品"\n    status: "ACTIVE"\n    page: 1\n    size: 10\n  ) {\n    total\n    list {\n      id\n      productId\n      productName\n      coinPrice\n      category\n      icon\n      status\n      createdAt\n    }\n  }\n}' },
+        { group: '金币商品（coin_product / coinPrice = 前端金币🪙）', kind: 'q', title: '⑧ 金币商品详情', query:
             '# 金币商品：详情（productId 是字符串编号）\nquery {\n  coinProduct(productId: "coin-dp-master") {\n    productId\n    productName\n    description\n    coinPrice\n    category\n    icon\n    status\n  }\n}' },
-        { group: '金币商品（coin_product / coinPrice = 前端硬币🪙）', kind: 'm', title: '⑨ 新增金币商品', query:
-            '# 金币商品：新增（coinPrice = 前端购买时扣除的硬币数）\nmutation {\n  createCoinProduct(input: {\n    productId: "coin-test-001"\n    productName: "测试金币商品"\n    description: "示例：新建金币商品"\n    coinPrice: 50\n    category: "coin"\n    icon: "🪙"\n    status: "ACTIVE"\n  }) {\n    id\n    productId\n    productName\n    coinPrice\n    status\n  }\n}' },
-        { group: '金币商品（coin_product / coinPrice = 前端硬币🪙）', kind: 'm', title: '⑩ 上架/下架', query:
-            '# 金币商品：上架 ACTIVE / 下架 INACTIVE\nmutation {\n  updateCoinProduct(productId: "coin-test-001", input: {\n    productId: "coin-test-001"\n    productName: "测试金币商品"\n    description: "示例：改为下架"\n    coinPrice: 50\n    category: "coin"\n    icon: "🪙"\n    status: "INACTIVE"\n  }) {\n    id\n    productName\n    status\n  }\n}' },
-        { group: '金币商品（coin_product / coinPrice = 前端硬币🪙）', kind: 'm', title: '⑪ 删除金币商品', query:
+        { group: '金币商品（coin_product / coinPrice = 前端金币🪙）', kind: 'm', title: '⑨ 新增金币商品', query:
+            '# 金币商品：新增（coinPrice = 前端购买时扣除的金币数）\nmutation {\n  createCoinProduct(input: {\n    productId: "coin-test-001"\n    productName: "测试金币商品"\n    description: "示例：新建金币商品"\n    coinPrice: 50\n    category: "金币商品"\n    icon: "💰"\n    status: "ACTIVE"\n  }) {\n    id\n    productId\n    productName\n    coinPrice\n    status\n  }\n}' },
+        { group: '金币商品（coin_product / coinPrice = 前端金币🪙）', kind: 'm', title: '⑩ 上架/下架', query:
+            '# 金币商品：上架 ACTIVE / 下架 INACTIVE\nmutation {\n  updateCoinProduct(productId: "coin-test-001", input: {\n    productId: "coin-test-001"\n    productName: "测试金币商品"\n    description: "示例：改为下架"\n    coinPrice: 50\n    category: "金币商品"\n    icon: "💰"\n    status: "INACTIVE"\n  }) {\n    id\n    productName\n    status\n  }\n}' },
+        { group: '金币商品（coin_product / coinPrice = 前端金币🪙）', kind: 'm', title: '⑪ 删除金币商品', query:
             '# 金币商品：删除\nmutation {\n  deleteCoinProduct(productId: "coin-test-001")\n}' },
 
         { group: '商品分类（product_category 字典）', kind: 'q', title: '⑫ 分类列表', query:

@@ -170,6 +170,16 @@ a {
   color: var(--color-info);
 }
 
+/* 金币单位图标：跟随文字颜色与字号，与数字基线对齐 */
+.coin-unit {
+  margin-left: 4px;
+}
+
+.el-icon.coin-unit {
+  font-size: 0.8em;
+  vertical-align: -0.08em;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;

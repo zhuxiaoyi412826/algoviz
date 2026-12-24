@@ -130,6 +130,9 @@ export interface OJProblem {
   description: string
   template: Record<string, string>
   status: 'online' | 'offline'
+  isVip: 0 | 1
+  priceCash: number
+  priceCoin: number
   submissionCount: number
   acceptedCount: number
   acRate: number
@@ -151,6 +154,9 @@ export interface InterviewProblem {
   solution: string
   status: 'online' | 'offline'
   isFrequent: boolean
+  isVip: 0 | 1
+  priceCash: number
+  priceCoin: number
   viewCount: number
   createTime: string
 }

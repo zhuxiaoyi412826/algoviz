@@ -11,7 +11,7 @@ import java.util.List;
 public interface InterviewProblemAdminService {
     // B1 后台分页列表
     PageResult<InterviewProblem> list(String keyword, String tag, String difficulty, String category,
-                                       String status, Integer isFrequent,
+                                       String status, Integer isFrequent, Integer isVip,
                                        String sortBy, String order, int page, int pageSize);
 
     // B2 详情

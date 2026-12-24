@@ -508,6 +508,7 @@
         </div>
     </div>
 
+    <script src="../js/access-control.js"></script>
     <script src="../js/interview-api.js"></script>
     <script>
         // ========== 全局状态 ==========
@@ -555,9 +556,9 @@
             // 获取 URL 参数中的 problemNo 或 id
             var params = new URLSearchParams(location.search);
             var targetNo = params.get('id') || params.get('no') || params.get('problemNo');
-            // 列表页透传的筛选条件：keyword / difficulty / tag
+            // 列表页透传的筛选条件：keyword / difficulty / tag / isVip
             var filterParams = {};
-            ['keyword', 'difficulty', 'tag'].forEach(function (k) {
+            ['keyword', 'difficulty', 'tag', 'isVip'].forEach(function (k) {
                 var v = params.get(k);
                 if (v) filterParams[k] = v;
             });
@@ -659,6 +660,7 @@
 
         // 直接渲染题目内容
         function renderProblemDirect(p) {
+            if (window.AccessControl) window.AccessControl.notify('面试题详情');
             var d = DIFF_MAP[p.difficulty] || DIFF_MAP['medium'];
             var tags = window.InterviewApi.splitTags(p.tags);
             if (Array.isArray(p.tagList) && p.tagList.length > 0) tags = p.tagList;

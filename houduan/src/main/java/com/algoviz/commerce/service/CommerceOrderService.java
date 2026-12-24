@@ -5,6 +5,8 @@ import com.algoviz.commerce.entity.MembershipPlan;
 import com.algoviz.commerce.mapper.CommerceOrderMapper;
 import com.algoviz.commerce.mapper.MarketingMapper;
 import com.algoviz.commerce.mapper.MembershipMapper;
+import com.algoviz.common.enums.ErrorCode;
+import com.algoviz.common.exception.BusinessException;
 import com.algoviz.common.util.WechatPayUtil;
 import com.algoviz.entity.OJProblem;
 import com.algoviz.entity.Order;
@@ -80,7 +82,8 @@ public class CommerceOrderService {
         String qrCode=paymentService.createPaymentCode(order.getOrderId(),order.getItemName(),order.getPayAmount());
         Map<String,Object> result=new LinkedHashMap<>();
         result.put("order",commerceOrderMapper.findByOrderId(order.getOrderId())); result.put("qrCodeText",qrCode);
-        result.put("mockPaymentEnabled",paymentService.isMockPaymentEnabled());
+        result.put("mockPaymentEnabled",paymentService.isMockPaymentEnabled()
+                || ("COIN_RECHARGE".equals(order.getItemType()) && paymentService.isCoinRechargeMockEnabled()));
         result.put("group",order.getGroupId()==null?null:marketingMapper.findGroupDetail(order.getGroupId()));
         return result;
     }
@@ -120,8 +123,16 @@ public class CommerceOrderService {
             if(path==null) throw new IllegalArgumentException("题单不存在或已下线");
             if(entitlementService.hasPathAccess(userId,parseId(p.itemId))) throw new IllegalStateException("你已拥有该题单访问权益，无需重复购买");
             p.itemName=Objects.toString(path.get("title"),"题单"); p.original=intValue(path.get("priceCash")); p.coinPrice=intValue(path.get("priceCoin"));
+        } else if("COIN_RECHARGE".equals(p.itemType)) {
+            if(!paymentService.isCoinRechargeMockEnabled()) throw new BusinessException(ErrorCode.BAD_REQUEST,"金币模拟充值未开启");
+            int amount=parseCoinRechargeAmount(p.itemId);
+            p.itemName=amount+" 金币充值"; p.original=amount; p.coinPrice=0;
         } else throw new IllegalArgumentException("不支持的购买类型");
         p.payable=p.original;
+        if("COIN_RECHARGE".equals(p.itemType)) {
+            if(userCouponId!=null || groupPromotionId!=null) throw new BusinessException(ErrorCode.BAD_REQUEST,"金币充值不支持优惠券或拼团");
+            return p;
+        }
         if(groupPromotionId!=null) {
             for(Map<String,Object> promotion:marketingMapper.findActivePromotions(p.itemType,p.itemId)) {
                 if(Objects.equals(number(promotion.get("id")),groupPromotionId) && "GROUP".equals(promotion.get("promotion_type"))) {
@@ -211,6 +222,13 @@ public class CommerceOrderService {
 
     public List<CommerceOrder> userOrders(Long userId) { return commerceOrderMapper.findByUserId(userId); }
     private String normalizeItemType(String value) { return value==null?"":value.trim().toUpperCase(Locale.ROOT); }
+    private int parseCoinRechargeAmount(String value) {
+        final int amount;
+        try { amount=Integer.parseInt(value); }
+        catch(NumberFormatException e) { throw new BusinessException(ErrorCode.BAD_REQUEST,"充值金币数量必须为1至100000的整数"); }
+        if(amount<1 || amount>100000) throw new BusinessException(ErrorCode.BAD_REQUEST,"充值金币数量必须为1至100000的整数");
+        return amount;
+    }
     private long parseId(String value) { try{return Long.parseLong(value);}catch(Exception e){throw new IllegalArgumentException("内容ID不正确");} }
     private String newOrderId() { return "ALG"+System.currentTimeMillis()+UUID.randomUUID().toString().replace("-","").substring(0,8).toUpperCase(Locale.ROOT); }
     private static int defaultInt(Integer value) { return value==null?0:value; }

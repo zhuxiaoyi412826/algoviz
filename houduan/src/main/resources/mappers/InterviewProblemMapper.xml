@@ -16,6 +16,9 @@
         <result column="output_format"   property="outputFormat"/>
         <result column="solution"        property="solution"/>
         <result column="status"          property="status"/>
+        <result column="is_vip"          property="isVip"/>
+        <result column="price_cash"      property="priceCash"/>
+        <result column="price_coin"      property="priceCoin"/>
         <result column="is_frequent"     property="isFrequent"/>
         <result column="is_deleted"      property="isDeleted"/>
         <result column="view_count"      property="viewCount"/>
@@ -35,8 +38,8 @@
     <sql id="baseColumns">
         id, problem_no, title, difficulty, tags, category,
         description, input_format, output_format, solution,
-        status, is_frequent, is_deleted, view_count, like_count, dislike_count,
-        created_by, updated_by, created_at, updated_at
+        status, is_vip, price_cash, price_coin, is_frequent, is_deleted,
+        view_count, like_count, dislike_count, created_by, updated_by, created_at, updated_at
     </sql>
 
     <!-- ============ 后台筛选 ============ -->
@@ -47,6 +50,7 @@
             1=1
             <if test="status != null and status != ''">AND status = #{status}</if>
             <if test="isFrequent != null">AND is_frequent = #{isFrequent}</if>
+            <if test="isVip != null">AND is_vip = #{isVip}</if>
             <if test="difficulty != null and difficulty != ''">AND difficulty = #{difficulty}</if>
             <if test="category != null and category != ''">AND category = #{category}</if>
             <if test="tag != null and tag != ''">AND tags LIKE CONCAT('%', #{tag}, '%')</if>
@@ -78,6 +82,7 @@
             1=1
             <if test="status != null and status != ''">AND status = #{status}</if>
             <if test="isFrequent != null">AND is_frequent = #{isFrequent}</if>
+            <if test="isVip != null">AND is_vip = #{isVip}</if>
             <if test="difficulty != null and difficulty != ''">AND difficulty = #{difficulty}</if>
             <if test="category != null and category != ''">AND category = #{category}</if>
             <if test="tag != null and tag != ''">AND tags LIKE CONCAT('%', #{tag}, '%')</if>
@@ -97,6 +102,7 @@
         <where>
             status = 'ACTIVE' AND is_deleted = 0
             <if test="onlyFrequent != null and onlyFrequent == 1">AND is_frequent = 1</if>
+            <if test="isVip != null">AND is_vip = #{isVip}</if>
             <if test="difficulty != null and difficulty != ''">AND difficulty = #{difficulty}</if>
             <if test="category != null and category != ''">AND category = #{category}</if>
             <if test="tag != null and tag != ''">AND tags LIKE CONCAT('%', #{tag}, '%')</if>
@@ -125,6 +131,7 @@
         <where>
             status = 'ACTIVE' AND is_deleted = 0
             <if test="onlyFrequent != null and onlyFrequent == 1">AND is_frequent = 1</if>
+            <if test="isVip != null">AND is_vip = #{isVip}</if>
             <if test="difficulty != null and difficulty != ''">AND difficulty = #{difficulty}</if>
             <if test="category != null and category != ''">AND category = #{category}</if>
             <if test="tag != null and tag != ''">AND tags LIKE CONCAT('%', #{tag}, '%')</if>
@@ -191,13 +198,13 @@
         INSERT INTO interview_problem
         (problem_no, title, difficulty, tags, category,
          description, input_format, output_format, solution,
-         status, is_frequent, is_deleted,
+         status, is_vip, price_cash, price_coin, is_frequent, is_deleted,
          view_count, like_count, dislike_count,
          created_by, updated_by)
         VALUES
         (#{problemNo}, #{title}, #{difficulty}, #{tags}, #{category},
          #{description}, #{inputFormat}, #{outputFormat}, #{solution},
-         #{status}, #{isFrequent}, 0,
+         #{status}, COALESCE(#{isVip},0), COALESCE(#{priceCash},0), COALESCE(#{priceCoin},0), #{isFrequent}, 0,
          COALESCE(#{viewCount},0), COALESCE(#{likeCount},0), COALESCE(#{dislikeCount},0),
          #{createdBy}, #{updatedBy})
     </insert>
@@ -214,6 +221,9 @@
             output_format = #{outputFormat},
             solution = #{solution},
             status = #{status},
+            is_vip = COALESCE(#{isVip}, is_vip),
+            price_cash = COALESCE(#{priceCash}, price_cash),
+            price_coin = COALESCE(#{priceCoin}, price_coin),
             is_frequent = #{isFrequent},
             updated_by = #{updatedBy}
         WHERE id = #{id}

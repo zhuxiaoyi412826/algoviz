@@ -10,12 +10,12 @@ import java.util.List;
 @Mapper
 public interface CoinMapper {
 
-    // ===== 硬币商品 =====
+    // ===== 金币商品 =====
 
-    /** 获取所有上架的硬币商品 */
+    /** 获取所有上架的金币商品 */
     List<CoinProduct> getAllActiveProducts();
 
-    /** 获取所有硬币商品（含下架，管理端用） */
+    /** 获取所有金币商品（含下架，管理端用） */
     List<CoinProduct> getAllProducts();
 
     /** 根据商品编号获取商品 */
@@ -73,10 +73,10 @@ public interface CoinMapper {
     /** 分页查询购买记录总数（支持关键词） */
     int countPurchasesForPage(@Param("keyword") String keyword);
 
-    /** 统计用户总消耗硬币 */
+    /** 统计用户总消耗金币 */
     int sumUserSpent(@Param("userId") Long userId);
 
-    /** 统计平台总硬币消耗 */
+    /** 统计平台总金币消耗 */
     int sumAllSpent();
 
     /** 统计购买次数 */

@@ -40,6 +40,9 @@
             <if test="status != null and status != ''">
                 AND status = #{status}
             </if>
+            <if test="isVip != null">
+                AND is_vip = #{isVip}
+            </if>
         </where>
         <!-- 动态排序：使用 ${} 因为排序字段名不能使用预编译参数 -->
         <choose>
@@ -73,6 +76,9 @@
             </if>
             <if test="status != null and status != ''">
                 AND status = #{status}
+            </if>
+            <if test="isVip != null">
+                AND is_vip = #{isVip}
             </if>
         </where>
     </select>

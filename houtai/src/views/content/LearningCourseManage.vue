@@ -238,7 +238,7 @@ onMounted(loadData)
         <el-table-column label="价格" width="120">
           <template #default="{ row }">
             <el-tag v-if="Number(row.isFree) === 1" type="success" size="small">免费</el-tag>
-            <span v-else>{{ row.priceCoin }} 金币</span>
+            <span v-else>{{ row.priceCoin }}<el-icon class="coin-unit"><Coin /></el-icon></span>
           </template>
         </el-table-column>
         <el-table-column prop="chapterCount" label="章节" width="80" />

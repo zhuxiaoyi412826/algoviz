@@ -2,6 +2,8 @@ package com.algoviz.commerce.service;
 
 import com.algoviz.commerce.entity.CommerceOrder;
 import com.algoviz.commerce.mapper.*;
+import com.algoviz.common.enums.ErrorCode;
+import com.algoviz.common.exception.BusinessException;
 import com.algoviz.entity.Order;
 import com.algoviz.mapper.OrderMapper;
 import com.algoviz.service.PaymentService;
@@ -43,6 +45,7 @@ public class CommerceRefundService {
         if(order==null || legacy==null) throw new IllegalArgumentException("订单不存在");
         if("REFUNDED".equals(order.getStatus()) || "REFUNDED".equals(legacy.getRefundStatus())) return "REFUNDED";
         if("PROCESSING".equals(legacy.getRefundStatus())) return "PROCESSING";
+        if("COIN_RECHARGE".equals(order.getItemType())) throw new BusinessException(ErrorCode.BAD_REQUEST,"金币充值订单不支持退款");
         if(!List.of("PAID","GROUPING","FULFILLED").contains(order.getStatus())) throw new IllegalStateException("当前订单状态不可退款");
         if(!"WECHAT".equals(order.getPaymentMethod()) || order.getPayAmount()<=0) throw new IllegalStateException("仅人民币支付订单可退款");
         if(!"SUCCESS".equals(legacy.getStatus())) throw new IllegalStateException("订单尚未支付成功");

@@ -50,12 +50,13 @@ public class InterviewUserController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String tag,
             @RequestParam(required = false) Integer onlyFrequent,
+            @RequestParam(required = false) Integer isVip,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "desc") String order,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize) {
         return InterviewResponse.ok(userService.listProblems(
-                keyword, difficulty, category, tag, onlyFrequent,
+                keyword, difficulty, category, tag, onlyFrequent, isVip,
                 sortBy, order, page, pageSize));
     }
 

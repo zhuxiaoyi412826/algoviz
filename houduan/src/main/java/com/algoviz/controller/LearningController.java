@@ -97,11 +97,11 @@ public class LearningController {
         return action(() -> learningCenterService.subscribeCourse(userId(session), id));
     }
 
-    @GetMapping("/learning/courses/{courseId}/chapters/{chapterId}")
-    @Operation(summary = "阅读专栏章节")
+    @GetMapping("/public/learning/courses/{courseId}/chapters/{chapterId}")
+    @Operation(summary = "阅读专栏章节（公开，付费内容仍校验解锁状态）")
     public Map<String, Object> chapter(@PathVariable Long courseId, @PathVariable Long chapterId,
                                        HttpSession session) {
-        return action(() -> learningCenterService.chapterContent(userId(session), courseId, chapterId));
+        return action(() -> learningCenterService.chapterContent(currentUserId(session), courseId, chapterId));
     }
 
     @PostMapping("/learning/mock-interview/review")

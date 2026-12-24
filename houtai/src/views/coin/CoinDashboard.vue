@@ -6,8 +6,8 @@
         <el-card shadow="hover" class="stat-card stat-revenue">
           <div class="stat-icon">💰</div>
           <div class="stat-info">
-            <div class="stat-label">总硬币收入</div>
-            <div class="stat-value">{{ stats.totalSpent || 0 }} 🪙</div>
+            <div class="stat-label">总金币收入</div>
+            <div class="stat-value">{{ stats.totalSpent || 0 }}<el-icon class="coin-unit"><Coin /></el-icon></div>
           </div>
         </el-card>
       </el-col>
@@ -34,7 +34,7 @@
           <div class="stat-icon">📊</div>
           <div class="stat-info">
             <div class="stat-label">客单价</div>
-            <div class="stat-value">{{ avgPrice }} 🪙</div>
+            <div class="stat-value">{{ avgPrice }}<el-icon class="coin-unit"><Coin /></el-icon></div>
           </div>
         </el-card>
       </el-col>
@@ -58,7 +58,7 @@
               </div>
               <div class="bar-track">
                 <div class="bar-fill" :style="{ width: item.percent + '%' }">
-                  <span class="bar-value">{{ item.totalRevenue }} 🪙</span>
+                  <span class="bar-value">{{ item.totalRevenue }}<el-icon class="coin-unit"><Coin /></el-icon></span>
                 </div>
               </div>
               <div class="bar-count">{{ item.count }} 次</div>
@@ -114,7 +114,7 @@ const avgPrice = computed(() => {
 const recentPurchases = computed(() => purchases.value.slice(0, 10))
 
 const productRevenue = computed(() => {
-  const map = new Map<string, { productId: string; productName: string; icon: string; totalRevenue: number; count: number }>()
+  const map = new Map<string, { productId: string; productName: string; icon: string; totalRevenue: number; count: number; percent: number }>()
   purchases.value.forEach(p => {
     const existing = map.get(p.productId)
     if (existing) {
@@ -125,9 +125,10 @@ const productRevenue = computed(() => {
       map.set(p.productId, {
         productId: p.productId,
         productName: p.productName,
-        icon: product?.icon || '🪙',
+        icon: product?.icon && product.icon !== '🪙' ? product.icon : '💰',
         totalRevenue: p.coinPrice,
-        count: 1
+        count: 1,
+        percent: 0
       })
     }
   })
@@ -145,7 +146,7 @@ function formatTime(t: string) {
 async function loadData() {
   loading.value = true
   try {
-    const [statRes, purchRes, prodRes] = await Promise.all([
+    const [statRes, purchRes, prodRes]: any[] = await Promise.all([
       getCoinStats(),
       getCoinPurchases(),
       getCoinProducts()
@@ -154,7 +155,7 @@ async function loadData() {
     purchases.value = purchRes?.purchases || purchRes?.data?.purchases || []
     products.value = prodRes?.products || prodRes?.data?.products || []
   } catch (e) {
-    console.error('加载硬币数据失败', e)
+    console.error('加载金币数据失败', e)
   } finally {
     loading.value = false
   }
@@ -180,7 +181,7 @@ onMounted(loadData)
 }
 .stat-icon { font-size: 40px; }
 .stat-label { font-size: 13px; color: #909399; margin-bottom: 4px; }
-.stat-value { font-size: 24px; font-weight: 700; color: #303133; }
+.stat-value { font-size: 24px; font-weight: 700; color: #303133; white-space: nowrap; }
 
 .stat-revenue .stat-icon { filter: hue-rotate(0deg); }
 .stat-orders .stat-icon { filter: hue-rotate(120deg); }
@@ -203,6 +204,7 @@ onMounted(loadData)
   transition: width 0.5s ease;
   min-width: 60px;
 }
-.bar-value { font-size: 12px; color: white; font-weight: 600; }
+.bar-value { font-size: 12px; color: white; font-weight: 600; white-space: nowrap; }
+.bar-value .coin-unit { font-size: 12px; margin-left: 3px; }
 .bar-count { width: 60px; font-size: 12px; color: #909399; text-align: right; flex-shrink: 0; }
 </style>

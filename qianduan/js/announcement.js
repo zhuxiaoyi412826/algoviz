@@ -88,6 +88,22 @@
             .replace(/'/g, '&#39;');
     }
 
+    // 公告时间（优先发布时间，其次创建时间），用于倒序排序
+    function announcementTime(a) {
+        var t = a && (a.publishTime || a.createTime);
+        var d = new Date(t);
+        return isNaN(d.getTime()) ? 0 : d.getTime();
+    }
+
+    // 按发布时间倒序：最后发布的最先显示
+    function sortByNewest(list) {
+        return (list || []).slice().sort(function (a, b) {
+            var diff = announcementTime(b) - announcementTime(a);
+            if (diff !== 0) return diff;
+            return Number(b && b.id || 0) - Number(a && a.id || 0);
+        });
+    }
+
     // 内容渲染：含 HTML 标签则按 HTML 渲染，否则转义并把换行转为 <br>
     function renderContent(content) {
         if (!content) return '<p style="color:var(--text-muted);margin:0;">暂无内容</p>';
@@ -164,7 +180,7 @@
             '.ann-panel {',
             '  background: var(--bg-card, #ffffff); color: var(--text-primary, #1a202c);',
             '  border: 1px solid var(--border, #e2e8f0); border-radius: 14px;',
-            '  width: 100%; max-width: 700px; max-height: 80vh;',
+            '  width: 100%; max-width: 1400px; min-height: 60vh; max-height: 88vh;',
             '  display: flex; flex-direction: column; overflow: hidden;',
             '  box-shadow: 0 20px 60px rgba(0,0,0,0.3);',
             '  transform: scale(.96); opacity: 0;',
@@ -173,9 +189,9 @@
             '.ann-backdrop.ann-backdrop-show .ann-panel { transform: scale(1); opacity: 1; }',
             '.ann-panel-header {',
             '  display: flex; align-items: center; justify-content: space-between;',
-            '  padding: 16px 20px; border-bottom: 1px solid var(--border, #e2e8f0); flex-shrink: 0;',
+            '  padding: 20px 26px; border-bottom: 1px solid var(--border, #e2e8f0); flex-shrink: 0;',
             '}',
-            '.ann-panel-title-text { font-size: 1.1rem; font-weight: 700; }',
+            '.ann-panel-title-text { font-size: 1.3rem; font-weight: 700; }',
             '.ann-panel-close {',
             '  background: transparent; border: none; cursor: pointer;',
             '  color: var(--text-muted, #718096); font-size: 1.5rem; line-height: 1;',
@@ -184,7 +200,7 @@
             '.ann-panel-close:hover { background: var(--bg-card-hover, #f0f2f5); color: var(--text-primary, #1a202c); }',
             '.ann-panel-body { flex: 1; overflow: hidden; display: flex; min-height: 0; }',
             '.ann-history {',
-            '  width: 220px; flex-shrink: 0; overflow-y: auto; padding: 8px;',
+            '  width: 300px; flex-shrink: 0; overflow-y: auto; padding: 12px;',
             '  border-right: 1px solid var(--border, #e2e8f0);',
             '}',
             '.ann-history-title {',
@@ -209,7 +225,7 @@
             '  background: var(--primary, #667eea); margin-right: 6px; vertical-align: middle;',
             '}',
             '.ann-history-item.active .ann-history-item-dot { background: #fff; }',
-            '.ann-detail { flex: 1; overflow-y: auto; padding: 20px 24px; min-width: 0; }',
+            '.ann-detail { flex: 1; overflow-y: auto; padding: 26px 32px; min-width: 0; }',
             '.ann-detail-meta {',
             '  display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;',
             '}',
@@ -218,8 +234,8 @@
             '  padding: 3px 10px; border-radius: 4px;',
             '}',
             '.ann-detail-time { font-size: .8rem; color: var(--text-muted, #718096); }',
-            '.ann-detail-title { font-size: 1.3rem; font-weight: 700; margin: 0 0 14px; line-height: 1.4; }',
-            '.ann-detail-content { font-size: .92rem; line-height: 1.7; color: var(--text-primary, #1a202c); }',
+            '.ann-detail-title { font-size: 1.6rem; font-weight: 700; margin: 0 0 16px; line-height: 1.4; }',
+            '.ann-detail-content { font-size: 1.05rem; line-height: 1.8; color: var(--text-primary, #1a202c); }',
             '.ann-detail-content p { margin: 0 0 10px; }',
             '.ann-empty { padding: 40px 20px; text-align: center; color: var(--text-muted, #718096); }',
             '',
@@ -507,12 +523,12 @@
                 console.log('[announcement] 响应数据：', data);
                 if (data && data.success && Array.isArray(data.announcements)) {
                     console.log('[announcement] 获取到 ' + data.announcements.length + ' 条公告');
-                    return data.announcements;
+                    return sortByNewest(data.announcements);
                 }
                 // 兼容直接返回数组的情况
                 if (Array.isArray(data)) {
                     console.log('[announcement] 直接返回数组，共 ' + data.length + ' 条');
-                    return data;
+                    return sortByNewest(data);
                 }
                 console.warn('[announcement] 响应格式异常，data=', data);
                 return [];

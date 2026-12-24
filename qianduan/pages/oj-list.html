@@ -588,6 +588,11 @@
                 <option value="medium">中等</option>
                 <option value="hard">困难</option>
             </select>
+            <select class="oj-filter-select" id="ojVipFilter">
+                <option value="">全部题目</option>
+                <option value="0">免费题目</option>
+                <option value="1">付费题目</option>
+            </select>
             <select class="oj-filter-select" id="ojCompanyFilter">
                 <option value="">全部企业</option>
             </select>
@@ -651,6 +656,8 @@
         </div>
     </div>
 
+    <!-- 模块访问埋点：OJ 题目列表页也计入 OJ 访问量（匿名访客同样计数） -->
+    <script src="../js/track-visit.js" data-module="oj"></script>
     <script>
         const API_BASE = 'http://localhost:80/api';
         let allProblems = [];
@@ -676,6 +683,14 @@
         function formatAcRate(value) {
             var rate = Number(value);
             return (Number.isFinite(rate) ? rate : 0).toFixed(1) + '%';
+        }
+
+        function formatVipPrice(problem) {
+            if (!problem.isVip) return '';
+            var prices = [];
+            if (problem.priceCash > 0) prices.push('¥' + (problem.priceCash / 100).toFixed(2));
+            if (problem.priceCoin > 0) prices.push(problem.priceCoin + ' 金币');
+            return prices.length ? ' · ' + prices.join(' / ') : '';
         }
 
         async function loadCompanyFilter(selectedCompany) {
@@ -792,6 +807,7 @@
                 const diffVal = document.getElementById('ojDifficultyFilter').value;
                 const companyVal = document.getElementById('ojCompanyFilter').value;
                 const tagVal = document.getElementById('ojTagFilter').value;
+                const vipVal = document.getElementById('ojVipFilter').value;
                 
                 if (searchVal) {
                     url += '&keyword=' + encodeURIComponent(searchVal);
@@ -804,6 +820,9 @@
                 }
                 if (tagVal) {
                     url += '&keyword=' + encodeURIComponent(tagVal);
+                }
+                if (vipVal !== '') {
+                    url += '&isVip=' + encodeURIComponent(vipVal);
                 }
 
                 const response = await fetch(url, { signal: controller.signal, credentials: 'include' });
@@ -835,6 +854,8 @@
                             databaseId: problem.id,
                             locked: problem.locked === true || problem.locked === 1 || problem.locked === '1' || problem.locked === 'true',
                             isVip: problem.isVip === true || problem.isVip === 1 || problem.isVip === '1' || problem.isVip === 'true',
+                            priceCash: Number(problem.priceCash) || 0,
+                            priceCoin: Number(problem.priceCoin) || 0,
                             title: problem.title || '未命名题目',
                             difficulty: problem.difficulty || 'easy',
                             tags: problem.tags ? problem.tags.split(',').map(function(tag) { return tag.trim(); }).filter(function(t) { return t; }) : [],
@@ -966,12 +987,13 @@
                 var companiesHtml = problem.companies.length
                     ? problem.companies.map(function(company) { return '<span class="oj-tag">' + escapeHtml(company) + '</span>'; }).join('')
                     : '<span style="color:var(--text-muted)">—</span>';
+                var vipPriceText = formatVipPrice(problem);
 
                 tableHtml +=
                     '<tr onclick="goToProblem(' + problem.id + ')">' +
                         '<td class="oj-problem-no">' + problem.id + '</td>' +
                         '<td class="oj-problem-name">' + escapeHtml(problem.title) +
-                            (problem.isVip ? ' <span class="oj-tag" style="color:#d97706;border-color:#d97706;">VIP会员题</span>' : '') +
+                            (problem.isVip ? ' <span class="oj-tag" style="color:#d97706;border-color:#d97706;">VIP会员题' + escapeHtml(vipPriceText) + '</span>' : '') +
                             (problem.locked ? ' <span class="oj-tag">待解锁</span>' : '') +
                             (problem.score ? ' <span class="oj-tag oj-score-tag">相似度 ' + Math.round(problem.score * 100) + '%</span>' : '') +
                         '</td>' +
@@ -1095,6 +1117,7 @@
                 var diffEl = document.getElementById('ojDifficultyFilter');
                 var companyEl = document.getElementById('ojCompanyFilter');
                 var tagEl = document.getElementById('ojTagFilter');
+                var vipEl = document.getElementById('ojVipFilter');
                 var szEl = document.getElementById('ojPageSizeSelect');
                 var payload = {
                     page: parseInt(currentPage) || 1,
@@ -1106,6 +1129,7 @@
                     difficulty: diffEl ? diffEl.value : '',
                     company: companyEl ? companyEl.value : '',
                     tag: tagEl ? tagEl.value : '',
+                    isVip: vipEl ? vipEl.value : '',
                     updatedAt: Date.now()
                 };
                 localStorage.setItem(OJ_PERSIST_KEY, JSON.stringify(payload));
@@ -1186,6 +1210,8 @@
                             databaseId: problem.id,
                             locked: problem.locked === true || problem.locked === 1 || problem.locked === '1' || problem.locked === 'true',
                             isVip: problem.isVip === true || problem.isVip === 1 || problem.isVip === '1' || problem.isVip === 'true',
+                            priceCash: Number(problem.priceCash) || 0,
+                            priceCoin: Number(problem.priceCoin) || 0,
                             title: problem.title || '未命名题目',
                             difficulty: problem.difficulty || 'easy',
                             tags: problem.tags ? problem.tags.split(',').map(function(tag) { return tag.trim(); }).filter(function(t) { return t; }) : [],
@@ -1228,6 +1254,7 @@
             }, 300);
         });
         document.getElementById('ojDifficultyFilter').addEventListener('change', applyFilters);
+        document.getElementById('ojVipFilter').addEventListener('change', applyFilters);
         document.getElementById('ojCompanyFilter').addEventListener('change', applyFilters);
         document.getElementById('ojTagFilter').addEventListener('change', applyFilters);
         document.getElementById('ojPageSizeSelect').addEventListener('change', function(e) {
@@ -1255,11 +1282,13 @@
                 var diffEl = document.getElementById('ojDifficultyFilter');
                 var companyEl = document.getElementById('ojCompanyFilter');
                 var tagEl = document.getElementById('ojTagFilter');
+                var vipEl = document.getElementById('ojVipFilter');
                 var szEl = document.getElementById('ojPageSizeSelect');
                 if (searchEl && typeof saved.search === 'string') searchEl.value = saved.search;
                 if (diffEl && typeof saved.difficulty === 'string') diffEl.value = saved.difficulty;
                 if (companyEl && typeof saved.company === 'string') companyEl.value = saved.company;
                 if (tagEl && typeof saved.tag === 'string') tagEl.value = saved.tag;
+                if (vipEl && typeof saved.isVip === 'string') vipEl.value = saved.isVip;
                 if (szEl && saved.pageSize && [20,50,100].indexOf(parseInt(saved.pageSize)) !== -1) {
                     pageSize = parseInt(saved.pageSize);
                     szEl.value = String(pageSize);

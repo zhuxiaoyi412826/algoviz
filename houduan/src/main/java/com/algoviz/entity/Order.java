@@ -40,6 +40,8 @@ public class Order {
     private String username;
     @Schema(description = "邮箱")
     private String email;
+    @Schema(description = "商品分类")
+    private String itemType;
 
     public Order() {
     }
@@ -178,5 +180,13 @@ public class Order {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getItemType() {
+        return itemType;
+    }
+
+    public void setItemType(String itemType) {
+        this.itemType = itemType;
     }
 }

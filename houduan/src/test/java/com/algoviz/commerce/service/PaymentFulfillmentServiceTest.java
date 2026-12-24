@@ -25,6 +25,7 @@ class PaymentFulfillmentServiceTest {
     @Mock MembershipMapper membershipMapper;
     @Mock EntitlementMapper entitlementMapper;
     @Mock MarketingMapper marketingMapper;
+    @Mock CoinAccountService coinAccountService;
     @InjectMocks PaymentFulfillmentService service;
 
     @Test
@@ -104,6 +105,21 @@ class PaymentFulfillmentServiceTest {
         verify(entitlementMapper).grant(3L,"PATH",12L,"ORDER","P1");
         verify(entitlementMapper).insertFulfillment("P1",3L,"PATH","支付履约完成");
         verify(orderMapper).markFulfilled("P1");
+    }
+
+    @Test
+    void coinRechargeCreditsCoinsWithoutGrantingEntitlement() {
+        CommerceOrder order=order("R1","PENDING",null,"COIN_RECHARGE","600");
+        when(orderMapper.findByOrderIdForUpdate("R1")).thenReturn(order);
+        when(orderMapper.markPaid("R1")).thenReturn(1);
+        when(orderMapper.findByOrderId("R1")).thenReturn(order);
+
+        service.fulfill("R1");
+
+        verify(coinAccountService).grant(3L,"COIN_RECHARGE","R1",600,"金币充值");
+        verify(entitlementMapper,never()).grant(anyLong(),anyString(),anyLong(),anyString(),anyString());
+        verify(entitlementMapper).insertFulfillment("R1",3L,"COIN_RECHARGE","支付履约完成");
+        verify(orderMapper).markFulfilled("R1");
     }
 
     private CommerceOrder order(String id,String status,Long groupId,String itemType,String itemId) {

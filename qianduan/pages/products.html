@@ -154,20 +154,22 @@
             transition: transform 0.22s ease;
         }
         .product-card:hover .product-icon { transform: scale(1.06); }
+        /* 金币图标：矢量绘制，避免 emoji 字体缺失时显示为方块 */
+        .coin-glyph { display: inline-block; vertical-align: -0.15em; flex-shrink: 0; }
         /* 不同分类的彩色背景 */
-        .product-card[data-category="coin"] .product-icon {
+        .product-card[data-category="金币商品"] .product-icon {
             background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(249, 115, 22, 0.15));
             border-color: rgba(245, 158, 11, 0.35);
         }
-        .product-card[data-category="notes"] .product-icon {
+        .product-card[data-category="笔记"] .product-icon {
             background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(37, 99, 235, 0.14));
             border-color: rgba(59, 130, 246, 0.3);
         }
-        .product-card[data-category="tutorial"] .product-icon {
+        .product-card[data-category="教程"] .product-icon {
             background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.13));
             border-color: rgba(16, 185, 129, 0.3);
         }
-        .product-card[data-category="project"] .product-icon {
+        .product-card[data-category="项目"] .product-icon {
             background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(124, 58, 237, 0.14));
             border-color: rgba(168, 85, 247, 0.3);
         }
@@ -198,7 +200,7 @@
             text-align: center;
             margin-bottom: 0.9rem;
         }
-        .product-card[data-category="coin"] .product-price { color: #f59e0b; }
+        .product-card[data-category="金币商品"] .product-price { color: #f59e0b; }
         
         .product-button {
             display: block;
@@ -220,10 +222,10 @@
             filter: brightness(1.06);
         }
         .product-button:active { transform: translateY(0); }
-        .product-card[data-category="coin"] .product-button {
+        .product-card[data-category="金币商品"] .product-button {
             background: linear-gradient(135deg, #f59e0b, #f97316);
         }
-        .product-card[data-category="coin"] .product-button:hover {
+        .product-card[data-category="金币商品"] .product-button:hover {
             box-shadow: 0 8px 20px rgba(245, 158, 11, 0.32);
         }
         
@@ -486,6 +488,8 @@
                     </div>
                 </section>
 
+                <section class="commerce-panel" id="membershipStatus" aria-live="polite" hidden style="border-color:var(--primary);background:linear-gradient(135deg,rgba(102,126,234,.14),rgba(118,75,162,.08));"></section>
+
                 <div class="membership-grid" id="membershipPlans" aria-live="polite">
                     <div class="commerce-panel" style="grid-column:1/-1;">正在加载会员套餐...</div>
                 </div>
@@ -517,10 +521,10 @@
                 <!-- Category Tabs -->
                 <div class="category-tabs">
                     <div class="category-tab active" data-category="all">全部</div>
-                    <div class="category-tab" data-category="coin">🪙 硬币商品</div>
-                    <div class="category-tab" data-category="notes">笔记</div>
-                    <div class="category-tab" data-category="tutorial">教程</div>
-                    <div class="category-tab" data-category="project">项目</div>
+                    <div class="category-tab" data-category="金币商品">金币商品</div>
+                    <div class="category-tab" data-category="笔记">笔记</div>
+                    <div class="category-tab" data-category="教程">教程</div>
+                    <div class="category-tab" data-category="项目">项目</div>
                 </div>
                 
                 <!-- Products Grid -->
@@ -528,7 +532,7 @@
                     <!-- 人民币商品：静态兜底（接口返回数据后隐藏，改由 moneyProductsContainer 动态渲染） -->
                     <div id="staticMoneyProducts" style="display:contents;">
                     <!-- 笔记类商品 -->
-                    <div class="product-card" data-category="notes" data-product="notes-basic">
+                    <div class="product-card" data-category="笔记" data-product="notes-basic">
                         <div class="product-icon">📝</div>
                         <h3 class="product-title">算法基础笔记</h3>
                         <p class="product-description">包含常见数据结构和算法的详细笔记，适合初学者</p>
@@ -536,7 +540,7 @@
                         <button class="product-button" onclick="openPaymentModal('notes-basic')">购买</button>
                     </div>
                     
-                    <div class="product-card" data-category="notes" data-product="notes-advanced">
+                    <div class="product-card" data-category="笔记" data-product="notes-advanced">
                         <div class="product-icon">📚</div>
                         <h3 class="product-title">高级算法笔记</h3>
                         <p class="product-description">包含高级算法和复杂数据结构的深入解析</p>
@@ -544,7 +548,7 @@
                         <button class="product-button" onclick="openPaymentModal('notes-advanced')">购买</button>
                     </div>
                     
-                    <div class="product-card" data-category="notes" data-product="notes-javase">
+                    <div class="product-card" data-category="笔记" data-product="notes-javase">
                         <div class="product-icon">☕️</div>
                         <h3 class="product-title">JavaSE笔记</h3>
                         <p class="product-description">JavaSE核心知识点总结，包含面向对象、集合框架等</p>
@@ -553,7 +557,7 @@
                     </div>
                     
                     <!-- 教程类商品 -->
-                    <div class="product-card" data-category="tutorial" data-product="tutorial-basic">
+                    <div class="product-card" data-category="教程" data-product="tutorial-basic">
                         <div class="product-icon">🎓</div>
                         <h3 class="product-title">算法入门教程</h3>
                         <p class="product-description">零基础入门算法，包含视频讲解和实战练习</p>
@@ -561,7 +565,7 @@
                         <button class="product-button" onclick="openPaymentModal('tutorial-basic')">购买</button>
                     </div>
                     
-                    <div class="product-card" data-category="tutorial" data-product="tutorial-advanced">
+                    <div class="product-card" data-category="教程" data-product="tutorial-advanced">
                         <div class="product-icon">🚀</div>
                         <h3 class="product-title">算法进阶教程</h3>
                         <p class="product-description">针对面试和竞赛的高级算法教程</p>
@@ -570,7 +574,7 @@
                     </div>
                     
                     <!-- 项目类商品 -->
-                    <div class="product-card" data-category="project" data-product="project-basic">
+                    <div class="product-card" data-category="项目" data-product="project-basic">
                         <div class="product-icon">💻</div>
                         <h3 class="product-title">算法可视化项目</h3>
                         <p class="product-description">基于AlgoViz的算法可视化项目源码</p>
@@ -578,7 +582,7 @@
                         <button class="product-button" onclick="openPaymentModal('project-basic')">购买</button>
                     </div>
                     
-                    <div class="product-card" data-category="project" data-product="project-advanced">
+                    <div class="product-card" data-category="项目" data-product="project-advanced">
                         <div class="product-icon">🌟</div>
                         <h3 class="product-title">AI辅助算法项目</h3>
                         <p class="product-description">结合AI技术的智能算法分析系统</p>
@@ -590,7 +594,7 @@
                     <!-- 人民币商品（动态加载，数据源 product 表，后台商品管理可增删改） -->
                     <div id="moneyProductsContainer" style="display:contents;"></div>
 
-                    <!-- 硬币商品（动态加载） -->
+                    <!-- 金币商品（动态加载） -->
                     <div id="coinProductsContainer" style="display:contents;"></div>
                 </div>
             </div>
@@ -653,6 +657,7 @@
         </div>
     </div>
 
+    <script src="../js/access-control.js"></script>
     <script src="../js/commerce.js"></script>
     <script src="../js/products-commerce.js"></script>
     <script>
@@ -678,6 +683,7 @@
         
         // 打开支付模态框
         async function openPaymentModal(product) {
+            if (window.AccessControl) window.AccessControl.notify('商品详情');
             console.log('========== 开始创建订单 ==========');
             console.log('商品ID:', product);
             
@@ -911,13 +917,23 @@
         
         // 分类切换功能
         document.addEventListener('DOMContentLoaded', function() {
+            if (window.AccessControl) window.AccessControl.notify('商品详情');
             loadRmbProducts();
             loadCoinProducts();
 
             bindCategoryTabs();
         });
 
-        // ===== 硬币系统 =====
+        // ===== 金币系统 =====
+
+        // 金币矢量图标：兼容不支持 🪙 字形的系统字体
+        function coinIcon(size) {
+            return '<svg class="coin-glyph" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' +
+                '<circle cx="12" cy="12" r="10" fill="#f5b301"></circle>' +
+                '<circle cx="12" cy="12" r="7.6" fill="#ffd65c"></circle>' +
+                '<path d="M12 7.1 9.9 10.2h1.4v1.1H9.5v.9h1.8v1.1h-1.4L12 16.4l2.1-3.1h-1.4v-1.1h1.8v-.9h-1.8v-1.1h1.4L12 7.1Z" fill="#b57900"></path>' +
+                '</svg>';
+        }
 
         async function loadCoinProducts() {
             try {
@@ -926,20 +942,20 @@
                 if (data.success && data.products) {
                     var container = document.getElementById('coinProductsContainer');
                     container.innerHTML = data.products.map(function(p) {
-                        return '<div class="product-card" data-category="coin" data-product="' + p.productId + '">' +
-                            '<div class="product-icon">' + (p.icon || '🪙') + '</div>' +
+                        return '<div class="product-card" data-category="金币商品" data-product="' + p.productId + '">' +
+                            '<div class="product-icon">' + (p.icon && p.icon !== '🪙' ? p.icon : coinIcon(30)) + '</div>' +
                             '<h3 class="product-title">' + p.productName + '</h3>' +
                             '<p class="product-description">' + (p.description || '') + '</p>' +
-                            '<div class="product-price">🪙 ' + p.coinPrice + ' 硬币</div>' +
-                            '<button class="product-button" onclick="purchaseCoinProduct(\'' + p.productId + '\',\'' + p.productName + '\',' + p.coinPrice + ')">硬币购买</button>' +
+                            '<div class="product-price">' + p.coinPrice + ' 金币</div>' +
+                            '<button class="product-button" onclick="purchaseCoinProduct(\'' + p.productId + '\',\'' + p.productName + '\',' + p.coinPrice + ')">金币购买</button>' +
                             '</div>';
                     }).join('');
                 }
-            } catch (e) { console.error('加载硬币商品失败:', e); }
+            } catch (e) { console.error('加载金币商品失败:', e); }
         }
 
         async function purchaseCoinProduct(productId, productName, price) {
-            if (!confirm('确认用 ' + price + ' 🪙 购买「' + productName + '」？')) return;
+            if (!confirm('确认用 ' + price + ' 金币购买「' + productName + '」？')) return;
             try {
                 var resp = await fetch(getApiBaseUrl() + '/api/coin/purchase', {
                     method: 'POST',
@@ -969,9 +985,9 @@
             content.innerHTML =
                 '<div style="font-size:64px;margin-bottom:20px;">🎉</div>' +
                 '<div style="font-size:24px;font-weight:bold;color:#333;margin-bottom:10px;">购买成功！</div>' +
-                '<div style="font-size:16px;color:#f59e0b;margin-bottom:8px;">🪙 消耗 ' + price + ' 硬币</div>' +
+                '<div style="font-size:16px;color:#f59e0b;margin-bottom:8px;">' + coinIcon(16) + ' 消耗 ' + price + ' 金币</div>' +
                 '<div style="font-size:14px;color:#666;margin-bottom:8px;">商品：' + productName + '</div>' +
-                '<div style="font-size:14px;color:#666;margin-bottom:20px;">剩余硬币：' + balance + ' 🪙</div>' +
+                '<div style="font-size:14px;color:#666;margin-bottom:20px;">剩余金币：' + balance + '</div>' +
                 '<button onclick="this.parentElement.parentElement.remove();" style="background:linear-gradient(135deg,#f59e0b,#f97316);color:white;border:none;padding:12px 40px;border-radius:30px;font-size:16px;cursor:pointer;">确定</button>';
             modal.appendChild(content);
             document.body.appendChild(modal);

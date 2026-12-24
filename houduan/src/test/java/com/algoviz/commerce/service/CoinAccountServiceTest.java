@@ -8,12 +8,14 @@ import com.algoviz.entity.OJSolution;
 import com.algoviz.mapper.OJProblemMapper;
 import com.algoviz.mapper.OJSolutionMapper;
 import com.algoviz.mapper.UserMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -25,7 +27,14 @@ class CoinAccountServiceTest {
     @Mock UserMapper userMapper;
     @Mock OJProblemMapper problemMapper;
     @Mock OJSolutionMapper solutionMapper;
+    @Mock CoinRuleService ruleService;
     @InjectMocks CoinAccountService service;
+
+    @BeforeEach
+    void setUpRules() {
+        lenient().when(ruleService.firstAcAmount("hard")).thenReturn(15);
+        lenient().when(ruleService.tipAmounts()).thenReturn(List.of(10,20,50));
+    }
 
     @Test
     void firstAcGrantsDifficultyRewardOnlyOnce() {
@@ -92,6 +101,18 @@ class CoinAccountServiceTest {
 
         assertThrows(IllegalStateException.class,()->service.tip(1L,10L,20,"request-001"));
         verifyNoInteractions(solutionMapper,userMapper);
+    }
+
+    @Test
+    void insufficientCoinDeductionReturnsBusinessError() {
+        when(coinMapper.insertLedger(1L,"MEMBERSHIP","order-001",-6000,"年度会员")).thenReturn(1);
+        when(userMapper.deductCoins(1,6000)).thenReturn(0);
+
+        BusinessException error=assertThrows(BusinessException.class,
+                ()->service.deduct(1L,"MEMBERSHIP","order-001",6000,"年度会员"));
+
+        assertEquals(ErrorCode.INSUFFICIENT_COINS.getCode(),error.getCode());
+        assertEquals("金币不足",error.getMessage());
     }
 
     private Map<String,Object> transfer(Long senderId,Long solutionId,int amount) {

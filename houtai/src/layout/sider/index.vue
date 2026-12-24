@@ -98,6 +98,7 @@ const fullMenuList: MenuItem[] = [
       { path: '/user/ai-usage', name: 'AiUsage', meta: { title: 'AI用量统计' }, menuGroup: 'user' },
       { path: '/user/ban-appeal', name: 'BanAppeal', meta: { title: '封禁申诉' }, menuGroup: 'user' },
       { path: '/user/login-record', name: 'UserLoginRecord', meta: { title: '登录记录' }, menuGroup: 'user' },
+      { path: '/user/consumption', name: 'UserConsumption', meta: { title: '用户消费' }, menuGroup: 'user' },
       { path: '/user/behavior', name: 'UserBehavior', meta: { title: '行为数据' }, menuGroup: 'user' }
     ]
   },
@@ -133,8 +134,9 @@ const fullMenuList: MenuItem[] = [
     children: [
       { path: '/order/list', name: 'OrderList', meta: { title: '订单列表' }, menuGroup: 'order' },
       { path: '/order/commerce', name: 'CommerceManage', meta: { title: '商业管理' }, menuGroup: 'order' },
-      { path: '/order/coin-dashboard', name: 'CoinDashboard', meta: { title: '硬币收入看板' }, menuGroup: 'order' },
-      { path: '/order/coin-purchase', name: 'CoinPurchase', meta: { title: '硬币购买记录' }, menuGroup: 'order' }
+      { path: '/order/coin-manage', name: 'CoinManage', meta: { title: '金币管理' }, menuGroup: 'order' },
+      { path: '/order/coin-transfer', name: 'CoinTransfer', meta: { title: '打赏记录' }, menuGroup: 'order' },
+      { path: '/order/coin-rule', name: 'CoinRule', meta: { title: '金币规则配置' }, menuGroup: 'order' }
     ]
   },
   {

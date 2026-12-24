@@ -182,6 +182,9 @@ public class InterviewProblemAdminServiceImpl implements InterviewProblemAdminSe
         p.setOutputFormat(cleanXss(dto.getOutputFormat()));
         p.setSolution(cleanXss(dto.getSolution()));
         p.setStatus(normalizeStatus(dto.getStatus()));
+        p.setIsVip(dto.getIsVip());
+        p.setPriceCash(dto.getPriceCash());
+        p.setPriceCoin(dto.getPriceCoin());
         p.setIsFrequent(normalizeFreq(dto.getIsFrequent()));
         return p;
     }
@@ -201,14 +204,14 @@ public class InterviewProblemAdminServiceImpl implements InterviewProblemAdminSe
     // =================== B1 列表 ===================
     @Override
     public PageResult<InterviewProblem> list(String keyword, String tag, String difficulty, String category,
-                                              String status, Integer isFrequent,
+                                              String status, Integer isFrequent, Integer isVip,
                                               String sortBy, String order, int page, int pageSize) {
         page = Math.max(page, 1);
         pageSize = pageSize <= 0 ? 10 : Math.min(pageSize, 100);
         int offset = (page - 1) * pageSize;
         List<InterviewProblem> list = problemMapper.selectAdminList(
-                keyword, tag, difficulty, category, status, isFrequent, sortBy, order, offset, pageSize);
-        int total = problemMapper.countAdminList(keyword, tag, difficulty, category, status, isFrequent);
+                keyword, tag, difficulty, category, status, isFrequent, isVip, sortBy, order, offset, pageSize);
+        int total = problemMapper.countAdminList(keyword, tag, difficulty, category, status, isFrequent, isVip);
         return PageResult.of(list, total, page, pageSize);
     }
 
@@ -599,7 +602,7 @@ public class InterviewProblemAdminServiceImpl implements InterviewProblemAdminSe
     // =================== B15 统计 ===================
     @Override
     public InterviewAdminStats adminStats() {
-        PageResult<InterviewProblem> all = list(null, null, null, null, null, null,
+        PageResult<InterviewProblem> all = list(null, null, null, null, null, null, null,
                 "id", "desc", 1, Integer.MAX_VALUE);
         long total = all.getTotal();
         InterviewAdminStats s = new InterviewAdminStats();

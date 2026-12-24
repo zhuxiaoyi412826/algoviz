@@ -209,10 +209,10 @@ public class LearningCenterService {
         if (chapter == null || !Objects.equals(chapter.getCourseId(), courseId)) {
             throw new IllegalArgumentException("章节不存在");
         }
-        boolean subscribed = courseMapper.findSubscription(courseId, userId) != null;
+        boolean subscribed = userId != null && courseMapper.findSubscription(courseId, userId) != null;
         boolean unlocked = toInt(course.get("isFree")) == 1 || subscribed || toInt(chapter.getIsFree()) == 1;
         if (!unlocked) throw new IllegalStateException("订阅专栏后可阅读该章节");
-        courseMapper.updateLastChapter(courseId, userId, chapterId);
+        if (userId != null) courseMapper.updateLastChapter(courseId, userId, chapterId);
         courseMapper.incrementCourseView(courseId);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("id", chapter.getId());

@@ -4,7 +4,9 @@ import com.algoviz.entity.Order;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface OrderMapper {
@@ -81,4 +83,40 @@ public interface OrderMapper {
      * 完成退款
      */
     int completeRefund(@Param("orderId") String orderId);
+
+    List<Order> searchOrders(@Param("keyword") String keyword,
+                             @Param("status") String status,
+                             @Param("refundStatus") String refundStatus,
+                             @Param("itemType") String itemType,
+                             @Param("timeType") String timeType,
+                             @Param("startTime") LocalDateTime startTime,
+                             @Param("endTime") LocalDateTime endTime,
+                             @Param("offset") int offset,
+                             @Param("limit") int limit);
+
+    long countOrders(@Param("keyword") String keyword,
+                     @Param("status") String status,
+                     @Param("refundStatus") String refundStatus,
+                     @Param("itemType") String itemType,
+                     @Param("timeType") String timeType,
+                     @Param("startTime") LocalDateTime startTime,
+                     @Param("endTime") LocalDateTime endTime);
+
+    Map<String, Object> summarizeRevenue(@Param("startTime") LocalDateTime startTime,
+                                         @Param("endTime") LocalDateTime endTime,
+                                         @Param("itemType") String itemType);
+
+    List<Map<String, Object>> getRevenueTrend(@Param("startTime") LocalDateTime startTime,
+                                              @Param("endTime") LocalDateTime endTime,
+                                              @Param("itemType") String itemType,
+                                              @Param("groupBy") String groupBy);
+
+    List<Map<String, Object>> getRevenueCategories(@Param("startTime") LocalDateTime startTime,
+                                                   @Param("endTime") LocalDateTime endTime,
+                                                   @Param("itemType") String itemType);
+
+    /**
+     * 全部时间统计时的时间边界：最早支付时间与最晚退款/支付时间
+     */
+    Map<String, Object> getRevenueBounds(@Param("itemType") String itemType);
 }

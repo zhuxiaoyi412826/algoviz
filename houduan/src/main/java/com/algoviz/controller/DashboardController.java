@@ -2,6 +2,7 @@ package com.algoviz.controller;
 
 import com.algoviz.dto.ApiResponse;
 import com.algoviz.mapper.DashboardMapper;
+import com.algoviz.mapper.OrderMapper;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import org.slf4j.Logger;
@@ -9,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -22,10 +24,13 @@ public class DashboardController {
     @Autowired
     private DashboardMapper dashboardMapper;
 
-    /** 仪表盘缓存（1 分钟 TTL）：与前端每分钟自动刷新保持一致，避免轮询拿到过期数据 */
+    @Autowired
+    private OrderMapper orderMapper;
+
+    /** 仪表盘缓存（30 秒 TTL）：短于前端 1 分钟轮询间隔，保证每分钟都能拿到最新实时访问量 */
     private volatile Map<String, Object> cachedStats;
     private volatile long cacheExpireAt;
-    private static final long CACHE_TTL_MS = 60_000L; // 1 分钟
+    private static final long CACHE_TTL_MS = 30_000L; // 30 秒
 
     @GetMapping("/stats")
     @Operation(summary = "获取仪表盘统计数据")
@@ -105,6 +110,14 @@ public class DashboardController {
             log.info("[DASHBOARD-stats] step9 getTopInterviewProblems={}ms", t9 - t0);
             t0 = t9;
 
+            // === 待办数量 + 商业化经营 + OJ 质量（首页运营信息补充） ===
+            Map<String, Object> pendingCounts = dashboardMapper.getPendingReviewCounts();
+            Map<String, Object> coinStats = dashboardMapper.getTodayCoinStats();
+            Map<String, Object> qualityStats = dashboardMapper.getOJQualityStats();
+            long t9b = System.currentTimeMillis();
+            log.info("[DASHBOARD-stats] step9b pending/commerce/quality={}ms", t9b - t0);
+            t0 = t9b;
+
             // 环比变化
             double dauChange = yesterdayActive > 0 ? (todayActive - yesterdayActive) * 100.0 / yesterdayActive : 0;
             double submissionChange = yesterdaySubmissions > 0 ? (todaySubmissions - yesterdaySubmissions) * 100.0 / yesterdaySubmissions : 0;
@@ -140,9 +153,42 @@ public class DashboardController {
             result.put("topOJProblems", topOJProblems);
             result.put("topInterviewProblems", topInterviewProblems);
 
-            // 写入缓存
+            // 待办数量（题解/评论/投稿/举报/申诉/待开票）
+            result.put("pending", pendingCounts);
+
+            // 商业化经营数据与订单总收入页共用统计口径（金额单位：分，实收不扣退款）
+            LocalDate currentDate = LocalDate.now();
+            Map<String, Object> todayRevenue = orderMapper.summarizeRevenue(
+                    currentDate.atStartOfDay(), currentDate.plusDays(1).atStartOfDay(), null);
+            Map<String, Object> monthRevenue = orderMapper.summarizeRevenue(
+                    currentDate.minusDays(29).atStartOfDay(), currentDate.plusDays(1).atStartOfDay(), null);
+            Map<String, Object> commerce = new HashMap<>();
+            commerce.put("todayIncome", toLong(todayRevenue.get("gross")));
+            commerce.put("monthIncome", toLong(monthRevenue.get("gross")));
+            commerce.put("todayOrders", toLong(todayRevenue.get("orderCount")));
+            commerce.put("todayPaidUsers", toLong(todayRevenue.get("paidUsers")));
+            commerce.put("todayRefund", toLong(todayRevenue.get("refund")));
+            commerce.put("todayCoinIssued", toLong(coinStats.get("todayCoinIssued")));
+            commerce.put("todayCoinConsumed", toLong(coinStats.get("todayCoinConsumed")));
+            commerce.put("pendingInvoices", toLong(pendingCounts.get("invoicePending")));
+            result.put("commerce", commerce);
+
+            // OJ 质量与内容增长
+            long qualityTotal = toLong(qualityStats.get("totalSubmissions"));
+            long qualityAc = toLong(qualityStats.get("acSubmissions"));
+            Map<String, Object> ojQuality = new HashMap<>();
+            ojQuality.put("acRate", qualityTotal > 0 ? Math.round(qualityAc * 1000.0 / qualityTotal) / 10.0 : 0);
+            ojQuality.put("avgRuntime", toLong(qualityStats.get("avgAcRuntime")));
+            ojQuality.put("todaySubmissions", toLong(qualityStats.get("todaySubmissions")));
+            ojQuality.put("todayAcSubmissions", toLong(qualityStats.get("todayAcSubmissions")));
+            ojQuality.put("failedSubmissions", toLong(qualityStats.get("failedSubmissions")));
+            ojQuality.put("todaySolutions", toLong(qualityStats.get("todaySolutions")));
+            ojQuality.put("todayComments", toLong(qualityStats.get("todayComments")));
+            result.put("ojQuality", ojQuality);
+
+            // 写入缓存（以计算完成时刻为准，避免长查询把过期时间提前）
             cachedStats = result;
-            cacheExpireAt = now + CACHE_TTL_MS;
+            cacheExpireAt = System.currentTimeMillis() + CACHE_TTL_MS;
 
             long t10 = System.currentTimeMillis();
             log.info("[DASHBOARD-stats] step10 组装JSON+写缓存={}ms", t10 - t0);

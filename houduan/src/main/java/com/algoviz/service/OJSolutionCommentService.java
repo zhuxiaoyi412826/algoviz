@@ -134,6 +134,11 @@ public class OJSolutionCommentService {
                 return new PublishResult(false, "回复的目标评论不存在",
                         null, null, null);
             }
+            // 不允许回复自己的评论
+            if (Objects.equals(parent.getUserId(), c.getUserId())) {
+                return new PublishResult(false, "不能回复自己的评论",
+                        null, null, null);
+            }
             c.setRootId(parent.getRootId() != null ? parent.getRootId() : parent.getId());
             c.setReplyToUserId(parent.getUserId());
             c.setReplyToUsername(parent.getUsername());

@@ -17,11 +17,14 @@ public class PaymentFulfillmentService {
     private final MembershipMapper membershipMapper;
     private final EntitlementMapper entitlementMapper;
     private final MarketingMapper marketingMapper;
+    private final CoinAccountService coinAccountService;
 
     public PaymentFulfillmentService(CommerceOrderMapper orderMapper,MembershipMapper membershipMapper,
-                                     EntitlementMapper entitlementMapper,MarketingMapper marketingMapper) {
+                                     EntitlementMapper entitlementMapper,MarketingMapper marketingMapper,
+                                     CoinAccountService coinAccountService) {
         this.orderMapper=orderMapper; this.membershipMapper=membershipMapper;
         this.entitlementMapper=entitlementMapper; this.marketingMapper=marketingMapper;
+        this.coinAccountService=coinAccountService;
     }
 
     @Transactional
@@ -61,7 +64,10 @@ public class PaymentFulfillmentService {
         if("FULFILLED".equals(order.getStatus())) return;
         if(entitlementMapper.countFulfillment(order.getOrderId())==0) {
             if("MEMBERSHIP".equals(order.getItemType())) grantMembership(order);
-            else {
+            else if("COIN_RECHARGE".equals(order.getItemType())) {
+                coinAccountService.grant(order.getUserId(),"COIN_RECHARGE",order.getOrderId(),
+                        Integer.parseInt(order.getItemId()),"金币充值");
+            } else {
                 entitlementMapper.grant(order.getUserId(),order.getItemType(),Long.valueOf(order.getItemId()),
                         "ORDER",order.getOrderId());
             }

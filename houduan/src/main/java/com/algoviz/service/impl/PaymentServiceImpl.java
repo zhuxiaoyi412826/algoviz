@@ -1,5 +1,6 @@
 package com.algoviz.service.impl;
 
+import com.algoviz.commerce.entity.CommerceOrder;
 import com.algoviz.commerce.mapper.CommerceOrderMapper;
 import com.algoviz.commerce.service.PaymentFulfillmentService;
 import com.algoviz.common.enums.ErrorCode;
@@ -64,6 +65,9 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Value("${algoviz.commerce.mock-payment-enabled:false}")
     private boolean mockPaymentEnabled;
+
+    @Value("${algoviz.commerce.coin-recharge-mock-enabled:false}")
+    private boolean coinRechargeMockEnabled;
 
     @Autowired
     private CommerceOrderMapper commerceOrderMapper;
@@ -223,20 +227,32 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    public boolean isCoinRechargeMockEnabled() {
+        return coinRechargeMockEnabled;
+    }
+
+    private boolean isMockCoinRecharge(String orderId) {
+        if (!coinRechargeMockEnabled) return false;
+        CommerceOrder order = commerceOrderMapper.findByOrderId(orderId);
+        return order != null && "COIN_RECHARGE".equals(order.getItemType());
+    }
+
+    @Override
     public String createPaymentCode(String orderId, String description, int amount) {
-        if (mockPaymentEnabled) {
+        if (mockPaymentEnabled || isMockCoinRecharge(orderId)) {
             logger.warn("开发模拟支付已开启，订单 {} 使用模拟二维码", orderId);
             return WechatPayUtil.generateQRCodeText(orderId, description, amount);
         }
         if (!isWechatPayConfigValid()) {
-            throw new IllegalStateException("微信支付配置不完整，无法创建真实支付订单");
+            throw new BusinessException(ErrorCode.WECHAT_PAY_ERROR, "微信支付配置不完整，请联系管理员");
         }
         try {
             return WechatPayUtil.createNativeOrder(wechatPayConfig.getAppid(), wechatPayConfig.getMchId(),
                     wechatPayConfig.getCertSerialNo(), getPrivateKey(), wechatPayConfig.getNotifyUrl(),
                     orderId, description, amount);
         } catch (Exception e) {
-            throw new IllegalStateException("创建微信支付订单失败：" + e.getMessage(), e);
+            logger.error("创建微信支付订单失败: {}", e.getMessage(), e);
+            throw new BusinessException(ErrorCode.WECHAT_PAY_ERROR, "微信支付下单失败，请稍后重试");
         }
     }
 
@@ -410,7 +426,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public void mockPayment(String orderId) {
-        if (!mockPaymentEnabled) throw new BusinessException(ErrorCode.BAD_REQUEST,"模拟支付未开启");
+        if (!mockPaymentEnabled && !isMockCoinRecharge(orderId)) throw new BusinessException(ErrorCode.BAD_REQUEST,"模拟支付未开启");
         Order order = orderMapper.getOrderById(orderId);
         if (order == null) throw new IllegalArgumentException("订单不存在");
         if ("SUCCESS".equals(order.getStatus())) return;

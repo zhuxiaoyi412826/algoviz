@@ -9,7 +9,7 @@ public interface UserVisitStatService {
     /**
      * 记录模块访问（数据库原子自增 + 刷新 last_visit_time）
      *
-     * @param userId 用户ID
+     * @param userId 用户ID；匿名访客传 null，只累计全局/当日访问量，不写个人统计
      * @param module 模块：ds / algo / oj / ai
      * @return 是否为合法模块
      */

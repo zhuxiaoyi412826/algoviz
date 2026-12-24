@@ -8,7 +8,7 @@ import java.util.Map;
 
 public interface CoinService {
 
-    /** 获取所有上架硬币商品 */
+    /** 获取所有上架金币商品 */
     List<CoinProduct> getActiveProducts();
 
     /** 获取商品详情 */
@@ -20,7 +20,7 @@ public interface CoinService {
     /** 获取用户购买记录 */
     List<CoinPurchase> getUserPurchases(Long userId);
 
-    /** 获取用户硬币余额 */
+    /** 获取用户金币余额 */
     int getUserCoins(Long userId);
 
     /** 获取用户总消耗 */

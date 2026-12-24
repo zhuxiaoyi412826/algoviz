@@ -87,19 +87,20 @@ public class OJProblemController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String difficulty,
             @RequestParam(required = false) String company,
+            @RequestParam(required = false) Integer isVip,
             @RequestParam(required = false, defaultValue = "asc") String sort,
             @RequestParam(required = false, defaultValue = "id") String sortBy,
             @RequestParam(required = false, defaultValue = "1") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
         
-        logger.info("获取题目列表 - keyword={}, difficulty={}, company={}, sort={}, sortBy={}, page={}, size={}",
-            keyword, difficulty, company, sort, sortBy, page, size);
+        logger.info("获取题目列表 - keyword={}, difficulty={}, company={}, isVip={}, sort={}, sortBy={}, page={}, size={}",
+            keyword, difficulty, company, isVip, sort, sortBy, page, size);
         
         Map<String, Object> result = new HashMap<>();
         
         // 使用数据库层面的分页查询（只返回 ACTIVE 状态）
         PageResult<OJProblem> pageResult = problemService.getProblemsByPage(
-            keyword, difficulty, company, "ACTIVE", sort, sortBy, page, size
+            keyword, difficulty, company, "ACTIVE", isVip, sort, sortBy, page, size
         );
         for (OJProblem problem : pageResult.getList()) {
             if (problem.getIsVip() != null && problem.getIsVip() == 1) {
@@ -129,18 +130,19 @@ public class OJProblemController {
             @RequestParam(required = false) String difficulty,
             @RequestParam(required = false) String company,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) Integer isVip,
             @RequestParam(required = false, defaultValue = "asc") String sort,
             @RequestParam(required = false, defaultValue = "id") String sortBy,
             @RequestParam(required = false, defaultValue = "1") int page,
             @RequestParam(required = false, defaultValue = "20") int size) {
-        logger.info("获取所有题目 - keyword={}, difficulty={}, company={}, status={}, sort={}, sortBy={}, page={}, size={}",
-            keyword, difficulty, company, status, sort, sortBy, page, size);
+        logger.info("获取所有题目 - keyword={}, difficulty={}, company={}, status={}, isVip={}, sort={}, sortBy={}, page={}, size={}",
+            keyword, difficulty, company, status, isVip, sort, sortBy, page, size);
         
         Map<String, Object> result = new HashMap<>();
         
         // 使用数据库层面的分页查询
         PageResult<OJProblem> pageResult = problemService.getProblemsByPage(
-            keyword, difficulty, company, status, sort, sortBy, page, size
+            keyword, difficulty, company, status, isVip, sort, sortBy, page, size
         );
 
         result.put("success", true);

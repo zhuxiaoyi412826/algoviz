@@ -25,6 +25,16 @@
         return { id: 1, username: '前端用户', avatar: '👤' };
     }
 
+    /** 判断评论是否为当前登录用户自己发布（用于隐藏「回复」入口，禁止自己回复自己） */
+    function isSelfComment(comment) {
+        if (!comment || comment.userId == null) return false;
+        // 未登录（无 userInfo）时不隐藏，避免把默认身份 id=1 的评论误判为自己
+        let raw = null;
+        try { raw = localStorage.getItem('userInfo'); } catch (e) {}
+        if (!raw) return false;
+        return String(comment.userId) === String(getCurrentUser().id);
+    }
+
     /** API 请求带 X-User-Id header + credentials */
     async function apiGet(url) {
         const u = getCurrentUser();
@@ -46,9 +56,31 @@
         return r.json();
     }
 
+    /**
+     * 打赏档位由后台「金币规则配置」维护，页面首次加载时拉取一次并缓存；
+     * 拉取失败时沿用默认 10/20/50，避免打赏区空白。
+     */
+    let tipAmounts = [10, 20, 50];
+    let coinRulesLoaded = false;
+
+    async function loadCoinRules() {
+        if (coinRulesLoaded) return tipAmounts;
+        try {
+            const res = await fetch(`${API_BASE}/public/commerce/coin-rules`, { credentials: 'include' });
+            const data = await res.json().catch(() => ({}));
+            const amounts = Array.isArray(data.tipAmounts)
+                ? data.tipAmounts.map(Number).filter(n => Number.isFinite(n) && n > 0)
+                : [];
+            if (amounts.length) tipAmounts = amounts;
+            coinRulesLoaded = true;
+        } catch (e) {
+            // 拉取失败保持默认档位
+        }
+        return tipAmounts;
+    }
+
     // 新社区接口只使用 HttpSession，不再从 localStorage 构造用户身份。
-    async function apiCommunity(url, options) {
-        options = options || {};
+    async function apiCommunity(url, options) {        options = options || {};
         const init = {
             method: options.method || 'GET',
             credentials: 'include',
@@ -306,6 +338,7 @@
             const r = await apiGet(`${API_BASE}/solutions/${id}`);
             const s = r.data;
             if (!s) { c.innerHTML = '<div style="padding:40px;color:#f56c6c;">题解不存在</div>'; return; }
+            await loadCoinRules();
             c.innerHTML = renderDetail(s, problemId);
             const detailRoot = c.querySelector('.oj-sol-detail');
             updateVoteUI(detailRoot, { vote: currentVote(s), likeCount: s.likeCount, dislikeCount: s.dislikeCount });
@@ -406,7 +439,7 @@
         const tipArea = `<div class="oj-sol-tip" style="padding:14px 16px;border-top:1px solid var(--oj-solution-border-soft);text-align:center;">
             <div style="color:var(--oj-solution-text);margin-bottom:9px;">觉得这篇题解有帮助？用金币支持作者</div>
             <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-                ${[10, 20, 50].map(amount => `<button type="button" data-tip-amount="${amount}" style="padding:6px 13px;background:rgba(245,158,11,.12);border:1px solid #d97706;border-radius:6px;color:#fbbf24;cursor:pointer;">${amount} 金币</button>`).join('')}
+                ${tipAmounts.map(amount => `<button type="button" data-tip-amount="${amount}" style="padding:6px 13px;background:rgba(245,158,11,.12);border:1px solid #d97706;border-radius:6px;color:#fbbf24;cursor:pointer;">${amount} 金币</button>`).join('')}
             </div><div class="oj-sol-tip-status" role="status" style="font-size:12px;margin-top:8px;line-height:1.6;"></div>
         </div>`;
         const commentArea = `<div id="ojCommentArea" style="padding:12px 16px;border-top:1px solid var(--oj-solution-border);"></div>`;
@@ -724,6 +757,9 @@
         const expandBtn = replyCount > 0
             ? `<span class="oj-cmt-expand" data-root-id="${c.id}" style="cursor:pointer;color:#667eea;font-size:12px;">展开 ${replyCount} 条回复 ▼</span>`
             : '';
+        // 自己的评论不显示「回复」入口
+        const replyBtn = isSelfComment(c) ? '' : `<span class="oj-cmt-reply" data-reply-id="${c.id}" data-reply-user="${esc(c.username || '匿名')}" data-root-id="${c.id}"
+                                  style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">回复</span>`;
         return `
             <div data-comment-id="${c.id}" data-username="${esc(c.username || '匿名')}"
                  style="padding:10px 0;border-bottom:1px solid var(--oj-solution-border-soft);">
@@ -735,8 +771,7 @@
                             <span style="font-size:12px;color:var(--oj-solution-muted);">${fmtTime(c.createdAt)}</span>
                             <span class="oj-cmt-like" data-like-id="${c.id}" data-like-count="${c.likeCount || 0}"
                                   style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">👍 ${c.likeCount || 0}</span>
-                            <span class="oj-cmt-reply" data-reply-id="${c.id}" data-reply-user="${esc(c.username || '匿名')}" data-root-id="${c.id}"
-                                  style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">回复</span>
+                            ${replyBtn}
                             ${expandBtn}
                         </div>
                     </div>
@@ -772,8 +807,8 @@
                         <span style="font-size:12px;color:var(--oj-solution-muted);">${fmtTime(c.createdAt)}</span>
                         <span class="oj-cmt-like" data-like-id="${c.id}" data-like-count="${c.likeCount || 0}"
                               style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">👍 ${c.likeCount || 0}</span>
-                        <span class="oj-cmt-reply" data-reply-id="${c.id}" data-reply-user="${esc(c.username || '匿名')}"
-                              style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">回复</span>
+                        ${isSelfComment(c) ? '' : `<span class="oj-cmt-reply" data-reply-id="${c.id}" data-reply-user="${esc(c.username || '匿名')}"
+                              style="cursor:pointer;font-size:12px;color:var(--oj-solution-muted);">回复</span>`}
                     </div>
                     ${childrenHtml}
                     <div id="ojReplyForm_${c.id}"></div>

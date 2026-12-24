@@ -371,6 +371,14 @@
             margin-right: 4px;
             margin-bottom: 2px;
         }
+        .vip-tag {
+            background: rgba(245, 158, 11, 0.15);
+            color: #b45309;
+            font-weight: 600;
+        }
+        html[data-theme="dark"] .vip-tag {
+            color: #fbbf24;
+        }
 
         /* ========== 状态徽章 ========== */
         .status-badge {
@@ -578,6 +586,11 @@
                 <option value="medium">中等</option>
                 <option value="hard">困难</option>
             </select>
+            <select class="filter-select" id="vipFilter">
+                <option value="">全部题目</option>
+                <option value="0">免费题目</option>
+                <option value="1">付费题目</option>
+            </select>
             <select class="filter-select" id="tagFilter">
                 <option value="">全部标签</option>
             </select>
@@ -657,6 +670,20 @@
             'hard':   { label: '困难', cls: 'diff-hard' }
         };
 
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function(char) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+            });
+        }
+
+        function formatVipPrice(problem) {
+            if (!problem.isVip) return '';
+            var prices = [];
+            if (problem.priceCash > 0) prices.push('¥' + (problem.priceCash / 100).toFixed(2));
+            if (problem.priceCoin > 0) prices.push(problem.priceCoin + ' 金币');
+            return prices.length ? ' · ' + prices.join(' / ') : '';
+        }
+
         // ========== 主题 ==========
         function initTheme() {
             var saved = localStorage.getItem('algoviz-theme') || 'light';
@@ -723,6 +750,7 @@
                 // 清空其他筛选器
                 document.getElementById('searchInput').value = '';
                 document.getElementById('difficultyFilter').value = '';
+                document.getElementById('vipFilter').value = '';
                 document.getElementById('tagFilter').value = '';
                 document.getElementById('statusFilter').value = '';
 
@@ -781,6 +809,7 @@
                 // 清空其他筛选器
                 document.getElementById('searchInput').value = '';
                 document.getElementById('difficultyFilter').value = '';
+                document.getElementById('vipFilter').value = '';
                 document.getElementById('tagFilter').value = '';
                 document.getElementById('statusFilter').value = '';
 
@@ -832,6 +861,9 @@
                 tags: tags,
                 category: p.category || '',
                 isFrequent: p.isFrequent || 0,
+                isVip: p.isVip === true || p.isVip === 1 || p.isVip === '1' || p.isVip === 'true',
+                priceCash: Number(p.priceCash) || 0,
+                priceCoin: Number(p.priceCoin) || 0,
                 status: getStatus(p.problemNo || p.id)
             };
         }
@@ -841,11 +873,13 @@
             var kw = document.getElementById('searchInput').value.trim();
             var dv = document.getElementById('difficultyFilter').value;
             var tv = document.getElementById('tagFilter').value;
+            var vv = document.getElementById('vipFilter').value;
             // statusFilter 是前端 localStorage 做题状态，不传后端
             var params = { page: page, pageSize: size, sortBy: 'id', order: 'asc' };
             if (kw) params.keyword = kw;
             if (dv) params.difficulty = dv;
             if (tv) params.tag = tv;
+            if (vv !== '') params.isVip = vv;
 
             if (window.InterviewApi && window.InterviewApi.listProblems) {
                 var result = await window.InterviewApi.listProblems(params);
@@ -905,6 +939,8 @@
                     if (searchEl && typeof saved.search === 'string') searchEl.value = saved.search;
                     var diffEl = document.getElementById('difficultyFilter');
                     if (diffEl && typeof saved.difficulty === 'string') diffEl.value = saved.difficulty;
+                    var vipEl = document.getElementById('vipFilter');
+                    if (vipEl && typeof saved.isVip === 'string') vipEl.value = saved.isVip;
                     var tagEl = document.getElementById('tagFilter');
                     // 注意：tagFilter options 此时还没 build，下面 buildTagFilterFromList 之后再回写
                     var sortEl = document.getElementById('sortSelect');
@@ -947,6 +983,11 @@
             });
             document.getElementById('difficultyFilter').addEventListener('change', function() {
                 isSemanticMode = false;
+                loadPage(1);
+            });
+            document.getElementById('vipFilter').addEventListener('change', function() {
+                isSemanticMode = false;
+                isEsSearchMode = false;
                 loadPage(1);
             });
             document.getElementById('tagFilter').addEventListener('change', function() {
@@ -1115,6 +1156,7 @@
                     pageSize: pageSize || 20,
                     search: (document.getElementById('searchInput') || {}).value || '',
                     difficulty: (document.getElementById('difficultyFilter') || {}).value || '',
+                    isVip: (document.getElementById('vipFilter') || {}).value || '',
                     tag: (document.getElementById('tagFilter') || {}).value || '',
                     sortBy: (document.getElementById('sortSelect') || {}).value || '',
                     updatedAt: Date.now()
@@ -1220,8 +1262,10 @@
             try {
                 var kw = document.getElementById('searchInput').value.trim();
                 var tv = document.getElementById('tagFilter').value;
+                var vv = document.getElementById('vipFilter').value;
                 if (kw) base.keyword = kw;
                 if (tv) base.tag = tv;
+                if (vv !== '') base.isVip = vv;
             } catch (_) {}
             var diffs = ['easy', 'medium', 'hard'];
             for (var i = 0; i < diffs.length; i++) {
@@ -1275,7 +1319,8 @@
                 html += '<tr onclick="goToProblem(\'' + p.problemNo + '\')">' +
                     '<td style="text-align:center">' + sb + '</td>' +
                     '<td class="problem-no">' + p.problemNo + '</td>' +
-                    '<td class="problem-name">' + p.title + '</td>' +
+                    '<td class="problem-name">' + escapeHtml(p.title) +
+                        (p.isVip ? ' <span class="tag vip-tag">VIP会员题' + escapeHtml(formatVipPrice(p)) + '</span>' : '') + '</td>' +
                     '<td><span class="diff-badge ' + d.cls + '">' + d.label + '</span></td>' +
                     '<td>' + tags + '</td>' +
                     '</tr>';
@@ -1305,7 +1350,7 @@
         }
 
         // ========== 跳转 ==========
-        // 把当前筛选条件（keyword / difficulty / tag）透传给详情页，
+        // 把当前筛选条件（keyword / difficulty / tag / isVip）透传给详情页，
         // 详情页据此限定"上一题/下一题/随机一题"的范围与题目总数
         function getFilterQueryString() {
             var p = new URLSearchParams();
@@ -1313,9 +1358,11 @@
                 var kw = document.getElementById('searchInput').value.trim();
                 var dv = document.getElementById('difficultyFilter').value;
                 var tv = document.getElementById('tagFilter').value;
+                var vv = document.getElementById('vipFilter').value;
                 if (kw) p.set('keyword', kw);
                 if (dv) p.set('difficulty', dv);
                 if (tv) p.set('tag', tv);
+                if (vv !== '') p.set('isVip', vv);
             } catch (e) {}
             return p.toString();
         }

@@ -34,6 +34,9 @@ public interface PaymentService {
     /** 是否显式开启开发模拟支付。 */
     boolean isMockPaymentEnabled();
 
+    /** 是否仅允许金币充值订单使用开发模拟支付。 */
+    boolean isCoinRechargeMockEnabled();
+
     /**
      * 处理支付回调，必须同时传入微信签名请求头。
      */

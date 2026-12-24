@@ -75,6 +75,9 @@ const form = reactive({
   solution: '',
   isFrequent: false,
   status: 'offline' as 'online' | 'offline',
+  isVip: 0 as 0 | 1,
+  priceCash: 0,
+  priceCoin: 0,
 })
 
 const descEditorRef = ref<InstanceType<typeof MdSplitEditor> | null>(null)
@@ -123,6 +126,9 @@ onMounted(async () => {
       form.solution = item.solution || ''
       form.isFrequent = !!item.isFrequent
       form.status = item.status || 'offline'
+      form.isVip = Number(item.isVip || 0) === 1 ? 1 : 0
+      form.priceCash = Number(item.priceCash || 0)
+      form.priceCoin = Number(item.priceCoin || 0)
     } catch (e: any) {
       ElMessage.error(e?.message || '加载面试题失败')
     } finally {
@@ -222,6 +228,27 @@ function handleCancel() {
                 <el-select v-model="form.tags" multiple filterable allow-create placeholder="选择/输入标签" style="width:100%">
                   <el-option v-for="t in tagOptions" :key="t" :label="t" :value="t" />
                 </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :xs="24" :sm="12" :md="8">
+              <el-form-item label="访问权限">
+                <el-radio-group v-model="form.isVip">
+                  <el-radio :value="0">公开</el-radio>
+                  <el-radio :value="1">会员专属</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="8">
+              <el-form-item label="现金价（分）">
+                <el-input-number v-model="form.priceCash" :min="0" :precision="0" style="width:100%" />
+                <div style="font-size:12px;color:#909399;line-height:1.4">约 ¥{{ (form.priceCash / 100).toFixed(2) }}</div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12" :md="8">
+              <el-form-item label="金币价格">
+                <el-input-number v-model="form.priceCoin" :min="0" :precision="0" style="width:100%" />
               </el-form-item>
             </el-col>
           </el-row>
